@@ -1,0 +1,49 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Output of the build
+/tmp/
+bin/
+build/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor directories and files
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# Go specific
+vendor/
+*.modcache
+
+# Logs
+*.log
+logs/
+*.log.*
+debug.log
+
+# Air temp files
+.air.toml
+tmp/main
+tmp/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Coverage
+coverage.out
+*.coverprofile
