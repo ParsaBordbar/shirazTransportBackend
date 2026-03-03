@@ -12,4 +12,5 @@ func Register(app *fiber.App) {
 
 	// api.Get("/stations", )
 	api.Get("/schedules", handlers.GetMetroSchedule)
+	api.Get("/stations", handlers.GetStations)
 }
