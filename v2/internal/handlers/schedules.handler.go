@@ -7,5 +7,5 @@ import (
 )
 
 func GetMetroSchedule(c *fiber.Ctx) error {
-	return c.JSON(configs.Metro)
+	return c.JSON(configs.MetroSchedules)
 }
