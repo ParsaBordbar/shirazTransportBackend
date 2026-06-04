@@ -1,0 +1,49 @@
+{
+  "network": {
+    "name": "مترو شیراز",
+    "name_en": "Shiraz Metro",
+    "city": "شیراز",
+    "city_en": "Shiraz",
+    "country": "ایران",
+    "country_en": "Iran",
+    "operator": "شرکت بهره‌برداری مترو شیراز",
+    "operator_en": "Shiraz Metro Operating Company",
+    "established_year": 2012,
+    "total_lines": 2,
+    "operational_lines": 1,
+    "total_stations": 38,
+    "operational_stations": 20,
+    "total_length_km": 37.7,
+    "operational_length_km": 15.2,
+    "annual_ridership_million": 18.5,
+    "website": "https://www.shirazmetro.ir",
+    "phone": "+98-71-32340000",
+    "email": "info@shirazmetro.ir",
+    "social": {
+      "instagram": "shirazmetro_official",
+      "telegram": "shirazmetro"
+    },
+    "lost_and_found_phone": "+98-71-32340010",
+    "emergency_phone": "115",
+    "accessibility": {
+      "wheelchair": true,
+      "audio_announcements": true,
+      "braille_signage": true,
+      "priority_seating": true,
+      "tactile_paving": true
+    },
+    "payment_methods": ["cash", "metro_card", "bank_card"],
+    "languages_supported": ["fa", "en"],
+    "timezone": "Asia/Tehran",
+    "coordinates": {
+      "lat": 29.6397,
+      "lon": 52.5159
+    },
+    "bounding_box": {
+      "min_lat": 29.5773,
+      "max_lat": 29.7021,
+      "min_lon": 52.4601,
+      "max_lon": 52.5900
+    }
+  }
+}

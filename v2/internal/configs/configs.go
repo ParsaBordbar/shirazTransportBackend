@@ -5,13 +5,24 @@ import (
 	"fmt"
 	"os"
 	"shirazMetro/internal/models"
-	// "shirazMetro/internal/utils"
 
 	"github.com/joho/godotenv"
 )
 
 var MetroSchedules models.MetroSchedules
-var MetroStationsList models.MetroStationsList
+
+var LineOneStations models.RichStationsList
+var LineTwoStations models.RichStationsList
+
+// Lines metadata
+var MetroLines models.MetroLinesList
+
+// Fares
+var MetroFares models.FareList
+
+// Network info
+var MetroNetworkInfo models.NetworkInfoWrapper
+
 
 func LoadSchedule() error {
 	const configPath = "internal/configs/metroSchedule.json"
@@ -28,7 +39,6 @@ func LoadSchedule() error {
 	return nil
 }
 
-
 func LoadLineOneStations() error {
 	const configPath = "internal/configs/lineOneStations.json"
 
@@ -37,7 +47,67 @@ func LoadLineOneStations() error {
 		return fmt.Errorf("failed to read %s: %w", configPath, err)
 	}
 
-	if err := json.Unmarshal(data, &MetroSchedules); err != nil {
+	if err := json.Unmarshal(data, &LineOneStations); err != nil {
+		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
+	}
+
+	return nil
+}
+
+func LoadLineTwoStations() error {
+	const configPath = "internal/configs/lineTwoStations.json"
+
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return fmt.Errorf("failed to read %s: %w", configPath, err)
+	}
+
+	if err := json.Unmarshal(data, &LineTwoStations); err != nil {
+		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
+	}
+
+	return nil
+}
+
+func LoadLines() error {
+	const configPath = "internal/configs/lines.json"
+
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return fmt.Errorf("failed to read %s: %w", configPath, err)
+	}
+
+	if err := json.Unmarshal(data, &MetroLines); err != nil {
+		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
+	}
+
+	return nil
+}
+
+func LoadFares() error {
+	const configPath = "internal/configs/fares.json"
+
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return fmt.Errorf("failed to read %s: %w", configPath, err)
+	}
+
+	if err := json.Unmarshal(data, &MetroFares); err != nil {
+		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
+	}
+
+	return nil
+}
+
+func LoadNetworkInfo() error {
+	const configPath = "internal/configs/networkInfo.json"
+
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return fmt.Errorf("failed to read %s: %w", configPath, err)
+	}
+
+	if err := json.Unmarshal(data, &MetroNetworkInfo); err != nil {
 		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
 	}
 
@@ -54,7 +124,6 @@ type EnvConfig struct {
 var Env EnvConfig
 
 func LoadEnv() error {
-	// Load .env only if present (safe for production)
 	_ = godotenv.Load()
 
 	Env = EnvConfig{

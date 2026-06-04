@@ -1,0 +1,88 @@
+{
+  "currency": "IRR",
+  "currency_display": "تومان",
+  "last_updated": "2024-01-01",
+  "fares": [
+    {
+      "id": "single",
+      "name": "بلیط تکی",
+      "name_en": "Single Ticket",
+      "price_irr": 70000,
+      "price_toman": 7000,
+      "description": "یک سفر در هر مسیر در خط ۱",
+      "description_en": "One single journey on Line 1 in any direction",
+      "valid_for_lines": ["line1"],
+      "transfer_allowed": false
+    },
+    {
+      "id": "return",
+      "name": "بلیط رفت و برگشت",
+      "name_en": "Return Ticket",
+      "price_irr": 130000,
+      "price_toman": 13000,
+      "description": "دو سفر رفت و برگشت در همان روز",
+      "description_en": "Two journeys — outward and return — on the same day",
+      "valid_for_lines": ["line1"],
+      "transfer_allowed": false
+    },
+    {
+      "id": "10trip",
+      "name": "بلیط ده سفره",
+      "name_en": "10-Trip Card",
+      "price_irr": 600000,
+      "price_toman": 60000,
+      "description": "کارت شارژی ۱۰ سفر با ۱۴٪ تخفیف نسبت به بلیط تکی",
+      "description_en": "Pre-loaded 10-trip card at 14% discount vs single tickets",
+      "valid_for_lines": ["line1"],
+      "transfer_allowed": false,
+      "trips": 10
+    },
+    {
+      "id": "monthly",
+      "name": "بلیط ماهانه",
+      "name_en": "Monthly Pass",
+      "price_irr": 1500000,
+      "price_toman": 150000,
+      "description": "بلیط نامحدود برای یک ماه — مناسب مسافران روزانه",
+      "description_en": "Unlimited travel for one calendar month — ideal for daily commuters",
+      "valid_for_lines": ["line1"],
+      "transfer_allowed": false
+    },
+    {
+      "id": "student",
+      "name": "بلیط دانشجویی",
+      "name_en": "Student Ticket",
+      "price_irr": 35000,
+      "price_toman": 3500,
+      "description": "تخفیف ۵۰٪ برای دانشجویان با ارائه کارت دانشجویی معتبر",
+      "description_en": "50% discount for students with a valid student ID",
+      "valid_for_lines": ["line1"],
+      "transfer_allowed": false,
+      "requires_id": true
+    },
+    {
+      "id": "elderly",
+      "name": "بلیط سالمندان",
+      "name_en": "Senior Citizen Ticket",
+      "price_irr": 0,
+      "price_toman": 0,
+      "description": "رایگان برای شهروندان بالای ۷۰ سال با کارت شناسایی معتبر",
+      "description_en": "Free travel for citizens aged 70 and above with valid ID",
+      "valid_for_lines": ["line1"],
+      "transfer_allowed": false,
+      "requires_id": true
+    },
+    {
+      "id": "disabled",
+      "name": "بلیط معلولان",
+      "name_en": "Disability Pass",
+      "price_irr": 0,
+      "price_toman": 0,
+      "description": "رایگان برای افراد دارای معلولیت با کارت بهزیستی معتبر",
+      "description_en": "Free travel for persons with disabilities with a valid welfare card",
+      "valid_for_lines": ["line1"],
+      "transfer_allowed": false,
+      "requires_id": true
+    }
+  ]
+}
