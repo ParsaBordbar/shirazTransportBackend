@@ -129,7 +129,8 @@
       "lat": 29.6362,
       "lon": 52.5159,
       "wheelchair": "yes",
-      "interchange": false,
+      "interchange": true,
+      "interchange_with": ["line2"],
       "landmarks": ["ارگ کریم‌خان زند", "باغ نارنجستان قوام", "موزه پارس", "خیابان زند"]
     },
     {
