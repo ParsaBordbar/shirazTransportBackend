@@ -38,7 +38,7 @@ func TestCachedValuesMatchFreshComputation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fresh, err := computeTripPlan("L2-01", "L1-01")
+	fresh, err := computeTripPlan("L2-01", "L1-01", TripOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}

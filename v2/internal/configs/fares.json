@@ -23,7 +23,8 @@
       "description": "دو سفر رفت و برگشت در همان روز",
       "description_en": "Two journeys — outward and return — on the same day",
       "valid_for_lines": ["line1"],
-      "transfer_allowed": false
+      "transfer_allowed": false,
+      "trips": 2
     },
     {
       "id": "10trip",
@@ -46,7 +47,8 @@
       "description": "بلیط نامحدود برای یک ماه — مناسب مسافران روزانه",
       "description_en": "Unlimited travel for one calendar month — ideal for daily commuters",
       "valid_for_lines": ["line1"],
-      "transfer_allowed": false
+      "transfer_allowed": false,
+      "period": "month"
     },
     {
       "id": "student",

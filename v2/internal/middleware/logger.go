@@ -192,6 +192,12 @@ func cacheControl(maxAge time.Duration) fiber.Handler {
 			c.Set(fiber.HeaderCacheControl, "no-store")
 			return nil
 		}
+		// A handler that already made this decision knows something the path
+		// alone does not: /trip is static data until ?depart_at makes the answer
+		// depend on the wall clock, and only the handler sees the query string.
+		if len(c.Response().Header.Peek(fiber.HeaderCacheControl)) > 0 {
+			return nil
+		}
 		if isLivePath(c.Path()) {
 			c.Set(fiber.HeaderCacheControl, live)
 		} else {

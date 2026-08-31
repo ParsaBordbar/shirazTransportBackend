@@ -16,6 +16,10 @@ const clockLayout = "15:04"
 // window into individual departures.
 const departureInterval = 5
 
+// timetabledLine is the only line the schedule dataset covers. Line 2 is still
+// under construction and publishes no first/last train.
+const timetabledLine = "line1"
+
 // CalculateSchedule computes the per-train timetable between two Line 1 stations,
 // identified by their IDs (e.g. "L1-01"). It is a faithful port of the v1
 // schedules/calculate controller: pick the directional (forward/backward,
@@ -245,4 +249,51 @@ func addTripTime(departures []string, tripDuration int) []models.ScheduleEntry {
 		})
 	}
 	return out
+}
+
+// --- Timetable lookup used by the time-aware trip planner --------------------
+
+// Departure statuses returned by nextDepartureAfter.
+const (
+	departureOK = "ok"
+	// departureUntimetabled means the line publishes no timetable at all. Line 2
+	// is under construction, so its stations have no first/last train.
+	departureUntimetabled = "no_timetable"
+	// departureServiceEnded means the last train of the day has already left.
+	departureServiceEnded = "service_ended"
+)
+
+// nextDepartureAfter returns the first scheduled departure from a station, in
+// the given direction, at or after t. It reads the same four Line 1 timetables
+// CalculateSchedule uses, so a trip plan and a timetable never disagree about
+// when a train runs.
+func nextDepartureAfter(s models.RichStation, forward, holiday bool, t time.Time) (time.Time, string) {
+	// The timetables are keyed by station name, and the interchange carries the
+	// same name on both lines — so a line-2 station would otherwise match the
+	// line-1 entry for امام حسین and inherit a timetable it does not have.
+	if s.LineID != timetabledLine {
+		return time.Time{}, departureUntimetabled
+	}
+	table, err := timetableFor(forward, holiday)
+	if err != nil {
+		return time.Time{}, departureUntimetabled
+	}
+	tr, ok := table[s.Name]
+	if !ok {
+		return time.Time{}, departureUntimetabled
+	}
+	times, err := generateTimes(tr.Start, tr.End, departureInterval)
+	if err != nil {
+		return time.Time{}, departureUntimetabled
+	}
+	for _, ts := range times {
+		dep, err := time.Parse(clockLayout, ts)
+		if err != nil {
+			continue
+		}
+		if !dep.Before(t) {
+			return dep, departureOK
+		}
+	}
+	return time.Time{}, departureServiceEnded
 }

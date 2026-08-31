@@ -47,7 +47,12 @@ func (pq *priorityQueue) Pop() any {
 // The old implementation was an unweighted BFS that rebuilt the whole station
 // slice on every neighbour lookup; this walks the graph built once at startup
 // and minimises travel time rather than raw hop count.
-func shortestPath(originID, destID string) ([]string, int, error) {
+//
+// allow rejects edges the route may not use. Filtering inside the search rather
+// than checking the finished path is what makes an accessible route possible at
+// all: a route that changes lines at a different interchange is still a valid
+// answer, and only the search can find it.
+func shortestPath(originID, destID string, allow func(from string, e store.Edge) bool) ([]string, int, error) {
 	dist := map[string]int{originID: 0}
 	prev := map[string]string{}
 	done := map[string]bool{}
@@ -67,7 +72,7 @@ func shortestPath(originID, destID string) ([]string, int, error) {
 		}
 
 		for _, e := range store.Neighbors(cur.id) {
-			if done[e.To] {
+			if done[e.To] || !allow(cur.id, e) {
 				continue
 			}
 			alt := cur.minutes + e.Minutes
@@ -108,40 +113,111 @@ func shortestPath(originID, destID string) ([]string, int, error) {
 // number of keys from the query string and turn this into a memory leak.
 var tripPlans keyedMemo[*models.TripPlan]
 
+// TripOptions are the routing constraints a caller can impose. They are part of
+// the cache key, so every field here must have a small, closed range of values.
+type TripOptions struct {
+	// Wheelchair restricts the route to step-free stations. It changes which
+	// path is optimal, not just how the result is labelled, so it is a routing
+	// input rather than a filter applied afterwards.
+	Wheelchair bool
+}
+
+func (o TripOptions) cacheKey() string {
+	if o.Wheelchair {
+		return "wc"
+	}
+	return "-"
+}
+
+// stepFree reports whether a station is usable by a wheelchair rider.
+// "planned" means the lift is not built yet, so it counts as not accessible —
+// sending someone to a station that has no lift yet would be worse than telling
+// them there is no step-free route.
+func stepFree(id string) bool {
+	s, ok := stationByID(id)
+	return ok && s.Wheelchair == "yes"
+}
+
+// anyEdge is the unconstrained routing filter.
+func anyEdge(string, store.Edge) bool { return true }
+
+// stepFreeEdge blocks only the moves a wheelchair rider physically cannot make.
+//
+// It deliberately does not reject riding *through* an inaccessible station: the
+// rider stays on the train and never touches the platform, so a step-only stop
+// mid-route is irrelevant. What matters is where they get on, change and get
+// off — boarding and alighting are checked before the search, and changing
+// lines is this edge.
+func stepFreeEdge(from string, e store.Edge) bool {
+	if e.Kind != store.EdgeTransfer {
+		return true
+	}
+	return stepFree(from) && stepFree(e.To)
+}
+
 // PlanTrip finds the fastest route between two station IDs and returns it
 // broken into per-line steps, enriched with duration, distance, the full
 // station sequence and the cheapest covering fare. The returned plan is shared
 // and must be treated as read-only.
 func PlanTrip(originID, destID string) (*models.TripPlan, error) {
-	if _, ok := stationByID(originID); !ok {
+	return PlanTripWith(originID, destID, TripOptions{})
+}
+
+// PlanTripWith is PlanTrip under routing constraints. The returned plan is
+// shared and must be treated as read-only.
+func PlanTripWith(originID, destID string, opts TripOptions) (*models.TripPlan, error) {
+	origin, ok := stationByID(originID)
+	if !ok {
 		return nil, fmt.Errorf("station not found: %s", originID)
 	}
-	if _, ok := stationByID(destID); !ok {
+	dest, ok := stationByID(destID)
+	if !ok {
 		return nil, fmt.Errorf("station not found: %s", destID)
 	}
 	if originID == destID {
 		return nil, fmt.Errorf("origin and destination are the same station")
 	}
 
-	// Both IDs are known station IDs by this point, so the key space is closed.
-	plan := tripPlans.get(originID+"\x00"+destID, func(string) *models.TripPlan {
-		p, err := computeTripPlan(originID, destID)
+	// Reject an impossible request with the reason, before the search runs and
+	// reports the useless "no route found" instead.
+	if opts.Wheelchair {
+		if !stepFree(originID) {
+			return nil, fmt.Errorf("origin %s (%s) is not step-free: wheelchair access is %q", originID, origin.NameEn, origin.Wheelchair)
+		}
+		if !stepFree(destID) {
+			return nil, fmt.Errorf("destination %s (%s) is not step-free: wheelchair access is %q", destID, dest.NameEn, dest.Wheelchair)
+		}
+	}
+
+	// Both IDs are known station IDs by this point and the option set has a
+	// closed range, so the key space stays bounded at stations² × options.
+	key := originID + "\x00" + destID + "\x00" + opts.cacheKey()
+	plan := tripPlans.get(key, func(string) *models.TripPlan {
+		p, err := computeTripPlan(originID, destID, opts)
 		if err != nil {
 			return nil
 		}
 		return p
 	})
 	if plan == nil {
+		if opts.Wheelchair {
+			return nil, fmt.Errorf("no step-free route found between %s and %s", originID, destID)
+		}
 		return nil, fmt.Errorf("no route found between %s and %s", originID, destID)
 	}
 	return plan, nil
 }
 
-func computeTripPlan(originID, destID string) (*models.TripPlan, error) {
+func computeTripPlan(originID, destID string, opts TripOptions) (*models.TripPlan, error) {
 	origin, _ := stationByID(originID)
 	dest, _ := stationByID(destID)
 
-	path, totalMinutes, err := shortestPath(originID, destID)
+	allow := anyEdge
+	if opts.Wheelchair {
+		allow = stepFreeEdge
+	}
+
+	path, totalMinutes, err := shortestPath(originID, destID, allow)
 	if err != nil {
 		return nil, err
 	}
@@ -223,8 +299,11 @@ func computeTripPlan(originID, destID string) (*models.TripPlan, error) {
 	plan.TransferMinutes = plan.Transfers * store.TransferMinutes
 	plan.DistanceKm = round2(plan.DistanceKm)
 
-	for _, id := range path {
-		if s, ok := stationByID(id); ok && s.Wheelchair != "yes" {
+	// Step-free means the stations the rider actually uses — board, change,
+	// alight — are step-free. A station the train merely passes through is not
+	// part of that, which is the same rule stepFreeEdge routes by.
+	for _, id := range usedStations(plan) {
+		if !stepFree(id) {
 			plan.Accessible = false
 			break
 		}
@@ -233,6 +312,16 @@ func computeTripPlan(originID, destID string) (*models.TripPlan, error) {
 	plan.Fare = cheapestFareFor(plan.LinesUsed, plan.Transfers)
 
 	return plan, nil
+}
+
+// usedStations lists the stations a rider sets foot in: the ends of every ride
+// step, which covers boarding, alighting and both sides of each interchange.
+func usedStations(plan *models.TripPlan) []string {
+	ids := make([]string, 0, len(plan.Steps)*2)
+	for _, step := range plan.Steps {
+		ids = append(ids, step.From, step.To)
+	}
+	return ids
 }
 
 // pathDistanceKm sums the great-circle distance along a station sequence.
@@ -257,7 +346,7 @@ func cheapestFareFor(linesUsed []string, transfers int) *models.TripFare {
 	var best *models.Fare
 	for i := range configs.MetroFares.Fares {
 		f := configs.MetroFares.Fares[i]
-		if f.Trips != nil || f.RequiresID {
+		if !isSingleJourneyFare(f) {
 			continue
 		}
 		if !coversAll(f.ValidForLines, linesUsed) {
@@ -283,6 +372,14 @@ func cheapestFareFor(linesUsed []string, transfers int) *models.TripFare {
 		PriceIRR:   best.PriceIRR,
 		PriceToman: best.PriceToman,
 	}
+}
+
+// isSingleJourneyFare reports whether a product prices exactly one journey and
+// is available to every rider. Multi-trip cards, period passes and concession
+// fares all price something else, so quoting one as the cost of this trip would
+// be wrong by a factor of ten or more.
+func isSingleJourneyFare(f models.Fare) bool {
+	return f.Trips == nil && f.Period == "" && !f.RequiresID
 }
 
 func coversAll(validFor, needed []string) bool {
