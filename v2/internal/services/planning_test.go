@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/csv"
+	"encoding/json"
 	"io"
 	"strings"
 	"testing"
@@ -317,5 +318,77 @@ func TestGTFSFeedIsStable(t *testing.T) {
 	}
 	if len(GTFSFeed()) == 0 {
 		t.Error("feed did not rebuild after the store changed")
+	}
+}
+
+// A station where two lines meet must carry the connection; no other station may.
+func TestLineStationsCarryConnections(t *testing.T) {
+	for _, tc := range []struct {
+		lineID    string
+		atStation string
+		toLine    string
+		toStation string
+	}{
+		{"line2", "L2-06", "line1", "L1-12"},
+		{"line1", "L1-12", "line2", "L2-06"},
+	} {
+		stations := LineStations(tc.lineID)
+		if len(stations) == 0 {
+			t.Fatalf("%s returned no stations", tc.lineID)
+		}
+
+		found := false
+		for _, s := range stations {
+			if s.ID != tc.atStation {
+				if len(s.Connections) > 0 {
+					t.Errorf("%s: %s is not an interchange but carries connections", tc.lineID, s.ID)
+				}
+				continue
+			}
+			found = true
+			if len(s.Connections) != 1 {
+				t.Fatalf("%s: expected one connection at %s, got %d", tc.lineID, s.ID, len(s.Connections))
+			}
+			c := s.Connections[0]
+			if c.LineID != tc.toLine || c.ToStationID != tc.toStation {
+				t.Errorf("%s at %s connects to %s/%s, want %s/%s",
+					tc.lineID, s.ID, c.LineID, c.ToStationID, tc.toLine, tc.toStation)
+			}
+			if c.StationID != tc.atStation {
+				t.Errorf("connection station_id = %s, want the station it hangs off (%s)", c.StationID, tc.atStation)
+			}
+		}
+		if !found {
+			t.Errorf("%s does not contain %s", tc.lineID, tc.atStation)
+		}
+	}
+}
+
+// The station fields must stay at the top level, so the payload keeps its original shape.
+func TestLineStationsKeepTheirOriginalShape(t *testing.T) {
+	stations := LineStations("line1")
+	raw := store.StationsOnLine("line1")
+	if len(stations) != len(raw) {
+		t.Fatalf("got %d stations, want %d", len(stations), len(raw))
+	}
+	for i := range raw {
+		sameJSON(t, "station "+raw[i].ID, stations[i].RichStation, raw[i])
+	}
+
+	blob, err := json.Marshal(stations[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var flat map[string]any
+	if err := json.Unmarshal(blob, &flat); err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"id", "line_id", "order", "name", "name_en", "lat", "lon"} {
+		if _, ok := flat[field]; !ok {
+			t.Errorf("%q is missing from the payload; the station must not be nested", field)
+		}
+	}
+	if _, ok := flat["connections"]; ok {
+		t.Error("a station with no connections should omit the field entirely")
 	}
 }

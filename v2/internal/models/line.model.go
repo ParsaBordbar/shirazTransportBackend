@@ -52,3 +52,9 @@ type LineConnection struct {
 type MetroLinesList struct {
 	Lines []MetroLineInfo `json:"lines"`
 }
+
+// LineStation is a station as served by /lines/:lineId/stations, with the connections made at it.
+type LineStation struct {
+	RichStation
+	Connections []LineConnection `json:"connections,omitempty"`
+}

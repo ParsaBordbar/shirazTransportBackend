@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"shirazMetro/internal/configs"
+	"shirazMetro/internal/services"
 	"shirazMetro/internal/store"
 
 	"github.com/gofiber/fiber/v2"
@@ -38,11 +39,11 @@ func GetLineByID(c *fiber.Ctx) error {
 
 // GetLineStations godoc
 // @Summary      Get stations for a line
-// @Description  Returns the ordered list of rich stations for the given line, including coordinates, landmarks, and interchange info.
+// @Description  Returns the ordered list of rich stations for the given line, including coordinates, landmarks, and interchange info. A station where this line meets another also carries a `connections` array naming the other line and the paired station on it, so a client rendering the line does not have to join this against /lines/:lineId to find the interchange.
 // @Tags         Lines
 // @Produce      json
 // @Param        lineId  path      string  true  "Line ID (e.g. line1)"
-// @Success      200     {array}   models.RichStation
+// @Success      200     {array}   models.LineStation
 // @Failure      404     {object}  models.APIError
 // @Router       /lines/{lineId}/stations [get]
 func GetLineStations(c *fiber.Ctx) error {
@@ -50,7 +51,7 @@ func GetLineStations(c *fiber.Ctx) error {
 
 	// Driven by the index rather than a hard-coded switch, so a third line only
 	// needs a JSON file and a configs entry.
-	if stations := store.StationsOnLine(lineID); len(stations) > 0 {
+	if stations := services.LineStations(lineID); len(stations) > 0 {
 		return c.JSON(stations)
 	}
 	return notFound(c, "no stations found for line: "+lineID)
