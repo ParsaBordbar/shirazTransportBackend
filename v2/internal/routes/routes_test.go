@@ -86,6 +86,15 @@ var offlineRoutes = []string{
 	"/api/v2/schedules/calculate?origin=L1-01&dest=L1-10",
 	"/api/v2/schedules/next?station=L1-01",
 	"/api/v2/geojson",
+	"/api/v2/calendar/today",
+	"/api/v2/calendar/month",
+	"/api/v2/calendar/month?year=1405&month=1",
+	"/api/v2/calendar/year?year=1405",
+	"/api/v2/calendar/holidays",
+	"/api/v2/calendar/service",
+	"/api/v2/calendar/service?date=2026-03-21",
+	"/api/v2/calendar/status",
+	"/api/v2/schedules/next?station=L1-01&date=2026-03-21",
 }
 
 func TestOfflineRoutesReturnJSON200(t *testing.T) {
@@ -257,5 +266,30 @@ func TestTimeAwareTripIsNotCached(t *testing.T) {
 	defer plain.Body.Close()
 	if cc := plain.Header.Get(fiber.HeaderCacheControl); !strings.Contains(cc, "max-age") {
 		t.Errorf("Cache-Control = %q for a static plan, want a max-age", cc)
+	}
+}
+
+// The calendar endpoints answer "what is today" and must not be cached as static data.
+func TestCalendarIsNotCachedAsStaticData(t *testing.T) {
+	resp, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/api/v2/calendar/service", nil), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if cc := resp.Header.Get(fiber.HeaderCacheControl); cc != "public, max-age=300" {
+		t.Errorf("Cache-Control = %q, want the short live-data window", cc)
+	}
+}
+
+// A bad year or month is a client error, not silently the current month.
+func TestCalendarRejectsBadParameters(t *testing.T) {
+	for _, route := range []string{
+		"/api/v2/calendar/month?month=13",
+		"/api/v2/calendar/month?year=abc",
+		"/api/v2/calendar/service?date=2026-13-40",
+	} {
+		if status, body := get(t, route); status != fiber.StatusBadRequest {
+			t.Errorf("GET %s = %d, want 400; body: %s", route, status, body)
+		}
 	}
 }

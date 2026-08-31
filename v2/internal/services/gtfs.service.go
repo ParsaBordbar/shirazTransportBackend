@@ -30,21 +30,20 @@ const (
 	gtfsAgencyID = "shirazmetro"
 	// GTFS route_type 1 is "Subway, Metro".
 	gtfsRouteTypeSubway = "1"
-	// Iran's weekly holiday is Friday, which is the split the timetable data
-	// itself makes: one weekday table and one holiday table.
-	gtfsServiceWeekday = "weekday"
-	gtfsServiceHoliday = "holiday"
+	gtfsServiceWeekday  = "weekday"
+	gtfsServiceHoliday  = "holiday"
 )
 
 // gtfsZip caches the built archive. The feed is a pure function of the embedded
 // datasets, and zipping a few thousand rows on every request would make this the
 // most expensive endpoint in the API by a wide margin.
-var gtfsZip memo[[]byte]
+var gtfsZip keyedMemo[[]byte]
 
 // GTFSFeed returns the whole feed as a zip archive. The slice is shared and
 // must be treated as read-only.
 func GTFSFeed() []byte {
-	return gtfsZip.get(buildGTFSFeed)
+	key := strconv.FormatUint(CalendarGeneration(), 10)
+	return gtfsZip.get(key, func(string) []byte { return buildGTFSFeed() })
 }
 
 func buildGTFSFeed() []byte {
@@ -81,6 +80,7 @@ func buildGTFSFeed() []byte {
 	write("stops.txt", gtfsStops(stops))
 	write("routes.txt", gtfsRoutes(lines))
 	write("calendar.txt", gtfsCalendar())
+	write("calendar_dates.txt", gtfsCalendarDates())
 	trips, stopTimes, shapes := gtfsTrips(lines)
 	write("trips.txt", trips)
 	write("stop_times.txt", stopTimes)
@@ -168,23 +168,38 @@ func gtfsRoutes(lines []models.MetroLineInfo) [][]string {
 	return rows
 }
 
-// gtfsCalendar declares the two service patterns the timetable data
-// distinguishes. Friday is the weekly holiday in Iran, so it is the only day on
-// the holiday pattern.
 func gtfsCalendar() [][]string {
 	start := time.Now()
 	end := start.AddDate(1, 0, 0)
 	const d = "20060102"
 	return [][]string{
 		{"service_id", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "start_date", "end_date"},
-		{gtfsServiceWeekday, "1", "1", "1", "1", "0", "1", "1", start.Format(d), end.Format(d)},
-		{gtfsServiceHoliday, "0", "0", "0", "0", "1", "0", "0", start.Format(d), end.Format(d)},
+		{gtfsServiceWeekday, "1", "1", "1", "1", "1", "1", "1", start.Format(d), end.Format(d)},
+		{gtfsServiceHoliday, "0", "0", "0", "0", "0", "0", "0", start.Format(d), end.Format(d)},
 	}
+}
+
+func gtfsCalendarDates() [][]string {
+	rows := [][]string{{"service_id", "date", "exception_type"}}
+	const d = "20060102"
+	today := time.Now().In(Tehran())
+
+	for _, h := range Holidays(0) {
+		t, err := time.ParseInLocation("2006-01-02", h.Date, Tehran())
+		if err != nil || t.Before(today.AddDate(0, 0, -1)) {
+			continue // a past exception is noise in a feed that starts today
+		}
+		stamp := t.Format(d)
+		rows = append(rows,
+			[]string{gtfsServiceWeekday, stamp, "2"},
+			[]string{gtfsServiceHoliday, stamp, "1"},
+		)
+	}
+	return rows
 }
 
 // gtfsTrips expands each line into one trip per departure per direction per
 // service pattern, with the stop times and the shape that go with them.
-//
 // A GTFS trip is a train, so departures are generated from the terminus the
 // train starts at and every later stop is that departure plus the cumulative
 // segment time from store.TravelMinutes — the same costs the trip planner

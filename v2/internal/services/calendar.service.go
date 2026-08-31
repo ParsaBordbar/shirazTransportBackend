@@ -1,0 +1,485 @@
+package services
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"shirazMetro/internal/configs"
+	"shirazMetro/internal/models"
+	"shirazMetro/internal/utils"
+)
+
+const (
+	calendarTTL = 180 * 24 * time.Hour // ~6 months
+
+	calendarYearsBehind = 1
+	calendarYearsAhead  = 1
+)
+
+func dayKey(t time.Time) string { return t.Format("2006-01-02") }
+
+type calendarCacheState struct {
+	mu         sync.RWMutex
+	holidays   map[string][]string
+	years      []int
+	fetchedAt  time.Time
+	lastErr    string
+	generation uint64
+}
+
+var calendarCache calendarCacheState
+
+// Tehran returns the network's timezone, falling back to a fixed +03:30 without zoneinfo.
+func Tehran() *time.Location {
+	loc, err := time.LoadLocation("Asia/Tehran")
+	if err != nil {
+		return time.FixedZone("IRST", 3*3600+1800)
+	}
+	return loc
+}
+
+// StartHolidayCache warms the holiday calendar in the background and refreshes it every six months.
+// It returns immediately; a cold cache reports every day as an ordinary weekday.
+func StartHolidayCache() {
+	if configs.Env.CalendarAPI == "" {
+		log.Print("holiday calendar: CALANDER_API not set, every day will use the weekday timetable")
+		return
+	}
+
+	go func() {
+		backoff := 5 * time.Second
+		for attempt := 1; attempt <= 4; attempt++ {
+			if err := refreshHolidayCache(); err == nil {
+				break
+			} else {
+				log.Printf("holiday calendar: warm-up attempt %d failed: %v", attempt, err)
+			}
+			time.Sleep(backoff)
+			backoff *= 2
+		}
+
+		ticker := time.NewTicker(calendarTTL)
+		defer ticker.Stop()
+		for range ticker.C {
+			if err := refreshHolidayCache(); err != nil {
+				log.Printf("holiday calendar: refresh failed: %v", err)
+			}
+		}
+	}()
+}
+
+func refreshHolidayCache() error {
+	now := time.Now().In(Tehran())
+	jy, _, _ := utils.JalaliOf(now)
+
+	merged := map[string][]string{}
+	var loaded []int
+	var firstErr error
+
+	for y := jy - calendarYearsBehind; y <= jy+calendarYearsAhead; y++ {
+		months, err := fetchCalendarYear(y)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			continue
+		}
+		for _, m := range months {
+			for _, e := range m.Events {
+				if !e.IsHoliday {
+					continue
+				}
+				key, err := gregorianKey(e.MDate)
+				if err != nil {
+					continue
+				}
+				merged[key] = appendOccasion(merged[key], e.Text)
+			}
+		}
+		loaded = append(loaded, y)
+	}
+
+	if len(loaded) == 0 {
+		calendarCache.mu.Lock()
+		calendarCache.lastErr = firstErr.Error()
+		calendarCache.mu.Unlock()
+		return firstErr
+	}
+
+	calendarCache.mu.Lock()
+	calendarCache.holidays = merged
+	calendarCache.years = loaded
+	calendarCache.fetchedAt = time.Now()
+	calendarCache.generation++
+	if firstErr != nil {
+		calendarCache.lastErr = firstErr.Error()
+	} else {
+		calendarCache.lastErr = ""
+	}
+	calendarCache.mu.Unlock()
+
+	log.Printf("holiday calendar: %d holidays across years %v", len(merged), loaded)
+	return nil
+}
+
+func fetchCalendarYear(jy int) ([]models.CalendarMonth, error) {
+	url := fmt.Sprintf("%s/api/%d/index.json", configs.Env.CalendarAPI, jy)
+
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", userAgent)
+
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("calendar %d returned HTTP %d", jy, resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return nil, err
+	}
+	return parseCalendarYear(body, jy)
+}
+
+func parseCalendarYear(body []byte, jy int) ([]models.CalendarMonth, error) {
+	var doc map[string][]models.CalendarMonth
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return nil, fmt.Errorf("calendar %d: %w", jy, err)
+	}
+	months, ok := doc[fmt.Sprint(jy)]
+	if !ok {
+		for _, v := range doc {
+			months = v
+			ok = true
+			break
+		}
+	}
+	if !ok || len(months) == 0 {
+		return nil, fmt.Errorf("calendar %d: no months in document", jy)
+	}
+	return months, nil
+}
+
+func gregorianKey(mDate string) (string, error) {
+	t, err := time.Parse("2006/01/02", strings.TrimSpace(mDate))
+	if err != nil {
+		return "", err
+	}
+	return t.Format("2006-01-02"), nil
+}
+
+func appendOccasion(list []string, text string) []string {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return list
+	}
+	for _, existing := range list {
+		if existing == text {
+			return list
+		}
+	}
+	return append(list, text)
+}
+
+// HolidayOn reports whether a date is an official public holiday and what it marks.
+func HolidayOn(t time.Time) (bool, []string) {
+	calendarCache.mu.RLock()
+	defer calendarCache.mu.RUnlock()
+	occ, ok := calendarCache.holidays[dayKey(t)]
+	if !ok {
+		return false, nil
+	}
+	return true, append([]string(nil), occ...)
+}
+
+// ServiceOn describes which timetable runs on a date and why.
+func ServiceOn(t time.Time) models.ServiceDay {
+	jy, jm, jd := utils.JalaliOf(t)
+	holiday, occasions := HolidayOn(t)
+
+	day := models.ServiceDay{
+		Date:      dayKey(t),
+		Jalali:    fmt.Sprintf("%04d/%02d/%02d", jy, jm, jd),
+		Weekday:   t.Weekday().String(),
+		Service:   serviceLabel(holiday),
+		Holiday:   holiday,
+		Occasions: occasions,
+		Source:    "calendar",
+	}
+	if !CalendarLoaded() {
+		day.Source = "assumed"
+	}
+	day.Closed = !timetableExistsFor(holiday)
+	return day
+}
+
+func timetableExistsFor(holiday bool) bool {
+	forward, err := timetableFor(true, holiday)
+	if err != nil || len(forward) == 0 {
+		return false
+	}
+	backward, err := timetableFor(false, holiday)
+	return err == nil && len(backward) > 0
+}
+
+// IsHolidayNow answers for the current moment in Tehran.
+func IsHolidayNow() bool {
+	holiday, _ := HolidayOn(time.Now().In(Tehran()))
+	return holiday
+}
+
+// CalendarLoaded reports whether a calendar has actually been fetched.
+func CalendarLoaded() bool {
+	calendarCache.mu.RLock()
+	defer calendarCache.mu.RUnlock()
+	return calendarCache.holidays != nil
+}
+
+// CalendarGeneration changes whenever the holiday index is replaced.
+func CalendarGeneration() uint64 {
+	calendarCache.mu.RLock()
+	defer calendarCache.mu.RUnlock()
+	return calendarCache.generation
+}
+
+// Holidays lists the cached holidays in date order; jalaliYear of 0 means every cached year.
+func Holidays(jalaliYear int) []models.Holiday {
+	calendarCache.mu.RLock()
+	snapshot := make(map[string][]string, len(calendarCache.holidays))
+	for k, v := range calendarCache.holidays {
+		snapshot[k] = v
+	}
+	calendarCache.mu.RUnlock()
+
+	out := make([]models.Holiday, 0, len(snapshot))
+	for date, occasions := range snapshot {
+		t, err := time.ParseInLocation("2006-01-02", date, Tehran())
+		if err != nil {
+			continue
+		}
+		jy, jm, jd := utils.JalaliOf(t)
+		if jalaliYear != 0 && jy != jalaliYear {
+			continue
+		}
+		out = append(out, models.Holiday{
+			Date:      date,
+			JalaliDMY: fmt.Sprintf("%04d/%02d/%02d", jy, jm, jd),
+			Occasions: append([]string(nil), occasions...),
+			Weekday:   t.Weekday().String(),
+		})
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Date < out[j].Date })
+	return out
+}
+
+// MonthView renders one Jalali month for a calendar UI, including the leading blanks for a grid.
+func MonthView(jy, jm int) (*models.CalendarMonthView, error) {
+	if jm < 1 || jm > 12 {
+		return nil, fmt.Errorf("month must be between 1 and 12, got %d", jm)
+	}
+	if jy < 1300 || jy > 1500 {
+		return nil, fmt.Errorf("jalali year %d is out of range", jy)
+	}
+
+	days := utils.JalaliMonthDays(jy, jm)
+	if days == 0 {
+		return nil, fmt.Errorf("could not determine the length of %04d/%02d", jy, jm)
+	}
+
+	loc := Tehran()
+	today := dayKey(time.Now().In(loc))
+	fa, en := utils.JalaliMonthName(jm)
+
+	view := &models.CalendarMonthView{
+		JalaliYear:  jy,
+		JalaliMonth: jm,
+		MonthName:   fa,
+		MonthNameEn: en,
+		Days:        make([]models.CalendarDay, 0, days),
+	}
+
+	for d := 1; d <= days; d++ {
+		gy, gm, gd := utils.JalaliToGregorian(jy, jm, d)
+		t := time.Date(gy, time.Month(gm), gd, 12, 0, 0, 0, loc)
+		holiday, occasions := HolidayOn(t)
+		if holiday {
+			view.Holidays++
+		}
+		view.Days = append(view.Days, models.CalendarDay{
+			Date:      dayKey(t),
+			JalaliDay: d,
+			Weekday:   t.Weekday().String(),
+			Holiday:   holiday,
+			Occasions: occasions,
+			Today:     dayKey(t) == today,
+		})
+	}
+
+	first := view.Days[0]
+	last := view.Days[len(view.Days)-1]
+	view.StartsOn = first.Date
+	view.EndsOn = last.Date
+
+	firstTime, _ := time.ParseInLocation("2006-01-02", first.Date, loc)
+	view.LeadingBlanks = (int(firstTime.Weekday()) + 1) % 7
+
+	lastTime, _ := time.ParseInLocation("2006-01-02", last.Date, loc)
+	view.GregorianSpan = firstTime.Format("2 January 2006") + " – " + lastTime.Format("2 January 2006")
+
+	return view, nil
+}
+
+// CurrentJalaliMonth returns the Jalali year and month in Tehran right now.
+func CurrentJalaliMonth() (jy, jm int) {
+	y, m, _ := utils.JalaliOf(time.Now().In(Tehran()))
+	return y, m
+}
+
+// CalendarCacheStatus reports what the cache holds, mirroring the OSM one.
+func CalendarCacheStatus() models.CalendarStatus {
+	calendarCache.mu.RLock()
+	defer calendarCache.mu.RUnlock()
+
+	st := models.CalendarStatus{
+		Configured: configs.Env.CalendarAPI != "",
+		Loaded:     calendarCache.holidays != nil,
+		Holidays:   len(calendarCache.holidays),
+		Years:      append([]int(nil), calendarCache.years...),
+		Source:     configs.Env.CalendarAPI,
+		LastError:  calendarCache.lastErr,
+	}
+	if !calendarCache.fetchedAt.IsZero() {
+		st.FetchedAt = calendarCache.fetchedAt.UTC().Format(time.RFC3339)
+		st.AgeSeconds = int64(time.Since(calendarCache.fetchedAt).Seconds())
+		st.RefreshAfter = calendarCache.fetchedAt.Add(calendarTTL).UTC().Format(time.RFC3339)
+	}
+	return st
+}
+
+const (
+	statusBeforeService = "before_service"
+	statusInService     = "in_service"
+	statusAfterService  = "after_service"
+	statusClosed        = "closed"
+)
+
+var persianWeekdays = map[time.Weekday]string{
+	time.Saturday:  "شنبه",
+	time.Sunday:    "یکشنبه",
+	time.Monday:    "دوشنبه",
+	time.Tuesday:   "سه‌شنبه",
+	time.Wednesday: "چهارشنبه",
+	time.Thursday:  "پنجشنبه",
+	time.Friday:    "جمعه",
+}
+
+// TodayStatus reports the service day, the current service window and the next holiday.
+func TodayStatus(now time.Time) models.TodayStatus {
+	day := ServiceOn(now)
+	_, jm, _ := utils.JalaliOf(now)
+	fa, en := utils.JalaliMonthName(jm)
+
+	st := models.TodayStatus{
+		ServiceDay:  day,
+		WeekdayFa:   persianWeekdays[now.Weekday()],
+		MonthName:   fa,
+		MonthNameEn: en,
+		Now:         now.Format(clockLayout),
+		Timezone:    now.Location().String(),
+		Status:      statusClosed,
+	}
+
+	if next := nextHolidayAfter(now); next != nil {
+		st.NextHoliday = next
+	}
+
+	if day.Closed {
+		return st
+	}
+
+	first, last, ok := networkServiceWindow(day.Holiday)
+	if !ok {
+		st.Status = statusClosed
+		return st
+	}
+	st.FirstTrain = first.Format(clockLayout)
+	st.LastTrain = last.Format(clockLayout)
+
+	clock, err := time.Parse(clockLayout, now.Format(clockLayout))
+	if err != nil {
+		return st
+	}
+
+	switch {
+	case clock.Before(first):
+		st.Status = statusBeforeService
+		mins := int(first.Sub(clock).Minutes())
+		st.MinutesUntilOpen = &mins
+	case clock.After(last):
+		st.Status = statusAfterService
+	default:
+		st.Status = statusInService
+		st.OpenNow = true
+		mins := int(last.Sub(clock).Minutes())
+		st.MinutesUntilClose = &mins
+	}
+	return st
+}
+
+func networkServiceWindow(holiday bool) (first, last time.Time, ok bool) {
+	for _, forward := range []bool{true, false} {
+		table, err := timetableFor(forward, holiday)
+		if err != nil {
+			continue
+		}
+		for _, tr := range table {
+			start, errS := time.Parse(clockLayout, tr.Start)
+			end, errE := time.Parse(clockLayout, tr.End)
+			if errS != nil || errE != nil {
+				continue
+			}
+			if !ok || start.Before(first) {
+				first = start
+			}
+			if !ok || end.After(last) {
+				last = end
+			}
+			ok = true
+		}
+	}
+	return first, last, ok
+}
+
+func nextHolidayAfter(now time.Time) *models.UpcomingHoliday {
+	today := now.Format("2006-01-02")
+	for _, h := range Holidays(0) {
+		if h.Date <= today {
+			continue
+		}
+		t, err := time.ParseInLocation("2006-01-02", h.Date, now.Location())
+		if err != nil {
+			continue
+		}
+		midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+		return &models.UpcomingHoliday{
+			Holiday:  h,
+			DaysAway: int(t.Sub(midnight).Hours() / 24),
+		}
+	}
+	return nil
+}

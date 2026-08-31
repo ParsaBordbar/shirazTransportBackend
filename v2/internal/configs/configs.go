@@ -119,6 +119,8 @@ type EnvConfig struct {
 	// TrustedOrigins is the CORS allow-list (env: CORS_ORIGINS, comma separated).
 	// Defaults to "*" — this is a public, read-only, open-data API.
 	TrustedOrigins string
+
+	CalendarAPI string
 }
 
 // TrustAnyProxy reports whether TRUSTED_PROXIES was set to the "*" wildcard,
@@ -144,6 +146,7 @@ func LoadEnv() error {
 		MaxQueryBytes:   getEnvInt("MAX_QUERY_BYTES", 1024),
 		TrustedProxies:  getEnvList("TRUSTED_PROXIES"),
 		TrustedOrigins:  getEnv("CORS_ORIGINS", "*"),
+		CalendarAPI:     strings.TrimRight(getEnv("CALANDER_API", ""), "/"),
 	}
 
 	// The heavy budget defaults to a quarter of the global one but is never

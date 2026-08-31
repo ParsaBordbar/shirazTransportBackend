@@ -215,6 +215,7 @@ var livePrefixes = []string{
 	"/api/v2/stations/nearby",
 	"/api/v2/osm/",
 	"/api/v2/schedules/next",
+	"/api/v2/calendar/",
 }
 
 func isLivePath(path string) bool {

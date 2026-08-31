@@ -29,6 +29,25 @@ const timetabledLine = "line1"
 //
 // Schedule data only exists for Line 1, so both stations must be on line1.
 func CalculateSchedule(originID, destID string, holiday bool) (*models.ScheduleCalcResponse, error) {
+	return CalculateScheduleOn(originID, destID, &holiday, time.Now().In(Tehran()))
+}
+
+// CalculateScheduleOn is CalculateSchedule with the service day resolved from the calendar
+// when holiday is nil.
+func CalculateScheduleOn(originID, destID string, holiday *bool, on time.Time) (*models.ScheduleCalcResponse, error) {
+	day := ServiceOn(on)
+	if holiday != nil {
+		day = overrideService(day, *holiday)
+	}
+	resp, err := calculateSchedule(originID, destID, day.Holiday)
+	if err != nil {
+		return nil, err
+	}
+	resp.Day = &day
+	return resp, nil
+}
+
+func calculateSchedule(originID, destID string, holiday bool) (*models.ScheduleCalcResponse, error) {
 	origin, ok := stationByID(originID)
 	if !ok {
 		return nil, fmt.Errorf("station not found: %s", originID)
@@ -100,6 +119,41 @@ func timetableFor(isForward, holiday bool) (map[string]models.TimeRange, error) 
 // starting at the given wall-clock time. limit caps the departures per
 // direction.
 func NextTrains(stationID, at string, holiday bool, limit int) (*models.NextTrainsResponse, error) {
+	return NextTrainsOn(stationID, at, &holiday, limit, time.Now().In(Tehran()))
+}
+
+// NextTrainsOn is NextTrains with the service day resolved from the calendar when holiday is nil.
+func NextTrainsOn(stationID, at string, holiday *bool, limit int, on time.Time) (*models.NextTrainsResponse, error) {
+	day := ServiceOn(on)
+	if holiday != nil {
+		day = overrideService(day, *holiday)
+	}
+	resp, err := nextTrains(stationID, at, day.Holiday, limit)
+	if err != nil {
+		return nil, err
+	}
+	resp.Day = &day
+	if day.Closed {
+		resp.Departures = nil
+	}
+	return resp, nil
+}
+
+func overrideService(day models.ServiceDay, holiday bool) models.ServiceDay {
+	if day.Holiday == holiday {
+		return day
+	}
+	day.Holiday = holiday
+	day.Service = serviceLabel(holiday)
+	day.Source = "override"
+	if !holiday {
+		day.Occasions = nil
+	}
+	day.Closed = !timetableExistsFor(holiday)
+	return day
+}
+
+func nextTrains(stationID, at string, holiday bool, limit int) (*models.NextTrainsResponse, error) {
 	s, ok := stationByID(stationID)
 	if !ok {
 		return nil, fmt.Errorf("station not found: %s", stationID)

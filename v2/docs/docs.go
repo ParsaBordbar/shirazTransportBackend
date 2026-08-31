@@ -22,6 +22,194 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/calendar/holidays": {
+            "get": {
+                "description": "Every official public holiday held in the cache, oldest first, with its Gregorian and Jalali date and the occasions it marks. Filter to one Jalali year with ?year=.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Calendar"
+                ],
+                "summary": "List public holidays",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Jalali year (default: every cached year)",
+                        "name": "year",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.Holiday"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/calendar/month": {
+            "get": {
+                "description": "Returns a Jalali month ready to draw: every day with its Gregorian date, weekday, holiday flag and occasion, plus ` + "`" + `leading_blanks` + "`" + ` — how many empty cells precede the first day in a Saturday-first grid — so a calendar UI never has to do Jalali arithmetic of its own.\n\nDefaults to the current month in Asia/Tehran. Holidays come from the cached public-holiday calendar; while that cache is cold every day comes back as an ordinary one.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Calendar"
+                ],
+                "summary": "Render one Jalali month",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Jalali year (default: current)",
+                        "name": "year",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Jalali month 1-12 (default: current)",
+                        "name": "month",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.CalendarMonthView"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/calendar/service": {
+            "get": {
+                "description": "Resolves a date to the timetable that applies: ` + "`" + `weekday` + "`" + ` or ` + "`" + `holiday` + "`" + `, whether it is an official holiday and what it marks, and whether the network is closed. ` + "`" + `source` + "`" + ` distinguishes a calendar lookup from the assumed default served while the cache is cold.\n\nFridays are ordinary service days here — only the dates the public calendar marks switch the timetable.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Calendar"
+                ],
+                "summary": "Which timetable runs on a date",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Date as YYYY-MM-DD (default: today in Asia/Tehran)",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.ServiceDay"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/calendar/status": {
+            "get": {
+                "description": "Cache metadata: whether a calendar source is configured, whether it has been fetched, which Jalali years are held, how many holidays, the age of the data and when it refreshes next.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Calendar"
+                ],
+                "summary": "Holiday calendar cache status",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.CalendarStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/calendar/today": {
+            "get": {
+                "description": "What is happening right now: today's date in both calendars, which timetable is running and why, the network's first and last train for that timetable, whether trains are running at this moment, and the next public holiday.\n\n` + "`" + `status` + "`" + ` is one word a UI can render directly — ` + "`" + `before_service` + "`" + `, ` + "`" + `in_service` + "`" + `, ` + "`" + `after_service` + "`" + ` or ` + "`" + `closed` + "`" + ` — with ` + "`" + `minutes_until_open` + "`" + ` or ` + "`" + `minutes_until_close` + "`" + ` set only when that one applies, so a client never has to interpret a zero or a negative.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Calendar"
+                ],
+                "summary": "Today at a glance",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.TodayStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/calendar/year": {
+            "get": {
+                "description": "Returns all twelve months of a Jalali year in the same shape as /calendar/month, for a UI that renders a year at a glance.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Calendar"
+                ],
+                "summary": "Render a whole Jalali year",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Jalali year (default: current)",
+                        "name": "year",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.CalendarMonthView"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
         "/fares": {
             "get": {
                 "description": "Returns all ticket types and prices (single, return, 10-trip, monthly, student, elderly, disabled).",
@@ -330,7 +518,7 @@ const docTemplate = `{
         },
         "/lines/{lineId}/stations": {
             "get": {
-                "description": "Returns the ordered list of rich stations for the given line, including coordinates, landmarks, and interchange info.",
+                "description": "Returns the ordered list of rich stations for the given line, including coordinates, landmarks, and interchange info. A station where this line meets another also carries a ` + "`" + `connections` + "`" + ` array naming the other line and the paired station on it, so a client rendering the line does not have to join this against /lines/:lineId to find the interchange.",
                 "produces": [
                     "application/json"
                 ],
@@ -353,7 +541,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/models.RichStation"
+                                "$ref": "#/definitions/models.LineStation"
                             }
                         }
                     },
@@ -492,7 +680,7 @@ const docTemplate = `{
         },
         "/schedules/calculate": {
             "get": {
-                "description": "Returns every train departure from the origin (every 5 minutes between the first and last train) paired with its arrival at the destination, plus the total trip duration in minutes. Line 1 only. Direction (forward/backward) and weekday/holiday timetable are selected automatically.",
+                "description": "Returns every train departure from the origin (every 5 minutes between the first and last train) paired with its arrival at the destination, plus the total trip duration in minutes. Line 1 only.\n\nDirection (forward/backward) is derived from the two stations, and the weekday/holiday timetable is resolved against the Iranian public-holiday calendar for the given date — pass ` + "`" + `date=YYYY-MM-DD` + "`" + ` to ask about another day. The resolved day comes back in ` + "`" + `day` + "`" + `, including the occasion when there is one. ` + "`" + `holiday=` + "`" + ` still forces a timetable and is reported as ` + "`" + `source: \"override\"` + "`" + `.",
                 "produces": [
                     "application/json"
                 ],
@@ -517,8 +705,14 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
-                        "description": "Use the holiday timetable (default false)",
+                        "description": "Force the holiday timetable; omit to resolve it from the calendar",
                         "name": "holiday",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Service date as YYYY-MM-DD (default: today in Asia/Tehran)",
+                        "name": "date",
                         "in": "query"
                     }
                 ],
@@ -540,7 +734,7 @@ const docTemplate = `{
         },
         "/schedules/next": {
             "get": {
-                "description": "Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in Asia/Tehran; pass at=HH:MM to query any other moment. Line 1 only, since that is the only line with timetable data.",
+                "description": "Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in Asia/Tehran; pass at=HH:MM to query any other moment. Line 1 only, since that is the only line with timetable data.\n\nWhich timetable applies is resolved against the Iranian public-holiday calendar rather than asked of the caller; the resolved day, and the occasion when it is a holiday, come back in ` + "`" + `day` + "`" + `.",
                 "produces": [
                     "application/json"
                 ],
@@ -564,8 +758,14 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
-                        "description": "Use the holiday timetable (default false)",
+                        "description": "Force the holiday timetable; omit to resolve it from the calendar",
                         "name": "holiday",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Service date as YYYY-MM-DD (default: today in Asia/Tehran)",
+                        "name": "date",
                         "in": "query"
                     },
                     {
@@ -1047,6 +1247,105 @@ const docTemplate = `{
                 }
             }
         },
+        "models.CalendarDay": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "holiday": {
+                    "type": "boolean"
+                },
+                "jalali_day": {
+                    "type": "integer"
+                },
+                "occasions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "today": {
+                    "type": "boolean"
+                },
+                "weekday": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.CalendarMonthView": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.CalendarDay"
+                    }
+                },
+                "ends_on": {
+                    "type": "string"
+                },
+                "gregorian_span": {
+                    "type": "string"
+                },
+                "holidays": {
+                    "type": "integer"
+                },
+                "jalali_month": {
+                    "type": "integer"
+                },
+                "jalali_year": {
+                    "type": "integer"
+                },
+                "leading_blanks": {
+                    "type": "integer"
+                },
+                "month_name": {
+                    "type": "string"
+                },
+                "month_name_en": {
+                    "type": "string"
+                },
+                "starts_on": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.CalendarStatus": {
+            "type": "object",
+            "properties": {
+                "age_seconds": {
+                    "type": "integer"
+                },
+                "configured": {
+                    "type": "boolean"
+                },
+                "fetched_at": {
+                    "type": "string"
+                },
+                "holidays": {
+                    "type": "integer"
+                },
+                "last_error": {
+                    "type": "string"
+                },
+                "loaded": {
+                    "type": "boolean"
+                },
+                "refresh_after": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "years": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
         "models.Fare": {
             "type": "object",
             "properties": {
@@ -1179,6 +1478,29 @@ const docTemplate = `{
                 }
             }
         },
+        "models.Holiday": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "description": "Gregorian, YYYY-MM-DD",
+                    "type": "string"
+                },
+                "jalali": {
+                    "description": "Jalali, YYYY/MM/DD",
+                    "type": "string"
+                },
+                "occasions": {
+                    "description": "one date can carry several",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "weekday": {
+                    "type": "string"
+                }
+            }
+        },
         "models.LineConnection": {
             "type": "object",
             "properties": {
@@ -1212,6 +1534,72 @@ const docTemplate = `{
                 },
                 "transfer_minutes": {
                     "type": "integer"
+                }
+            }
+        },
+        "models.LineStation": {
+            "type": "object",
+            "properties": {
+                "connections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.LineConnection"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "interchange": {
+                    "type": "boolean"
+                },
+                "interchange_with": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "landmarks": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "line_id": {
+                    "type": "string"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_en": {
+                    "type": "string"
+                },
+                "neighborhoods": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "osm_node_id": {
+                    "description": "OSMNodeID is the OpenStreetMap node the coordinates were taken from, so a\nmap client can link back to the source and a later edit can be re-checked\nagainst it rather than re-guessed.",
+                    "type": "integer"
+                },
+                "street_access": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "wheelchair": {
+                    "type": "string"
                 }
             }
         },
@@ -1636,6 +2024,9 @@ const docTemplate = `{
                 "at": {
                     "type": "string"
                 },
+                "day": {
+                    "$ref": "#/definitions/models.ServiceDay"
+                },
                 "departures": {
                     "type": "array",
                     "items": {
@@ -1719,6 +2110,9 @@ const docTemplate = `{
         "models.ScheduleCalcResponse": {
             "type": "object",
             "properties": {
+                "day": {
+                    "$ref": "#/definitions/models.ServiceDay"
+                },
                 "destinationStation": {
                     "type": "string"
                 },
@@ -1778,6 +2172,40 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/models.SearchHit"
                     }
+                }
+            }
+        },
+        "models.ServiceDay": {
+            "type": "object",
+            "properties": {
+                "closed": {
+                    "type": "boolean"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "holiday": {
+                    "type": "boolean"
+                },
+                "jalali": {
+                    "type": "string"
+                },
+                "occasions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "service": {
+                    "description": "\"weekday\" or \"holiday\"",
+                    "type": "string"
+                },
+                "source": {
+                    "description": "\"calendar\", \"assumed\" when the cache is cold",
+                    "type": "string"
+                },
+                "weekday": {
+                    "type": "string"
                 }
             }
         },
@@ -1841,6 +2269,76 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "start": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.TodayStatus": {
+            "type": "object",
+            "properties": {
+                "closed": {
+                    "type": "boolean"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "first_train": {
+                    "type": "string"
+                },
+                "holiday": {
+                    "type": "boolean"
+                },
+                "jalali": {
+                    "type": "string"
+                },
+                "jalali_month_name": {
+                    "type": "string"
+                },
+                "jalali_month_name_en": {
+                    "type": "string"
+                },
+                "last_train": {
+                    "type": "string"
+                },
+                "minutes_until_close": {
+                    "type": "integer"
+                },
+                "minutes_until_open": {
+                    "type": "integer"
+                },
+                "next_holiday": {
+                    "$ref": "#/definitions/models.UpcomingHoliday"
+                },
+                "now": {
+                    "type": "string"
+                },
+                "occasions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "open_now": {
+                    "type": "boolean"
+                },
+                "service": {
+                    "description": "\"weekday\" or \"holiday\"",
+                    "type": "string"
+                },
+                "source": {
+                    "description": "\"calendar\", \"assumed\" when the cache is cold",
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "timezone": {
+                    "type": "string"
+                },
+                "weekday": {
+                    "type": "string"
+                },
+                "weekday_fa": {
                     "type": "string"
                 }
             }
@@ -2036,6 +2534,32 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "to_name_fa": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.UpcomingHoliday": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "description": "Gregorian, YYYY-MM-DD",
+                    "type": "string"
+                },
+                "days_away": {
+                    "type": "integer"
+                },
+                "jalali": {
+                    "description": "Jalali, YYYY/MM/DD",
+                    "type": "string"
+                },
+                "occasions": {
+                    "description": "one date can carry several",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "weekday": {
                     "type": "string"
                 }
             }

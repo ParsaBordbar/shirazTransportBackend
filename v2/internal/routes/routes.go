@@ -42,6 +42,13 @@ func Register(app *fiber.App) {
 	// --- Trip planning ----------------------------------------------------
 	api.Get("/trip", handlers.PlanTrip)
 
+	api.Get("/calendar/today", handlers.GetToday)
+	api.Get("/calendar/month", handlers.GetCalendarMonth)
+	api.Get("/calendar/year", handlers.GetCalendarYear)
+	api.Get("/calendar/holidays", handlers.GetHolidays)
+	api.Get("/calendar/service", handlers.GetServiceDay)
+	api.Get("/calendar/status", handlers.GetCalendarStatus)
+
 	// --- Schedules --------------------------------------------------------
 	api.Get("/schedules/calculate", handlers.CalculateSchedule)
 	api.Get("/schedules/next", handlers.GetNextTrains)

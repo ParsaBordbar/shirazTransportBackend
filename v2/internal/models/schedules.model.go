@@ -19,4 +19,5 @@ type ScheduleCalcResponse struct {
 	DestinationStation string          `json:"destinationStation"`
 	Schedule           []ScheduleEntry `json:"schedule"`
 	TripDuration       int             `json:"tripDuration"`
+	Day                *ServiceDay     `json:"day,omitempty"`
 }

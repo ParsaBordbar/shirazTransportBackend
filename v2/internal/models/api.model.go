@@ -77,6 +77,7 @@ type NextTrainsResponse struct {
 	Holiday     bool        `json:"holiday"`
 	Service     string      `json:"service"`
 	Departures  []NextTrain `json:"departures"`
+	Day         *ServiceDay `json:"day,omitempty"`
 }
 
 // NetworkStats is the computed summary of the whole network.

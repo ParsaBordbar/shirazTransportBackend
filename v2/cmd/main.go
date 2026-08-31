@@ -75,6 +75,7 @@ func main() {
 
 	// Non-blocking: the listener comes up immediately even if Nominatim is slow.
 	services.StartNominatimCache()
+	services.StartHolidayCache()
 
 	app := fiber.New(fiberConfig())
 
