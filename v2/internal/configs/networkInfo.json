@@ -11,9 +11,9 @@
     "established_year": 2012,
     "total_lines": 2,
     "operational_lines": 1,
-    "total_stations": 38,
+    "total_stations": 26,
     "operational_stations": 20,
-    "total_length_km": 37.7,
+    "total_length_km": 22.2,
     "operational_length_km": 15.2,
     "annual_ridership_million": 18.5,
     "website": "https://www.shirazmetro.ir",
@@ -32,18 +32,25 @@
       "priority_seating": true,
       "tactile_paving": true
     },
-    "payment_methods": ["cash", "metro_card", "bank_card"],
-    "languages_supported": ["fa", "en"],
+    "payment_methods": [
+      "cash",
+      "metro_card",
+      "bank_card"
+    ],
+    "languages_supported": [
+      "fa",
+      "en"
+    ],
     "timezone": "Asia/Tehran",
     "coordinates": {
       "lat": 29.6397,
       "lon": 52.5159
     },
     "bounding_box": {
-      "min_lat": 29.5773,
-      "max_lat": 29.7021,
-      "min_lon": 52.4601,
-      "max_lon": 52.5900
+      "min_lat": 29.5517,
+      "max_lat": 29.6866,
+      "min_lon": 52.4547,
+      "max_lon": 52.5991
     }
   }
 }

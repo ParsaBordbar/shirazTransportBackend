@@ -1,5 +1,14 @@
 basePath: /api/v2
 definitions:
+  models.APIError:
+    properties:
+      code:
+        type: string
+      details:
+        type: string
+      error:
+        type: string
+    type: object
   models.Fare:
     properties:
       description:
@@ -40,9 +49,76 @@ definitions:
       last_updated:
         type: string
     type: object
+  models.GeoJSONFeature:
+    properties:
+      geometry:
+        $ref: '#/definitions/models.GeoJSONGeometry'
+      id:
+        type: string
+      properties:
+        additionalProperties: {}
+        type: object
+      type:
+        type: string
+    type: object
+  models.GeoJSONFeatureCollection:
+    properties:
+      features:
+        items:
+          $ref: '#/definitions/models.GeoJSONFeature'
+        type: array
+      type:
+        type: string
+    type: object
+  models.GeoJSONGeometry:
+    properties:
+      coordinates: {}
+      type:
+        type: string
+    type: object
+  models.Health:
+    properties:
+      lines:
+        type: integer
+      osm_cached_stations:
+        type: integer
+      stations:
+        type: integer
+      status:
+        type: string
+      timestamp:
+        type: string
+      uptime_seconds:
+        type: integer
+      version:
+        type: string
+    type: object
+  models.LineStats:
+    properties:
+      avg_hop_minutes:
+        type: number
+      avg_station_spacing_meters:
+        type: integer
+      end_to_end_minutes:
+        type: integer
+      interchanges:
+        type: integer
+      length_km:
+        type: number
+      line_id:
+        type: string
+      name_en:
+        type: string
+      stations:
+        type: integer
+      status:
+        type: string
+    type: object
   models.MetroLineInfo:
     properties:
       color:
+        type: string
+      connection:
         type: string
       description:
         type: string
@@ -111,6 +187,34 @@ definitions:
         additionalProperties:
           $ref: '#/definitions/models.TimeRange'
         type: object
+    type: object
+  models.NearbyResponse:
+    properties:
+      count:
+        type: integer
+      lat:
+        type: number
+      lon:
+        type: number
+      radius_meters:
+        type: integer
+      stations:
+        items:
+          $ref: '#/definitions/models.NearbyStation'
+        type: array
+    type: object
+  models.NearbyStation:
+    properties:
+      bearing_degrees:
+        type: integer
+      compass_direction:
+        type: string
+      distance_meters:
+        type: integer
+      station:
+        $ref: '#/definitions/models.RichStation'
+      walking_minutes:
+        type: integer
     type: object
   models.NetworkAccessibility:
     properties:
@@ -213,6 +317,69 @@ definitions:
       telegram:
         type: string
     type: object
+  models.NetworkStats:
+    properties:
+      bounding_box:
+        $ref: '#/definitions/models.NetworkBoundingBox'
+      cheapest_fare_toman:
+        type: integer
+      fare_products:
+        type: integer
+      indexed_landmarks:
+        type: integer
+      indexed_neighborhoods:
+        type: integer
+      interchanges:
+        type: integer
+      lines:
+        type: integer
+      network_span_km:
+        type: number
+      operational_lines:
+        type: integer
+      operational_stations:
+        type: integer
+      per_line:
+        items:
+          $ref: '#/definitions/models.LineStats'
+        type: array
+      stations:
+        type: integer
+      total_length_km:
+        type: number
+      wheelchair_accessible_stations:
+        type: integer
+    type: object
+  models.NextTrain:
+    properties:
+      departure:
+        type: string
+      direction:
+        type: string
+      minutes_away:
+        type: integer
+      toward_id:
+        type: string
+      toward_name:
+        type: string
+    type: object
+  models.NextTrainsResponse:
+    properties:
+      at:
+        type: string
+      departures:
+        items:
+          $ref: '#/definitions/models.NextTrain'
+        type: array
+      holiday:
+        type: boolean
+      service:
+        type: string
+      station_id:
+        type: string
+      station_name:
+        type: string
+    type: object
   models.RichStation:
     properties:
       id:
@@ -237,10 +404,81 @@ definitions:
         type: string
       name_en:
         type: string
+      neighborhoods:
+        items:
+          type: string
+        type: array
       order:
         type: integer
+      osm_node_id:
+        description: |-
+          OSMNodeID is the OpenStreetMap node the coordinates were taken from, so a
+          map client can link back to the source and a later edit can be re-checked
+          against it rather than re-guessed.
+        type: integer
+      street_access:
+        items:
+          type: string
+        type: array
       wheelchair:
         type: string
+    type: object
+  models.ScheduleCalcResponse:
+    properties:
+      destinationStation:
+        type: string
+      schedule:
+        items:
+          $ref: '#/definitions/models.ScheduleEntry'
+        type: array
+      startStation:
+        type: string
+      tripDuration:
+        type: integer
+    type: object
+  models.ScheduleEntry:
+    properties:
+      arrival:
+        type: string
+      departure:
+        type: string
+    type: object
+  models.SearchHit:
+    properties:
+      matched_on:
+        type: string
+      matched_value:
+        type: string
+      score:
+        type: integer
+      station:
+        $ref: '#/definitions/models.RichStation'
+    type: object
+  models.SearchResponse:
+    properties:
+      count:
+        type: integer
+      query:
+        type: string
+      results:
+        items:
+          $ref: '#/definitions/models.SearchHit'
+        type: array
+    type: object
+  models.StationNeighbors:
+    properties:
+      interchange:
+        items:
+          $ref: '#/definitions/models.RichStation'
+        type: array
+      is_terminus:
+        type: boolean
+      next:
+        $ref: '#/definitions/models.RichStation'
+      previous:
+        $ref: '#/definitions/models.RichStation'
+      station:
+        $ref: '#/definitions/models.RichStation'
     type: object
   models.TimeRange:
     properties:
@@ -249,17 +487,57 @@ definitions:
       start:
         type: string
     type: object
+  models.TripFare:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      name_en:
+        type: string
+      note:
+        type: string
+      price_irr:
+        type: integer
+      price_toman:
+        type: integer
+    type: object
   models.TripPlan:
     properties:
       destination:
         type: string
+      destination_name:
+        type: string
+      distance_km:
+        type: number
+      fare:
+        $ref: '#/definitions/models.TripFare'
+      lines_used:
+        items:
+          type: string
+        type: array
       origin:
         type: string
+      origin_name:
+        description: Added in v2.1 — all existing fields above are unchanged.
+        type: string
+      path:
+        items:
+          type: string
+        type: array
+      ride_minutes:
+        type: integer
+      step_free_accessible:
+        type: boolean
       steps:
         items:
           $ref: '#/definitions/models.TripStep'
         type: array
+      total_minutes:
+        type: integer
       total_stops:
+        type: integer
+      transfer_minutes:
         type: integer
       transfers:
         type: integer
@@ -268,17 +546,37 @@ definitions:
     properties:
       direction:
         type: string
+      distance_km:
+        type: number
       from:
         type: string
       from_name:
         type: string
+      from_name_fa:
+        type: string
+      kind:
+        description: '"ride" or "transfer"'
+        type: string
       line:
         type: string
+      line_color:
+        type: string
+      line_name:
+        description: Added in v2.1 — all existing fields above are unchanged.
+        type: string
+      minutes:
+        type: integer
+      station_ids:
+        items:
+          type: string
+        type: array
       stops:
         type: integer
       to:
         type: string
       to_name:
+        type: string
+      to_name_fa:
         type: string
     type: object
   services.NominatimCacheStatus:
@@ -331,15 +629,33 @@ definitions:
       name:
         type: string
     type: object
+  services.OverpassDataset:
+    properties:
+      age_hours:
+        type: number
+      count:
+        type: integer
+      data: {}
+      fetched_at:
+        type: string
+      kind:
+        type: string
+      source:
+        type: string
+    type: object
 host: localhost:8080
 info:
   contact:
     email: info@shirazmetro.ir
-    name: Shiraz Metro
-  description: REST API for Shiraz Metro — lines, stations, schedules, fares, and
-    network info.
+    name: Shiraz Metro API
+    url: https://github.com/ParsaBordbar/shiraz-metro-api
+  description: Open REST API for the Shiraz (Iran) metro network — lines, stations,
+    schedules, fares, trip planning, GeoJSON and OpenStreetMap data. No API key, no
+    database, CORS open to everyone.
+  license:
+    name: Open data — station geometry and OSM-derived fields under ODbL
   title: Shiraz Metro API
-  version: "2.0"
+  version: "2.1"
 paths:
   /fares:
     get:
@@ -355,6 +671,70 @@ paths:
       summary: Get all fares
       tags:
       - Fares
+  /fares/{fareId}:
+    get:
+      description: Returns one ticket product by its ID (e.g. "single", "10trip",
+        "monthly").
+      parameters:
+      - description: Fare ID (e.g. single)
+        in: path
+        name: fareId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Fare'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Get a single fare
+      tags:
+      - Fares
+  /geojson:
+    get:
+      description: Returns a GeoJSON FeatureCollection containing one LineString per
+        metro line plus one Point per station, with simplestyle-spec colours taken
+        from the line metadata. Drop the response straight into Leaflet, Mapbox GL,
+        OpenLayers, QGIS or geojson.io.
+      parameters:
+      - description: Restrict to a single line (line1, line2)
+        in: query
+        name: line
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.GeoJSONFeatureCollection'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Whole network as GeoJSON
+      tags:
+      - Geo
+  /health:
+    get:
+      description: Liveness and readiness probe. Reports uptime, how much static data
+        is loaded, and how many OSM records are cached. Use this as the health-check
+        path on your hosting platform.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Health'
+      summary: Health check
+      tags:
+      - Meta
   /info:
     get:
       description: 'Returns general information about the Shiraz Metro network: operator,
@@ -369,6 +749,22 @@ paths:
       summary: Get network info
       tags:
       - Network
+  /interchanges:
+    get:
+      description: Returns every station where a rider can change lines, paired with
+        the stations it connects to.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.StationNeighbors'
+            type: array
+      summary: List interchange stations
+      tags:
+      - Stations
   /lines:
     get:
       description: Returns metadata for all metro lines (both operational and under
@@ -405,12 +801,34 @@ paths:
         "404":
           description: Not Found
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.APIError'
       summary: Get a line by ID
       tags:
       - Lines
+  /lines/{lineId}/geojson:
+    get:
+      description: 'Returns the GeoJSON FeatureCollection for a single line: its LineString
+        plus its station Points.'
+      parameters:
+      - description: Line ID (e.g. line1)
+        in: path
+        name: lineId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.GeoJSONFeatureCollection'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: One line as GeoJSON
+      tags:
+      - Geo
   /lines/{lineId}/schedule:
     get:
       description: Returns the full schedule (weekday/holiday, forward/backward) for
@@ -431,9 +849,7 @@ paths:
         "404":
           description: Not Found
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.APIError'
       summary: Get schedule for a line
       tags:
       - Lines
@@ -459,12 +875,86 @@ paths:
         "404":
           description: Not Found
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.APIError'
       summary: Get stations for a line
       tags:
       - Lines
+  /osm/overpass/amenities:
+    get:
+      description: Bus stops, bicycle parking, car parks, ATMs and taxi ranks inside
+        the Shiraz bounding box — the last-mile context around metro stations. Cached
+        for 24 hours.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.OverpassDataset'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: OSM amenities near the network (Overpass)
+      tags:
+      - OSM
+  /osm/overpass/entrances:
+    get:
+      description: Subway entrance and stop-position nodes for Shiraz, with wheelchair
+        tags where OSM has them. Cached for 24 hours.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.OverpassDataset'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: OSM station entrances (Overpass)
+      tags:
+      - OSM
+  /osm/overpass/lines:
+    get:
+      description: Subway route relations for Shiraz from the Overpass API, including
+        colour, terminus names and the ordered list of stop node IDs. Cached for 24
+        hours.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.OverpassDataset'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: OSM subway routes (Overpass)
+      tags:
+      - OSM
+  /osm/overpass/stations:
+    get:
+      description: Subway station nodes inside the Shiraz bounding box, queried from
+        the Overpass API and cached for 24 hours. Three public mirrors are tried in
+        order, and stale data is served if every mirror is down. Includes the raw
+        OSM tag map alongside the parsed fields.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.OverpassDataset'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: OSM subway stations (Overpass)
+      tags:
+      - OSM
   /schedules:
     get:
       description: 'Returns the full Line 1 schedule for all 4 combinations: weekday
@@ -479,6 +969,79 @@ paths:
       summary: Get full schedule (legacy)
       tags:
       - Legacy
+  /schedules/calculate:
+    get:
+      description: Returns every train departure from the origin (every 5 minutes
+        between the first and last train) paired with its arrival at the destination,
+        plus the total trip duration in minutes. Line 1 only. Direction (forward/backward)
+        and weekday/holiday timetable are selected automatically.
+      parameters:
+      - description: Origin station ID (e.g. L1-01)
+        in: query
+        name: origin
+        required: true
+        type: string
+      - description: Destination station ID (e.g. L1-19)
+        in: query
+        name: dest
+        required: true
+        type: string
+      - description: Use the holiday timetable (default false)
+        in: query
+        name: holiday
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.ScheduleCalcResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Compute timetable between two stations
+      tags:
+      - Schedule
+  /schedules/next:
+    get:
+      description: Returns the upcoming departures from a station in both directions,
+        sorted by how soon they leave. Defaults to the current time in Asia/Tehran;
+        pass at=HH:MM to query any other moment. Line 1 only, since that is the only
+        line with timetable data.
+      parameters:
+      - description: Station ID (e.g. L1-05)
+        in: query
+        name: station
+        required: true
+        type: string
+      - description: 'Reference time as HH:MM (default: now in Asia/Tehran)'
+        in: query
+        name: at
+        type: string
+      - description: Use the holiday timetable (default false)
+        in: query
+        name: holiday
+        type: boolean
+      - description: Departures per direction (default 5, max 50)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.NextTrainsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Next departures from a station
+      tags:
+      - Schedule
   /stations:
     get:
       description: Queries the Nominatim (OpenStreetMap) API live on every call and
@@ -494,12 +1057,10 @@ paths:
             items:
               $ref: '#/definitions/services.NominatimSubwayEntrance'
             type: array
-        "500":
-          description: Internal Server Error
+        "502":
+          description: Bad Gateway
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.APIError'
       summary: Live OSM station lookup (legacy)
       tags:
       - Legacy
@@ -523,16 +1084,53 @@ paths:
         "404":
           description: Not Found
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.APIError'
       summary: Get a station by ID
+      tags:
+      - Stations
+  /stations/{stationId}/neighbors:
+    get:
+      description: Returns the stations directly reachable from the given station
+        — the previous and next stop on its own line, plus any interchange partners
+        on other lines — and whether the station is a terminus.
+      parameters:
+      - description: Station ID (e.g. L1-11)
+        in: path
+        name: stationId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.StationNeighbors'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Neighbouring stations
       tags:
       - Stations
   /stations/all:
     get:
       description: Returns all rich stations across every line (Line 1 + Line 2),
-        ordered by line then by station order.
+        ordered by line then by station order. Optional filters narrow the list without
+        changing the response shape.
+      parameters:
+      - description: Restrict to a line (line1, line2)
+        in: query
+        name: line
+        type: string
+      - description: Only interchange stations
+        in: query
+        name: interchange
+        type: boolean
+      - description: Filter by wheelchair tag (yes, no, planned, limited)
+        in: query
+        name: wheelchair
+        type: string
       produces:
       - application/json
       responses:
@@ -542,7 +1140,72 @@ paths:
             items:
               $ref: '#/definitions/models.RichStation'
             type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
       summary: Get all stations
+      tags:
+      - Stations
+  /stations/geojson:
+    get:
+      description: Returns a GeoJSON FeatureCollection of station Points only — no
+        line geometry. Handy for marker layers and clustering.
+      parameters:
+      - description: Restrict to a single line (line1, line2)
+        in: query
+        name: line
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.GeoJSONFeatureCollection'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Stations as GeoJSON points
+      tags:
+      - Geo
+  /stations/nearby:
+    get:
+      description: Returns the metro stations closest to a latitude/longitude, sorted
+        nearest first, with great-circle distance, an estimated walking time at 80
+        m/min, and the compass bearing from the query point.
+      parameters:
+      - description: Latitude (WGS84)
+        in: query
+        name: lat
+        required: true
+        type: number
+      - description: Longitude (WGS84)
+        in: query
+        name: lon
+        required: true
+        type: number
+      - description: Search radius in metres (0 = unlimited)
+        in: query
+        name: radius
+        type: integer
+      - description: Maximum results (default 5, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.NearbyResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Find stations near a point
       tags:
       - Stations
   /stations/osm:
@@ -565,9 +1228,7 @@ paths:
         "503":
           description: Service Unavailable
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.APIError'
       summary: Cached OSM station list (full)
       tags:
       - Stations
@@ -586,11 +1247,66 @@ paths:
       summary: OSM cache metadata
       tags:
       - Stations
+  /stations/search:
+    get:
+      description: 'Free-text search across station names (Persian and English), landmarks,
+        neighbourhoods and street access points. Persian/Arabic character variants
+        (ی/ي, ک/ك) and diacritics are folded, so "زنديه" and "زندیه" both match. Results
+        are ranked: exact name > prefix > word prefix > substring, with name matches
+        outranking landmark matches.'
+      parameters:
+      - description: Search text, Persian or English
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: Restrict to a line (line1, line2)
+        in: query
+        name: line
+        type: string
+      - description: Maximum results (default 10, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.SearchResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Search stations
+      tags:
+      - Stations
+  /stats:
+    get:
+      description: 'Figures derived from the station dataset itself rather than the
+        hand-maintained numbers in /info: station and interchange counts, wheelchair
+        coverage, per-line end-to-end travel time, average hop time, average station
+        spacing in metres, and the geographic bounding box of the network.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.NetworkStats'
+      summary: Computed network statistics
+      tags:
+      - Network
   /trip:
     get:
-      description: Returns the shortest route between an origin and destination station,
-        broken into steps per line. Each step includes the line, direction of travel,
-        boarding and alighting station, and number of stops.
+      description: Returns the fastest route between an origin and destination station,
+        broken into one step per line. Each step carries the line, its colour, the
+        direction of travel, boarding and alighting stations in both Persian and English,
+        the number of stops, the in-vehicle minutes and the full station sequence.
+        The plan also reports total minutes, ride vs transfer minutes, route distance
+        in km, whether the whole route is step-free, and the cheapest single-journey
+        fare that covers it.
       parameters:
       - description: Origin station ID (e.g. L1-01)
         in: query
@@ -612,9 +1328,7 @@ paths:
         "400":
           description: Bad Request
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.APIError'
       summary: Plan a trip between two stations
       tags:
       - Trip

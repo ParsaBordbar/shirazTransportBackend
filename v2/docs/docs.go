@@ -10,8 +10,12 @@ const docTemplate = `{
         "description": "{{escape .Description}}",
         "title": "{{.Title}}",
         "contact": {
-            "name": "Shiraz Metro",
+            "name": "Shiraz Metro API",
+            "url": "https://github.com/ParsaBordbar/shiraz-metro-api",
             "email": "info@shirazmetro.ir"
+        },
+        "license": {
+            "name": "Open data — station geometry and OSM-derived fields under ODbL"
         },
         "version": "{{.Version}}"
     },
@@ -38,6 +42,95 @@ const docTemplate = `{
                 }
             }
         },
+        "/fares/{fareId}": {
+            "get": {
+                "description": "Returns one ticket product by its ID (e.g. \"single\", \"10trip\", \"monthly\").",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Fares"
+                ],
+                "summary": "Get a single fare",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Fare ID (e.g. single)",
+                        "name": "fareId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.Fare"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/geojson": {
+            "get": {
+                "description": "Returns a GeoJSON FeatureCollection containing one LineString per metro line plus one Point per station, with simplestyle-spec colours taken from the line metadata. Drop the response straight into Leaflet, Mapbox GL, OpenLayers, QGIS or geojson.io.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Geo"
+                ],
+                "summary": "Whole network as GeoJSON",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Restrict to a single line (line1, line2)",
+                        "name": "line",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.GeoJSONFeatureCollection"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "description": "Liveness and readiness probe. Reports uptime, how much static data is loaded, and how many OSM records are cached. Use this as the health-check path on your hosting platform.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Meta"
+                ],
+                "summary": "Health check",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.Health"
+                        }
+                    }
+                }
+            }
+        },
         "/info": {
             "get": {
                 "description": "Returns general information about the Shiraz Metro network: operator, stats, contact details, accessibility, and geographic bounds.",
@@ -53,6 +146,29 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/models.NetworkInfo"
+                        }
+                    }
+                }
+            }
+        },
+        "/interchanges": {
+            "get": {
+                "description": "Returns every station where a rider can change lines, paired with the stations it connects to.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Stations"
+                ],
+                "summary": "List interchange stations",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.StationNeighbors"
+                            }
                         }
                     }
                 }
@@ -110,10 +226,42 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/lines/{lineId}/geojson": {
+            "get": {
+                "description": "Returns the GeoJSON FeatureCollection for a single line: its LineString plus its station Points.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Geo"
+                ],
+                "summary": "One line as GeoJSON",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Line ID (e.g. line1)",
+                        "name": "lineId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.GeoJSONFeatureCollection"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
                         }
                     }
                 }
@@ -148,10 +296,7 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.APIError"
                         }
                     }
                 }
@@ -189,10 +334,111 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/osm/overpass/amenities": {
+            "get": {
+                "description": "Bus stops, bicycle parking, car parks, ATMs and taxi ranks inside the Shiraz bounding box — the last-mile context around metro stations. Cached for 24 hours.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "OSM"
+                ],
+                "summary": "OSM amenities near the network (Overpass)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.OverpassDataset"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/osm/overpass/entrances": {
+            "get": {
+                "description": "Subway entrance and stop-position nodes for Shiraz, with wheelchair tags where OSM has them. Cached for 24 hours.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "OSM"
+                ],
+                "summary": "OSM station entrances (Overpass)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.OverpassDataset"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/osm/overpass/lines": {
+            "get": {
+                "description": "Subway route relations for Shiraz from the Overpass API, including colour, terminus names and the ordered list of stop node IDs. Cached for 24 hours.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "OSM"
+                ],
+                "summary": "OSM subway routes (Overpass)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.OverpassDataset"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/osm/overpass/stations": {
+            "get": {
+                "description": "Subway station nodes inside the Shiraz bounding box, queried from the Overpass API and cached for 24 hours. Three public mirrors are tried in order, and stale data is served if every mirror is down. Includes the raw OSM tag map alongside the parsed fields.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "OSM"
+                ],
+                "summary": "OSM subway stations (Overpass)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/services.OverpassDataset"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
                         }
                     }
                 }
@@ -218,6 +464,107 @@ const docTemplate = `{
                 }
             }
         },
+        "/schedules/calculate": {
+            "get": {
+                "description": "Returns every train departure from the origin (every 5 minutes between the first and last train) paired with its arrival at the destination, plus the total trip duration in minutes. Line 1 only. Direction (forward/backward) and weekday/holiday timetable are selected automatically.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Schedule"
+                ],
+                "summary": "Compute timetable between two stations",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Origin station ID (e.g. L1-01)",
+                        "name": "origin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Destination station ID (e.g. L1-19)",
+                        "name": "dest",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Use the holiday timetable (default false)",
+                        "name": "holiday",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.ScheduleCalcResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/schedules/next": {
+            "get": {
+                "description": "Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in Asia/Tehran; pass at=HH:MM to query any other moment. Line 1 only, since that is the only line with timetable data.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Schedule"
+                ],
+                "summary": "Next departures from a station",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Station ID (e.g. L1-05)",
+                        "name": "station",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reference time as HH:MM (default: now in Asia/Tehran)",
+                        "name": "at",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Use the holiday timetable (default false)",
+                        "name": "holiday",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Departures per direction (default 5, max 50)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.NextTrainsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
         "/stations": {
             "get": {
                 "description": "Queries the Nominatim (OpenStreetMap) API live on every call and returns matching subway stations in Shiraz. Response is a slim model with name and basic extra tags only. Prefer GET /stations/osm for the full cached dataset.",
@@ -238,13 +585,10 @@ const docTemplate = `{
                             }
                         }
                     },
-                    "500": {
-                        "description": "Internal Server Error",
+                    "502": {
+                        "description": "Bad Gateway",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.APIError"
                         }
                     }
                 }
@@ -252,7 +596,7 @@ const docTemplate = `{
         },
         "/stations/all": {
             "get": {
-                "description": "Returns all rich stations across every line (Line 1 + Line 2), ordered by line then by station order.",
+                "description": "Returns all rich stations across every line (Line 1 + Line 2), ordered by line then by station order. Optional filters narrow the list without changing the response shape.",
                 "produces": [
                     "application/json"
                 ],
@@ -260,6 +604,26 @@ const docTemplate = `{
                     "Stations"
                 ],
                 "summary": "Get all stations",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Restrict to a line (line1, line2)",
+                        "name": "line",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only interchange stations",
+                        "name": "interchange",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by wheelchair tag (yes, no, planned, limited)",
+                        "name": "wheelchair",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -268,6 +632,100 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/models.RichStation"
                             }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/stations/geojson": {
+            "get": {
+                "description": "Returns a GeoJSON FeatureCollection of station Points only — no line geometry. Handy for marker layers and clustering.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Geo"
+                ],
+                "summary": "Stations as GeoJSON points",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Restrict to a single line (line1, line2)",
+                        "name": "line",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.GeoJSONFeatureCollection"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/stations/nearby": {
+            "get": {
+                "description": "Returns the metro stations closest to a latitude/longitude, sorted nearest first, with great-circle distance, an estimated walking time at 80 m/min, and the compass bearing from the query point.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Stations"
+                ],
+                "summary": "Find stations near a point",
+                "parameters": [
+                    {
+                        "type": "number",
+                        "description": "Latitude (WGS84)",
+                        "name": "lat",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude (WGS84)",
+                        "name": "lon",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Search radius in metres (0 = unlimited)",
+                        "name": "radius",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default 5, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.NearbyResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
                         }
                     }
                 }
@@ -296,10 +754,7 @@ const docTemplate = `{
                     "503": {
                         "description": "Service Unavailable",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.APIError"
                         }
                     }
                 }
@@ -320,6 +775,53 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/services.NominatimCacheStatus"
+                        }
+                    }
+                }
+            }
+        },
+        "/stations/search": {
+            "get": {
+                "description": "Free-text search across station names (Persian and English), landmarks, neighbourhoods and street access points. Persian/Arabic character variants (ی/ي, ک/ك) and diacritics are folded, so \"زنديه\" and \"زندیه\" both match. Results are ranked: exact name \u003e prefix \u003e word prefix \u003e substring, with name matches outranking landmark matches.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Stations"
+                ],
+                "summary": "Search stations",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search text, Persian or English",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Restrict to a line (line1, line2)",
+                        "name": "line",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default 10, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.SearchResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
                         }
                     }
                 }
@@ -354,10 +856,62 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/stations/{stationId}/neighbors": {
+            "get": {
+                "description": "Returns the stations directly reachable from the given station — the previous and next stop on its own line, plus any interchange partners on other lines — and whether the station is a terminus.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Stations"
+                ],
+                "summary": "Neighbouring stations",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Station ID (e.g. L1-11)",
+                        "name": "stationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.StationNeighbors"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/stats": {
+            "get": {
+                "description": "Figures derived from the station dataset itself rather than the hand-maintained numbers in /info: station and interchange counts, wheelchair coverage, per-line end-to-end travel time, average hop time, average station spacing in metres, and the geographic bounding box of the network.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Network"
+                ],
+                "summary": "Computed network statistics",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.NetworkStats"
                         }
                     }
                 }
@@ -365,7 +919,7 @@ const docTemplate = `{
         },
         "/trip": {
             "get": {
-                "description": "Returns the shortest route between an origin and destination station, broken into steps per line. Each step includes the line, direction of travel, boarding and alighting station, and number of stops.",
+                "description": "Returns the fastest route between an origin and destination station, broken into one step per line. Each step carries the line, its colour, the direction of travel, boarding and alighting stations in both Persian and English, the number of stops, the in-vehicle minutes and the full station sequence. The plan also reports total minutes, ride vs transfer minutes, route distance in km, whether the whole route is step-free, and the cheapest single-journey fare that covers it.",
                 "produces": [
                     "application/json"
                 ],
@@ -399,10 +953,7 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.APIError"
                         }
                     }
                 }
@@ -410,6 +961,20 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "models.APIError": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "details": {
+                    "type": "string"
+                },
+                "error": {
+                    "type": "string"
+                }
+            }
+        },
         "models.Fare": {
             "type": "object",
             "properties": {
@@ -471,10 +1036,112 @@ const docTemplate = `{
                 }
             }
         },
+        "models.GeoJSONFeature": {
+            "type": "object",
+            "properties": {
+                "geometry": {
+                    "$ref": "#/definitions/models.GeoJSONGeometry"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "properties": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.GeoJSONFeatureCollection": {
+            "type": "object",
+            "properties": {
+                "features": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.GeoJSONFeature"
+                    }
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.GeoJSONGeometry": {
+            "type": "object",
+            "properties": {
+                "coordinates": {},
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.Health": {
+            "type": "object",
+            "properties": {
+                "lines": {
+                    "type": "integer"
+                },
+                "osm_cached_stations": {
+                    "type": "integer"
+                },
+                "stations": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "uptime_seconds": {
+                    "type": "integer"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.LineStats": {
+            "type": "object",
+            "properties": {
+                "avg_hop_minutes": {
+                    "type": "number"
+                },
+                "avg_station_spacing_meters": {
+                    "type": "integer"
+                },
+                "end_to_end_minutes": {
+                    "type": "integer"
+                },
+                "interchanges": {
+                    "type": "integer"
+                },
+                "length_km": {
+                    "type": "number"
+                },
+                "line_id": {
+                    "type": "string"
+                },
+                "name_en": {
+                    "type": "string"
+                },
+                "stations": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                }
+            }
+        },
         "models.MetroLineInfo": {
             "type": "object",
             "properties": {
                 "color": {
+                    "type": "string"
+                },
+                "connection": {
                     "type": "string"
                 },
                 "description": {
@@ -577,6 +1244,49 @@ const docTemplate = `{
                     "additionalProperties": {
                         "$ref": "#/definitions/models.TimeRange"
                     }
+                }
+            }
+        },
+        "models.NearbyResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "radius_meters": {
+                    "type": "integer"
+                },
+                "stations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.NearbyStation"
+                    }
+                }
+            }
+        },
+        "models.NearbyStation": {
+            "type": "object",
+            "properties": {
+                "bearing_degrees": {
+                    "type": "integer"
+                },
+                "compass_direction": {
+                    "type": "string"
+                },
+                "distance_meters": {
+                    "type": "integer"
+                },
+                "station": {
+                    "$ref": "#/definitions/models.RichStation"
+                },
+                "walking_minutes": {
+                    "type": "integer"
                 }
             }
         },
@@ -734,6 +1444,102 @@ const docTemplate = `{
                 }
             }
         },
+        "models.NetworkStats": {
+            "type": "object",
+            "properties": {
+                "bounding_box": {
+                    "$ref": "#/definitions/models.NetworkBoundingBox"
+                },
+                "cheapest_fare_toman": {
+                    "type": "integer"
+                },
+                "fare_products": {
+                    "type": "integer"
+                },
+                "indexed_landmarks": {
+                    "type": "integer"
+                },
+                "indexed_neighborhoods": {
+                    "type": "integer"
+                },
+                "interchanges": {
+                    "type": "integer"
+                },
+                "lines": {
+                    "type": "integer"
+                },
+                "network_span_km": {
+                    "type": "number"
+                },
+                "operational_lines": {
+                    "type": "integer"
+                },
+                "operational_stations": {
+                    "type": "integer"
+                },
+                "per_line": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.LineStats"
+                    }
+                },
+                "stations": {
+                    "type": "integer"
+                },
+                "total_length_km": {
+                    "type": "number"
+                },
+                "wheelchair_accessible_stations": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.NextTrain": {
+            "type": "object",
+            "properties": {
+                "departure": {
+                    "type": "string"
+                },
+                "direction": {
+                    "type": "string"
+                },
+                "minutes_away": {
+                    "type": "integer"
+                },
+                "toward_id": {
+                    "type": "string"
+                },
+                "toward_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.NextTrainsResponse": {
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "string"
+                },
+                "departures": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.NextTrain"
+                    }
+                },
+                "holiday": {
+                    "type": "boolean"
+                },
+                "service": {
+                    "type": "string"
+                },
+                "station_id": {
+                    "type": "string"
+                },
+                "station_name": {
+                    "type": "string"
+                }
+            }
+        },
         "models.RichStation": {
             "type": "object",
             "properties": {
@@ -770,11 +1576,115 @@ const docTemplate = `{
                 "name_en": {
                     "type": "string"
                 },
+                "neighborhoods": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "order": {
                     "type": "integer"
                 },
+                "osm_node_id": {
+                    "description": "OSMNodeID is the OpenStreetMap node the coordinates were taken from, so a\nmap client can link back to the source and a later edit can be re-checked\nagainst it rather than re-guessed.",
+                    "type": "integer"
+                },
+                "street_access": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "wheelchair": {
                     "type": "string"
+                }
+            }
+        },
+        "models.ScheduleCalcResponse": {
+            "type": "object",
+            "properties": {
+                "destinationStation": {
+                    "type": "string"
+                },
+                "schedule": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.ScheduleEntry"
+                    }
+                },
+                "startStation": {
+                    "type": "string"
+                },
+                "tripDuration": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.ScheduleEntry": {
+            "type": "object",
+            "properties": {
+                "arrival": {
+                    "type": "string"
+                },
+                "departure": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.SearchHit": {
+            "type": "object",
+            "properties": {
+                "matched_on": {
+                    "type": "string"
+                },
+                "matched_value": {
+                    "type": "string"
+                },
+                "score": {
+                    "type": "integer"
+                },
+                "station": {
+                    "$ref": "#/definitions/models.RichStation"
+                }
+            }
+        },
+        "models.SearchResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "query": {
+                    "type": "string"
+                },
+                "results": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SearchHit"
+                    }
+                }
+            }
+        },
+        "models.StationNeighbors": {
+            "type": "object",
+            "properties": {
+                "interchange": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.RichStation"
+                    }
+                },
+                "is_terminus": {
+                    "type": "boolean"
+                },
+                "next": {
+                    "$ref": "#/definitions/models.RichStation"
+                },
+                "previous": {
+                    "$ref": "#/definitions/models.RichStation"
+                },
+                "station": {
+                    "$ref": "#/definitions/models.RichStation"
                 }
             }
         },
@@ -789,14 +1699,68 @@ const docTemplate = `{
                 }
             }
         },
+        "models.TripFare": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_en": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "price_irr": {
+                    "type": "integer"
+                },
+                "price_toman": {
+                    "type": "integer"
+                }
+            }
+        },
         "models.TripPlan": {
             "type": "object",
             "properties": {
                 "destination": {
                     "type": "string"
                 },
+                "destination_name": {
+                    "type": "string"
+                },
+                "distance_km": {
+                    "type": "number"
+                },
+                "fare": {
+                    "$ref": "#/definitions/models.TripFare"
+                },
+                "lines_used": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "origin": {
                     "type": "string"
+                },
+                "origin_name": {
+                    "description": "Added in v2.1 — all existing fields above are unchanged.",
+                    "type": "string"
+                },
+                "path": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "ride_minutes": {
+                    "type": "integer"
+                },
+                "step_free_accessible": {
+                    "type": "boolean"
                 },
                 "steps": {
                     "type": "array",
@@ -804,7 +1768,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/models.TripStep"
                     }
                 },
+                "total_minutes": {
+                    "type": "integer"
+                },
                 "total_stops": {
+                    "type": "integer"
+                },
+                "transfer_minutes": {
                     "type": "integer"
                 },
                 "transfers": {
@@ -818,14 +1788,40 @@ const docTemplate = `{
                 "direction": {
                     "type": "string"
                 },
+                "distance_km": {
+                    "type": "number"
+                },
                 "from": {
                     "type": "string"
                 },
                 "from_name": {
                     "type": "string"
                 },
+                "from_name_fa": {
+                    "type": "string"
+                },
+                "kind": {
+                    "description": "\"ride\" or \"transfer\"",
+                    "type": "string"
+                },
                 "line": {
                     "type": "string"
+                },
+                "line_color": {
+                    "type": "string"
+                },
+                "line_name": {
+                    "description": "Added in v2.1 — all existing fields above are unchanged.",
+                    "type": "string"
+                },
+                "minutes": {
+                    "type": "integer"
+                },
+                "station_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "stops": {
                     "type": "integer"
@@ -834,6 +1830,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "to_name": {
+                    "type": "string"
+                },
+                "to_name_fa": {
                     "type": "string"
                 }
             }
@@ -914,18 +1913,39 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "services.OverpassDataset": {
+            "type": "object",
+            "properties": {
+                "age_hours": {
+                    "type": "number"
+                },
+                "count": {
+                    "type": "integer"
+                },
+                "data": {},
+                "fetched_at": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                }
+            }
         }
     }
 }`
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
-	Version:          "2.0",
+	Version:          "2.1",
 	Host:             "localhost:8080",
 	BasePath:         "/api/v2",
 	Schemes:          []string{"http", "https"},
 	Title:            "Shiraz Metro API",
-	Description:      "REST API for Shiraz Metro — lines, stations, schedules, fares, and network info.",
+	Description:      "Open REST API for the Shiraz (Iran) metro network — lines, stations, schedules, fares, trip planning, GeoJSON and OpenStreetMap data. No API key, no database, CORS open to everyone.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

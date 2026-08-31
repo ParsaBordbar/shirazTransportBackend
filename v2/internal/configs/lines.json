@@ -33,13 +33,13 @@
       "name_en": "Line 2",
       "color": "#2A9D8F",
       "status": "under_construction",
-      "from": "گلستان",
-      "from_en": "Golestan",
-      "to": "شهرک صدرا",
-      "to_en": "Shahrak Sadra",
-      "station_count": 18,
-      "length_km": 22.5,
-      "direction": "east-west",
+      "from": "قهرمانان",
+      "from_en": "Ghahremanan",
+      "to": "امام حسین",
+      "to_en": "Imam Hussein",
+      "station_count": 6,
+      "length_km": 7.0,
+      "direction": "southwest-northeast",
       "operator": "شرکت بهره‌برداری مترو شیراز",
       "operator_en": "Shiraz Metro Operating Company",
       "weekday_first_train": null,
@@ -50,8 +50,8 @@
       "frequency_offpeak_min": null,
       "opened_year": null,
       "expected_completion_year": 2027,
-      "description": "خط ۲ مترو شیراز به صورت شرق-غرب طراحی شده و از شهرک گلستان در غرب تا شهرک صدرا در شرق امتداد می‌یابد. این خط در ایستگاه زندیه با خط ۱ تقاطع خواهد داشت.",
-      "description_en": "Line 2 runs east-west from Golestan in the west to Shahrak Sadra in the east, intersecting with Line 1 at Zandiyeh station. Currently under construction."
+      "description": "خط ۲ مترو شیراز از ایستگاه قهرمانان در جنوب غربی شهر تا میدان امام حسین امتداد می‌یابد و در ایستگاه امام حسین با خط ۱ تقاطع دارد.",
+      "description_en": "Line 2 runs from Ghahremanan in the south-west to Imam Hossein, where it interchanges with Line 1."
     }
   ]
 }

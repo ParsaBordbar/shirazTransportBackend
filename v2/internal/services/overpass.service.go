@@ -1,17 +1,21 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"shirazMetro/internal/models"
 )
 
 const shirazBBox = "29.45,52.30,29.85,52.70"
+
+const userAgent = "ShirazMetroAPI/2.0 (https://github.com/ParsaBordbar/shiraz-metro-api)"
 
 var overpassEndpoints = []string{
 	"https://overpass-api.de/api/interpreter",
@@ -38,48 +42,81 @@ type overpassMember struct {
 	Role string `json:"role"`
 }
 
+const (
+	overpassTotalBudget  = 25 * time.Second
+	overpassMirrorBudget = 12 * time.Second
+)
+
 type OverpassService struct {
 	client *http.Client
 }
 
 func NewOverpassService() *OverpassService {
-	return &OverpassService{client: &http.Client{}}
+	return &OverpassService{client: &http.Client{Timeout: overpassTotalBudget}}
 }
 
 func (s *OverpassService) query(ql string) (*overpassResponse, error) {
 	body := "data=" + url.QueryEscape(ql)
+	deadline := time.Now().Add(overpassTotalBudget)
 	var lastErr error
 
 	for _, endpoint := range overpassEndpoints {
-		resp, err := s.client.Post(endpoint, "application/x-www-form-urlencoded", strings.NewReader(body))
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			if lastErr == nil {
+				lastErr = context.DeadlineExceeded
+			}
+			break
+		}
+		result, err := s.postOne(endpoint, body, min(remaining, overpassMirrorBudget))
 		if err != nil {
 			lastErr = err
 			continue
 		}
-		defer resp.Body.Close()
-
-		if resp.StatusCode != http.StatusOK {
-			lastErr = fmt.Errorf("overpass %s returned %d", endpoint, resp.StatusCode)
-			continue
-		}
-
-		raw, err := io.ReadAll(resp.Body)
-		if err != nil {
-			lastErr = err
-			continue
-		}
-
-		var result overpassResponse
-		if err := json.Unmarshal(raw, &result); err != nil {
-			lastErr = err
-			continue
-		}
-		return &result, nil
+		return result, nil
 	}
 
+	if lastErr == nil {
+		lastErr = fmt.Errorf("no endpoints configured")
+	}
 	return nil, fmt.Errorf("all overpass mirrors failed: %w", lastErr)
 }
 
+// postOne is a separate function so the response body is closed as soon as this
+// mirror is done with — deferring inside the retry loop would hold every failed
+// mirror's connection open until query returned.
+func (s *OverpassService) postOne(endpoint, body string, timeout time.Duration) (*overpassResponse, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("User-Agent", userAgent)
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("overpass %s returned %d", endpoint, resp.StatusCode)
+	}
+
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	var result overpassResponse
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
 
 func (s *OverpassService) FetchMetroStations() ([]models.OverpassStation, error) {
 	ql := fmt.Sprintf(`[out:json][timeout:25];
@@ -117,7 +154,6 @@ out body;`, shirazBBox, shirazBBox, shirazBBox)
 	}
 	return stations, nil
 }
-
 
 func (s *OverpassService) FetchMetroLines() ([]models.MetroLine, error) {
 	ql := fmt.Sprintf(`[out:json][timeout:25];
@@ -159,7 +195,6 @@ out body;`, shirazBBox)
 	return lines, nil
 }
 
-
 func (s *OverpassService) FetchStationEntrances() ([]models.StationEntrance, error) {
 	ql := fmt.Sprintf(`[out:json][timeout:25];
 (
@@ -190,7 +225,6 @@ out body;`, shirazBBox, shirazBBox)
 	}
 	return entrances, nil
 }
-
 
 func (s *OverpassService) FetchNearbyAmenities() ([]models.NearbyAmenity, error) {
 	ql := fmt.Sprintf(`[out:json][timeout:30];

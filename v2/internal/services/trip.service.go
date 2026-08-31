@@ -1,145 +1,167 @@
 package services
 
 import (
+	"container/heap"
 	"fmt"
+	"math"
+
 	"shirazMetro/internal/configs"
 	"shirazMetro/internal/models"
+	"shirazMetro/internal/store"
+	"shirazMetro/internal/utils"
 )
 
-// allStations returns every station across all lines.
-func allStations() []models.RichStation {
-	all := make([]models.RichStation, 0, len(configs.LineOneStations.StationsList)+len(configs.LineTwoStations.StationsList))
-	all = append(all, configs.LineOneStations.StationsList...)
-	all = append(all, configs.LineTwoStations.StationsList...)
-	return all
+// stationByID is an O(1) index lookup.
+func stationByID(id string) (models.RichStation, bool) { return store.StationByID(id) }
+
+// stationsOnLine returns all stations for a given lineID ordered by Order.
+func stationsOnLine(lineID string) []models.RichStation { return store.StationsOnLine(lineID) }
+
+// --- Dijkstra over the precomputed weighted graph ---------------------------
+
+type pqItem struct {
+	id      string
+	minutes int
+	index   int
 }
 
-func stationByID(id string) (models.RichStation, bool) {
-	for _, s := range allStations() {
-		if s.ID == id {
-			return s, true
-		}
-	}
-	return models.RichStation{}, false
+type priorityQueue []*pqItem
+
+func (pq priorityQueue) Len() int           { return len(pq) }
+func (pq priorityQueue) Less(i, j int) bool { return pq[i].minutes < pq[j].minutes }
+func (pq priorityQueue) Swap(i, j int) {
+	pq[i], pq[j] = pq[j], pq[i]
+	pq[i].index = i
+	pq[j].index = j
+}
+func (pq *priorityQueue) Push(x any) { it := x.(*pqItem); it.index = len(*pq); *pq = append(*pq, it) }
+func (pq *priorityQueue) Pop() any {
+	old := *pq
+	n := len(old)
+	it := old[n-1]
+	*pq = old[:n-1]
+	return it
 }
 
-// interchangePartner returns the station ID on the other line at an interchange.
-// Both sides of every interchange must declare each other in interchange_with.
-func interchangePartner(s models.RichStation) (string, bool) {
-	if !s.Interchange || len(s.InterchangeWith) == 0 {
-		return "", false
-	}
-	targetLine := s.InterchangeWith[0]
-	// Find the station on targetLine that points back to s.LineID
-	for _, other := range allStations() {
-		if other.LineID != targetLine || !other.Interchange {
+// shortestPath returns the minute-optimal station sequence between two IDs.
+// The old implementation was an unweighted BFS that rebuilt the whole station
+// slice on every neighbour lookup; this walks the graph built once at startup
+// and minimises travel time rather than raw hop count.
+func shortestPath(originID, destID string) ([]string, int, error) {
+	dist := map[string]int{originID: 0}
+	prev := map[string]string{}
+	done := map[string]bool{}
+
+	pq := &priorityQueue{}
+	heap.Init(pq)
+	heap.Push(pq, &pqItem{id: originID, minutes: 0})
+
+	for pq.Len() > 0 {
+		cur := heap.Pop(pq).(*pqItem)
+		if done[cur.id] {
 			continue
 		}
-		for _, iw := range other.InterchangeWith {
-			if iw == s.LineID {
-				return other.ID, true
+		done[cur.id] = true
+		if cur.id == destID {
+			break
+		}
+
+		for _, e := range store.Neighbors(cur.id) {
+			if done[e.To] {
+				continue
+			}
+			alt := cur.minutes + e.Minutes
+			if best, seen := dist[e.To]; !seen || alt < best {
+				dist[e.To] = alt
+				prev[e.To] = cur.id
+				heap.Push(pq, &pqItem{id: e.To, minutes: alt})
 			}
 		}
 	}
-	return "", false
-}
 
-// stationsOnLine returns all stations for a given lineID ordered by Order.
-func stationsOnLine(lineID string) []models.RichStation {
-	var list []models.RichStation
-	switch lineID {
-	case "line1":
-		list = configs.LineOneStations.StationsList
-	case "line2":
-		list = configs.LineTwoStations.StationsList
+	if _, ok := dist[destID]; !ok {
+		return nil, 0, fmt.Errorf("no route found between %s and %s", originID, destID)
 	}
-	return list
+
+	path := []string{destID}
+	for at := destID; at != originID; {
+		p, ok := prev[at]
+		if !ok {
+			return nil, 0, fmt.Errorf("no route found between %s and %s", originID, destID)
+		}
+		path = append([]string{p}, path...)
+		at = p
+	}
+	return path, dist[destID], nil
 }
 
-// PlanTrip finds the shortest path between two station IDs using BFS over the
-// physical station graph (adjacency along each line + interchange edges).
+// PlanTrip finds the fastest route between two station IDs and returns it
+// broken into per-line steps, enriched with duration, distance, the full
+// station sequence and the cheapest covering fare.
+// tripPlans caches finished plans. Dijkstra over an immutable graph is
+// deterministic, so the same pair always yields the same plan, and /trip is the
+// most expensive endpoint in the API.
+//
+// The key is only ever formed from two IDs that have already been resolved
+// against the store, which bounds the cache at stations², a few hundred
+// entries. Caching before that check would let a caller mint an unbounded
+// number of keys from the query string and turn this into a memory leak.
+var tripPlans keyedMemo[*models.TripPlan]
+
+// PlanTrip finds the fastest route between two station IDs and returns it
+// broken into per-line steps, enriched with duration, distance, the full
+// station sequence and the cheapest covering fare. The returned plan is shared
+// and must be treated as read-only.
 func PlanTrip(originID, destID string) (*models.TripPlan, error) {
-	origin, ok := stationByID(originID)
-	if !ok {
+	if _, ok := stationByID(originID); !ok {
 		return nil, fmt.Errorf("station not found: %s", originID)
 	}
-	dest, ok := stationByID(destID)
-	if !ok {
+	if _, ok := stationByID(destID); !ok {
 		return nil, fmt.Errorf("station not found: %s", destID)
 	}
 	if originID == destID {
 		return nil, fmt.Errorf("origin and destination are the same station")
 	}
 
-	type node struct {
-		id   string
-		prev *node
-		edge string // "ride" or "transfer"
-	}
-
-	visited := map[string]bool{}
-	queue := []*node{{id: originID}}
-	visited[originID] = true
-
-	// Build adjacency: for each station, its neighbours are the prev/next on the
-	// same line and its interchange partner (if any).
-	neighbours := func(id string) []string {
-		s, ok := stationByID(id)
-		if !ok {
+	// Both IDs are known station IDs by this point, so the key space is closed.
+	plan := tripPlans.get(originID+"\x00"+destID, func(string) *models.TripPlan {
+		p, err := computeTripPlan(originID, destID)
+		if err != nil {
 			return nil
 		}
-		var result []string
-		line := stationsOnLine(s.LineID)
-		for _, ls := range line {
-			if ls.Order == s.Order-1 || ls.Order == s.Order+1 {
-				result = append(result, ls.ID)
-			}
-		}
-		// Interchange edge: both sides now declare each other in the JSON
-		if partner, ok := interchangePartner(s); ok {
-			result = append(result, partner)
-		}
-		return result
-	}
-
-	var found *node
-	for len(queue) > 0 && found == nil {
-		cur := queue[0]
-		queue = queue[1:]
-		for _, nb := range neighbours(cur.id) {
-			if visited[nb] {
-				continue
-			}
-			visited[nb] = true
-			n := &node{id: nb, prev: cur}
-			if nb == destID {
-				found = n
-				break
-			}
-			queue = append(queue, n)
-		}
-	}
-
-	if found == nil {
+		return p
+	})
+	if plan == nil {
 		return nil, fmt.Errorf("no route found between %s and %s", originID, destID)
 	}
+	return plan, nil
+}
 
-	// Reconstruct path (reversed)
-	path := []string{}
-	for n := found; n != nil; n = n.prev {
-		path = append([]string{n.id}, path...)
+func computeTripPlan(originID, destID string) (*models.TripPlan, error) {
+	origin, _ := stationByID(originID)
+	dest, _ := stationByID(destID)
+
+	path, totalMinutes, err := shortestPath(originID, destID)
+	if err != nil {
+		return nil, err
 	}
 
-	// Build steps — group consecutive stations on the same line into one step.
 	plan := &models.TripPlan{
-		Origin:      originID,
-		Destination: destID,
+		Origin:          originID,
+		Destination:     destID,
+		OriginName:      origin.NameEn,
+		DestinationName: dest.NameEn,
+		TotalMinutes:    totalMinutes,
+		Path:            path,
+		Accessible:      true,
 	}
 
+	linesSeen := map[string]bool{}
+
+	// Group consecutive stations on the same line into one ride step.
 	i := 0
 	for i < len(path)-1 {
-		segStart := path[i]
-		segStartStation, _ := stationByID(segStart)
+		segStartStation, _ := stationByID(path[i])
 		j := i + 1
 		for j < len(path) {
 			cur, _ := stationByID(path[j])
@@ -148,40 +170,135 @@ func PlanTrip(originID, destID string) (*models.TripPlan, error) {
 			}
 			j++
 		}
-		segEnd := path[j-1]
-		segEndStation, _ := stationByID(segEnd)
+		segEndStation, _ := stationByID(path[j-1])
 
 		stops := j - 1 - i
 		plan.TotalStops += stops
 
-		// Determine direction label (toward terminal in that direction)
-		direction := directionLabel(segStartStation, segEndStation)
+		startIdx, _ := store.IndexOnLine(segStartStation.ID)
+		endIdx, _ := store.IndexOnLine(segEndStation.ID)
+		minutes := store.TravelMinutes(segStartStation.LineID, startIdx, endIdx)
+		plan.RideMinutes += minutes
+
+		segIDs := append([]string(nil), path[i:j]...)
+		segKm := pathDistanceKm(segIDs)
+		plan.DistanceKm += segKm
 
 		step := models.TripStep{
-			Line:      segStartStation.LineID,
-			From:      segStart,
-			FromName:  segStartStation.NameEn,
-			To:        segEnd,
-			ToName:    segEndStation.NameEn,
-			Stops:     stops,
-			Direction: direction,
+			Line:       segStartStation.LineID,
+			From:       segStartStation.ID,
+			FromName:   segStartStation.NameEn,
+			To:         segEndStation.ID,
+			ToName:     segEndStation.NameEn,
+			Stops:      stops,
+			Direction:  directionLabel(segStartStation, segEndStation),
+			FromNameFa: segStartStation.Name,
+			ToNameFa:   segEndStation.Name,
+			Kind:       store.EdgeRide,
+			Minutes:    minutes,
+			StationIDs: segIDs,
+			DistanceKm: round2(segKm),
+		}
+		if line, ok := store.LineByID(segStartStation.LineID); ok {
+			step.LineName = line.NameEn
+			step.LineColor = line.Color
 		}
 		plan.Steps = append(plan.Steps, step)
+
+		if !linesSeen[segStartStation.LineID] {
+			linesSeen[segStartStation.LineID] = true
+			plan.LinesUsed = append(plan.LinesUsed, segStartStation.LineID)
+		}
 
 		if j < len(path) {
 			plan.Transfers++
 		}
-		// Advance to the boarding station of the next line. path[j-1] and path[j]
-		// are the two sides of an interchange (same physical station, different
-		// line), so the next ride starts at path[j]. Using j-1 here would re-process
-		// the same index whenever a transfer segment is a single hop, spinning the
-		// loop forever.
+		// path[j-1] and path[j] are the two sides of one interchange (same
+		// physical station, different line), so the next ride starts at path[j].
+		// Using j-1 would re-process the same index whenever a segment is a
+		// single hop, spinning the loop forever.
 		i = j
 	}
 
-	_ = origin
-	_ = dest
+	plan.TransferMinutes = plan.Transfers * store.TransferMinutes
+	plan.DistanceKm = round2(plan.DistanceKm)
+
+	for _, id := range path {
+		if s, ok := stationByID(id); ok && s.Wheelchair != "yes" {
+			plan.Accessible = false
+			break
+		}
+	}
+
+	plan.Fare = cheapestFareFor(plan.LinesUsed, plan.Transfers)
+
 	return plan, nil
+}
+
+// pathDistanceKm sums the great-circle distance along a station sequence.
+func pathDistanceKm(ids []string) float64 {
+	total := 0.0
+	for k := 1; k < len(ids); k++ {
+		a, okA := stationByID(ids[k-1])
+		b, okB := stationByID(ids[k])
+		if !okA || !okB {
+			continue
+		}
+		total += utils.HaversineMeters(a.Lat, a.Lon, b.Lat, b.Lon) / 1000
+	}
+	return total
+}
+
+// cheapestFareFor picks the lowest-priced single-journey product that is valid
+// on every line the trip uses. Multi-trip products (10-trip cards, monthly
+// passes) and concession fares are excluded — they are not a per-journey price
+// available to every rider.
+func cheapestFareFor(linesUsed []string, transfers int) *models.TripFare {
+	var best *models.Fare
+	for i := range configs.MetroFares.Fares {
+		f := configs.MetroFares.Fares[i]
+		if f.Trips != nil || f.RequiresID {
+			continue
+		}
+		if !coversAll(f.ValidForLines, linesUsed) {
+			continue
+		}
+		if transfers > 0 && !f.TransferAllowed {
+			continue
+		}
+		if best == nil || f.PriceIRR < best.PriceIRR {
+			b := f
+			best = &b
+		}
+	}
+	if best == nil {
+		return &models.TripFare{
+			Note: "no single-journey fare currently covers this trip — see /fares for multi-trip and pass products",
+		}
+	}
+	return &models.TripFare{
+		ID:         best.ID,
+		NameEn:     best.NameEn,
+		Name:       best.Name,
+		PriceIRR:   best.PriceIRR,
+		PriceToman: best.PriceToman,
+	}
+}
+
+func coversAll(validFor, needed []string) bool {
+	for _, n := range needed {
+		found := false
+		for _, v := range validFor {
+			if v == n || v == "all" {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }
 
 // directionLabel returns the terminal station name in the direction of travel.
@@ -195,3 +312,5 @@ func directionLabel(from, to models.RichStation) string {
 	}
 	return "toward " + line[0].NameEn
 }
+
+func round2(v float64) float64 { return math.Round(v*100) / 100 }

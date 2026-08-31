@@ -4,218 +4,167 @@
       "id": "L2-01",
       "line_id": "line2",
       "order": 1,
-      "name": "گلستان",
-      "name_en": "Golestan",
-      "lat": 29.6391,
-      "lon": 52.4601,
+      "name": "قهرمانان",
+      "name_en": "Ghahremanan",
+      "lat": 29.5701791,
+      "lon": 52.4965036,
       "wheelchair": "planned",
       "interchange": false,
-      "landmarks": ["شهرک گلستان", "پارک گلستان"]
+      "landmarks": [
+        "شهرک گلستان",
+        "پارک گلستان"
+      ],
+      "street_access": [
+        "بلوار مدرس",
+        "بلوار شیرودی",
+        "بلوار خلیج فارس"
+      ],
+      "neighborhoods": [
+        "منطقه هوایی شهید دوران",
+        "مینو",
+        "گل سرخ",
+        "فرودگاه شیراز"
+      ],
+      "osm_node_id": 11362701858
     },
     {
       "id": "L2-02",
       "line_id": "line2",
       "order": 2,
-      "name": "پردیس",
-      "name_en": "Pardis",
-      "lat": 29.6395,
-      "lon": 52.4710,
+      "name": "عدالت",
+      "name_en": "Edalat",
+      "lat": 29.5803673,
+      "lon": 52.5063302,
       "wheelchair": "planned",
       "interchange": false,
-      "landmarks": ["شهرک پردیس", "مجتمع پردیس"]
+      "landmarks": [
+        "شهرک پردیس",
+        "مجتمع پردیس"
+      ],
+      "street_access": [
+        "بلوار مدرس",
+        "بلوار شیرودی",
+        "بلوار خلیج فارس"
+      ],
+      "neighborhoods": [
+        "منطقه هوایی شهید دوران",
+        "مینو",
+        "گل سرخ",
+        "فرودگاه شیراز"
+      ],
+      "osm_node_id": 11362701838
     },
     {
       "id": "L2-03",
       "line_id": "line2",
       "order": 3,
-      "name": "برق",
-      "name_en": "Bargh",
-      "lat": 29.6399,
-      "lon": 52.4820,
+      "name": "دولت",
+      "name_en": "Dowlat",
+      "lat": 29.5882256,
+      "lon": 52.5081335,
       "wheelchair": "planned",
       "interchange": false,
-      "landmarks": ["شرکت توزیع برق شیراز", "خیابان برق"]
+      "landmarks": [
+        "شرکت توزیع برق شیراز",
+        "خیابان برق"
+      ],
+      "street_access": [
+        "بلوار مدرس",
+        "بلوار شیرودی",
+        "بلوار خلیج فارس"
+      ],
+      "neighborhoods": [
+        "منطقه هوایی شهید دوران",
+        "مینو",
+        "گل سرخ",
+        "فرودگاه شیراز"
+      ],
+      "osm_node_id": 11672415726
     },
     {
       "id": "L2-04",
       "line_id": "line2",
       "order": 4,
-      "name": "ستارخان",
-      "name_en": "Sattar Khan",
-      "lat": 29.6403,
-      "lon": 52.4930,
+      "name": "رحمت",
+      "name_en": "Rahmat",
+      "lat": 29.5974761,
+      "lon": 52.5107135,
       "wheelchair": "planned",
       "interchange": false,
-      "landmarks": ["بلوار ستارخان", "پارک ستارخان"]
+      "landmarks": [
+        "بلوار ستارخان",
+        "پارک ستارخان"
+      ],
+      "street_access": [
+        "بلوار مدرس",
+        "بلوار شیرودی",
+        "بلوار خلیج فارس"
+      ],
+      "neighborhoods": [
+        "منطقه هوایی شهید دوران",
+        "مینو",
+        "گل سرخ",
+        "فرودگاه شیراز"
+      ],
+      "osm_node_id": 11672415727
     },
     {
       "id": "L2-05",
       "line_id": "line2",
       "order": 5,
-      "name": "معالی‌آباد",
-      "name_en": "Moali Abad",
-      "lat": 29.6407,
-      "lon": 52.5003,
+      "name": "امیرکبیر",
+      "name_en": "Amir Kabir",
+      "lat": 29.6039128,
+      "lon": 52.5158273,
       "wheelchair": "planned",
       "interchange": false,
-      "landmarks": ["شهرک معالی‌آباد", "پارک بانوان معالی‌آباد", "مجتمع تجاری معالی‌آباد"]
+      "landmarks": [
+        "شهرک معالی‌آباد",
+        "پارک بانوان معالی‌آباد",
+        "مجتمع تجاری معالی‌آباد"
+      ],
+      "street_access": [
+        "بلوار مدرس",
+        "بلوار شیرودی",
+        "بلوار خلیج فارس"
+      ],
+      "neighborhoods": [
+        "منطقه هوایی شهید دوران",
+        "مینو",
+        "گل سرخ",
+        "فرودگاه شیراز"
+      ],
+      "osm_node_id": 11362701839
     },
     {
       "id": "L2-06",
       "line_id": "line2",
       "order": 6,
-      "name": "ملاصدرا",
-      "name_en": "Molla Sadra",
-      "lat": 29.6411,
-      "lon": 52.5075,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["بلوار ملاصدرا", "دانشگاه آزاد اسلامی شیراز"]
-    },
-    {
-      "id": "L2-07",
-      "line_id": "line2",
-      "order": 7,
-      "name": "چمران",
-      "name_en": "Chamran",
-      "lat": 29.6415,
-      "lon": 52.5117,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["بلوار چمران", "مرکز خرید چمران", "پارک چمران"]
-    },
-    {
-      "id": "L2-08",
-      "line_id": "line2",
-      "order": 8,
-      "name": "دانشگاه شیراز",
-      "name_en": "Shiraz University",
-      "lat": 29.6419,
-      "lon": 52.5155,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["دانشگاه شیراز", "باغ ارم", "موزه تاریخ طبیعی دانشگاه شیراز"]
-    },
-    {
-      "id": "L2-09",
-      "line_id": "line2",
-      "order": 9,
-      "name": "زندیه (تقاطع خط ۱)",
-      "name_en": "Zandiyeh (Line 1 Interchange)",
-      "lat": 29.6362,
-      "lon": 52.5159,
-      "wheelchair": "planned",
+      "name": "امام حسین",
+      "name_en": "Imam Hussein",
+      "lat": 29.6240701,
+      "lon": 52.5319584,
+      "wheelchair": "yes",
       "interchange": true,
-      "interchange_with": ["line1"],
-      "landmarks": ["ارگ کریم‌خان زند", "بازار وکیل", "موزه پارس", "خیابان زند"]
-    },
-    {
-      "id": "L2-10",
-      "line_id": "line2",
-      "order": 10,
-      "name": "شهرداری",
-      "name_en": "Shahrdari",
-      "lat": 29.6366,
-      "lon": 52.5240,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["شهرداری شیراز", "میدان شهرداری"]
-    },
-    {
-      "id": "L2-11",
-      "line_id": "line2",
-      "order": 11,
-      "name": "قرآن",
-      "name_en": "Quran Gate",
-      "lat": 29.6370,
-      "lon": 52.5315,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["دروازه قرآن", "حافظیه", "آرامگاه حافظ"]
-    },
-    {
-      "id": "L2-12",
-      "line_id": "line2",
-      "order": 12,
-      "name": "هفت‌تنان",
-      "name_en": "Haft Tanan",
-      "lat": 29.6374,
-      "lon": 52.5400,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["آرامگاه هفت‌تنان", "پارک هفت‌تنان"]
-    },
-    {
-      "id": "L2-13",
-      "line_id": "line2",
-      "order": 13,
-      "name": "شیراز نو",
-      "name_en": "New Shiraz",
-      "lat": 29.6378,
-      "lon": 52.5490,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["شهرک شیراز نو", "مجتمع مسکونی شیراز نو"]
-    },
-    {
-      "id": "L2-14",
-      "line_id": "line2",
-      "order": 14,
-      "name": "صدرا",
-      "name_en": "Sadra",
-      "lat": 29.6382,
-      "lon": 52.5580,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["شهرک صدرا", "مرکز خرید صدرا", "پارک صدرا"]
-    },
-    {
-      "id": "L2-15",
-      "line_id": "line2",
-      "order": 15,
-      "name": "باهنر",
-      "name_en": "Bahonar",
-      "lat": 29.6386,
-      "lon": 52.5660,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["بلوار باهنر", "پارک باهنر"]
-    },
-    {
-      "id": "L2-16",
-      "line_id": "line2",
-      "order": 16,
-      "name": "گوهرشاد",
-      "name_en": "Goharshad",
-      "lat": 29.6390,
-      "lon": 52.5740,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["شهرک گوهرشاد", "مسجد گوهرشاد شیراز"]
-    },
-    {
-      "id": "L2-17",
-      "line_id": "line2",
-      "order": 17,
-      "name": "پردیس ۲",
-      "name_en": "Pardis 2",
-      "lat": 29.6394,
-      "lon": 52.5820,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["شهرک پردیس ۲", "مجتمع اداری پردیس"]
-    },
-    {
-      "id": "L2-18",
-      "line_id": "line2",
-      "order": 18,
-      "name": "شهرک صدرا (پایانه)",
-      "name_en": "Shahrak Sadra Terminal",
-      "lat": 29.6398,
-      "lon": 52.5900,
-      "wheelchair": "planned",
-      "interchange": false,
-      "landmarks": ["شهرک صدرا", "پایانه مسافربری صدرا", "مجتمع تجاری آریا"]
+      "interchange_with": [
+        "line1"
+      ],
+      "landmarks": [
+        "بلوار ملاصدرا",
+        "دانشگاه آزاد اسلامی شیراز"
+      ],
+      "street_access": [
+        "بلوار مدرس",
+        "بلوار شیرودی",
+        "بلوار خلیج فارس"
+      ],
+      "neighborhoods": [
+        "منطقه هوایی شهید دوران",
+        "مینو",
+        "گل سرخ",
+        "فرودگاه شیراز"
+      ],
+      "osm_node_id": 5161029888
     }
   ]
 }

@@ -6,5 +6,5 @@ type TimeRange struct {
 }
 
 type MetroStationsList struct {
-	StationsList               []string             `json:"stationsList"`
+	StationsList []string `json:"stationsList"`
 }

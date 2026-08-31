@@ -1,6 +1,5 @@
 package models
 
-
 type OverpassStation struct {
 	OsmID      int64             `json:"osm_id"`
 	Lat        float64           `json:"lat"`

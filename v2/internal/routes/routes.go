@@ -6,21 +6,56 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
+// Register wires every route. Ordering matters inside the /stations group:
+// Fiber matches in registration order, so every literal path must be declared
+// before the /stations/:stationId wildcard or the wildcard would swallow them.
 func Register(app *fiber.App) {
-
 	api := app.Group("/api/v2")
+
+	// --- Meta -------------------------------------------------------------
+	api.Get("/health", handlers.GetHealth)
 	api.Get("/info", handlers.GetNetworkInfo)
+	api.Get("/stats", handlers.GetStats)
+
+	// --- Lines ------------------------------------------------------------
 	api.Get("/lines", handlers.GetLines)
 	api.Get("/lines/:lineId", handlers.GetLineByID)
 	api.Get("/lines/:lineId/stations", handlers.GetLineStations)
 	api.Get("/lines/:lineId/schedule", handlers.GetLineSchedule)
+	api.Get("/lines/:lineId/geojson", handlers.GetLineGeoJSON)
+
+	// --- Stations ---------------------------------------------------------
 	api.Get("/stations/all", handlers.GetAllStationsRich)
+	api.Get("/stations/search", handlers.SearchStations)
+	api.Get("/stations/nearby", handlers.NearbyStations)
+	api.Get("/stations/geojson", handlers.GetStationsGeoJSON)
 	api.Get("/stations/osm/status", handlers.GetOSMCacheStatus)
 	api.Get("/stations/osm", handlers.GetOSMStations)
+	api.Get("/stations/:stationId/neighbors", handlers.GetStationNeighbors)
 	api.Get("/stations/:stationId", handlers.GetStationByID)
+	api.Get("/interchanges", handlers.GetInterchanges)
+
+	// --- Fares ------------------------------------------------------------
 	api.Get("/fares", handlers.GetFares)
+	api.Get("/fares/:fareId", handlers.GetFareByID)
+
+	// --- Trip planning ----------------------------------------------------
 	api.Get("/trip", handlers.PlanTrip)
+
+	// --- Schedules --------------------------------------------------------
 	api.Get("/schedules/calculate", handlers.CalculateSchedule)
+	api.Get("/schedules/next", handlers.GetNextTrains)
 	api.Get("/schedules", handlers.GetMetroSchedule)
+
+	// --- Geo --------------------------------------------------------------
+	api.Get("/geojson", handlers.GetNetworkGeoJSON)
+
+	// --- OpenStreetMap (Overpass) ----------------------------------------
+	api.Get("/osm/overpass/stations", handlers.GetOverpassStations)
+	api.Get("/osm/overpass/lines", handlers.GetOverpassLines)
+	api.Get("/osm/overpass/entrances", handlers.GetOverpassEntrances)
+	api.Get("/osm/overpass/amenities", handlers.GetOverpassAmenities)
+
+	// --- Legacy (kept for backwards compatibility) ------------------------
 	api.Get("/stations", handlers.GetStations)
 }

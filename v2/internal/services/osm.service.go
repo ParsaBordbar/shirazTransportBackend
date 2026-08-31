@@ -15,7 +15,6 @@ import (
 
 const nominatimPath = "/search?format=json&addressdetails=1&extratags=1&limit=200&bounded=1&viewbox=52.30,29.85,52.70,29.45&amenity=station"
 
-
 type NominatimSubwayEntrance struct {
 	Name      string `json:"name"`
 	ExtraTags struct {
@@ -30,7 +29,9 @@ type StationService struct {
 }
 
 func NewStationService() *StationService {
-	return &StationService{client: &http.Client{}}
+	// An unbounded client let a stalled Nominatim response hold a request
+	// goroutine (and the caller's connection) open forever.
+	return &StationService{client: &http.Client{Timeout: 15 * time.Second}}
 }
 
 func (s *StationService) FetchStations() ([]NominatimSubwayEntrance, error) {
@@ -41,7 +42,7 @@ func (s *StationService) FetchStations() ([]NominatimSubwayEntrance, error) {
 		return nil, err
 	}
 	req.Header.Set("Accept-Language", "en")
-	req.Header.Set("User-Agent", "ShirazMetroAPI/2.0 (https://github.com/ParsaBordbar/shiraz-metro-api)")
+	req.Header.Set("User-Agent", userAgent)
 
 	resp, err := s.client.Do(req)
 	if err != nil {
@@ -149,11 +150,25 @@ func GetOSMCacheStatus() NominatimCacheStatus {
 	}
 }
 
+// StartNominatimCache warms the OSM station cache in the background and then
+// refreshes it weekly. It returns immediately: the initial fetch used to run
+// inline, so a slow or unreachable Nominatim mirror delayed the listener by up
+// to 15 seconds and could trip a platform's boot health check.
 func StartNominatimCache() {
-	if err := refreshOSMCache(); err != nil {
-		log.Printf("nominatim cache: initial fetch failed: %v", err)
-	}
 	go func() {
+		// Retry the warm-up a few times with backoff — a cold container often
+		// races DNS/network readiness on free hosting tiers.
+		backoff := 5 * time.Second
+		for attempt := 1; attempt <= 4; attempt++ {
+			if err := refreshOSMCache(); err == nil {
+				break
+			} else {
+				log.Printf("nominatim cache: warm-up attempt %d failed: %v", attempt, err)
+			}
+			time.Sleep(backoff)
+			backoff *= 2
+		}
+
 		ticker := time.NewTicker(7 * 24 * time.Hour)
 		defer ticker.Stop()
 		for range ticker.C {
@@ -185,7 +200,7 @@ func fetchFullNominatim() ([]NominatimStation, error) {
 		return nil, err
 	}
 	req.Header.Set("Accept-Language", "fa,en")
-	req.Header.Set("User-Agent", "ShirazMetroAPI/2.0 (https://github.com/ParsaBordbar/shiraz-metro-api)")
+	req.Header.Set("User-Agent", userAgent)
 
 	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Do(req)

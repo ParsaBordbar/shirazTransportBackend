@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"shirazMetro/internal/configs"
+	"shirazMetro/internal/store"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -24,20 +25,15 @@ func GetLines(c *fiber.Ctx) error {
 // @Produce      json
 // @Param        lineId  path      string  true  "Line ID (e.g. line1)"
 // @Success      200     {object}  models.MetroLineInfo
-// @Failure      404     {object}  map[string]string
+// @Failure      404     {object}  models.APIError
 // @Router       /lines/{lineId} [get]
 func GetLineByID(c *fiber.Ctx) error {
 	lineID := c.Params("lineId")
 
-	for _, line := range configs.MetroLines.Lines {
-		if line.ID == lineID {
-			return c.JSON(line)
-		}
+	if line, ok := store.LineByID(lineID); ok {
+		return c.JSON(line)
 	}
-
-	return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-		"error": "line not found: " + lineID,
-	})
+	return notFound(c, "line not found: "+lineID)
 }
 
 // GetLineStations godoc
@@ -47,21 +43,17 @@ func GetLineByID(c *fiber.Ctx) error {
 // @Produce      json
 // @Param        lineId  path      string  true  "Line ID (e.g. line1)"
 // @Success      200     {array}   models.RichStation
-// @Failure      404     {object}  map[string]string
+// @Failure      404     {object}  models.APIError
 // @Router       /lines/{lineId}/stations [get]
 func GetLineStations(c *fiber.Ctx) error {
 	lineID := c.Params("lineId")
 
-	switch lineID {
-	case "line1":
-		return c.JSON(configs.LineOneStations.StationsList)
-	case "line2":
-		return c.JSON(configs.LineTwoStations.StationsList)
-	default:
-		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "no stations found for line: " + lineID,
-		})
+	// Driven by the index rather than a hard-coded switch, so a third line only
+	// needs a JSON file and a configs entry.
+	if stations := store.StationsOnLine(lineID); len(stations) > 0 {
+		return c.JSON(stations)
 	}
+	return notFound(c, "no stations found for line: "+lineID)
 }
 
 // GetLineSchedule godoc
@@ -71,7 +63,7 @@ func GetLineStations(c *fiber.Ctx) error {
 // @Produce      json
 // @Param        lineId  path      string  true  "Line ID (e.g. line1)"
 // @Success      200     {object}  models.MetroSchedules
-// @Failure      404     {object}  map[string]string
+// @Failure      404     {object}  models.APIError
 // @Router       /lines/{lineId}/schedule [get]
 func GetLineSchedule(c *fiber.Ctx) error {
 	lineID := c.Params("lineId")
@@ -80,8 +72,6 @@ func GetLineSchedule(c *fiber.Ctx) error {
 	case "line1":
 		return c.JSON(configs.MetroSchedules)
 	default:
-		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-			"error": "no schedule available for line: " + lineID,
-		})
+		return notFound(c, "no schedule available for line: "+lineID)
 	}
 }

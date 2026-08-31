@@ -1,16 +1,29 @@
 package configs
 
 import (
-	"encoding/json"
+	"embed"
 	"fmt"
 	"os"
+	"strconv"
+	"strings"
+
 	"shirazMetro/internal/models"
+	"shirazMetro/internal/utils"
 
 	"github.com/joho/godotenv"
 )
 
+// dataFS embeds every static dataset into the binary. The server no longer
+// reads the JSON files from disk at runtime, so it can be deployed as a single
+// self-contained binary and started from any working directory.
+//
+//go:embed *.json
+var dataFS embed.FS
+
+// Schedules (Line 1 only — Line 2 is still under construction).
 var MetroSchedules models.MetroSchedules
 
+// Station lists, per line.
 var LineOneStations models.RichStationsList
 var LineTwoStations models.RichStationsList
 
@@ -23,102 +36,97 @@ var MetroFares models.FareList
 // Network info
 var MetroNetworkInfo models.NetworkInfoWrapper
 
+// dataset ties an embedded JSON file to the global it populates. Adding a new
+// static dataset means adding one row here — nothing else.
+type dataset struct {
+	file   string
+	label  string
+	target any
+}
 
-func LoadSchedule() error {
-	const configPath = "internal/configs/metroSchedule.json"
-
-	data, err := os.ReadFile(configPath)
-	if err != nil {
-		return fmt.Errorf("failed to read %s: %w", configPath, err)
+func datasets() []dataset {
+	return []dataset{
+		{"metroSchedule.json", "schedule", &MetroSchedules},
+		{"lineOneStations.json", "line 1 stations", &LineOneStations},
+		{"lineTwoStations.json", "line 2 stations", &LineTwoStations},
+		{"lines.json", "lines", &MetroLines},
+		{"fares.json", "fares", &MetroFares},
+		{"networkInfo.json", "network info", &MetroNetworkInfo},
 	}
+}
 
-	if err := json.Unmarshal(data, &MetroSchedules); err != nil {
-		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
+// LoadAll loads every embedded dataset. It replaces the six near-identical
+// Load* functions, which are kept below as thin wrappers for compatibility.
+func LoadAll() error {
+	for _, d := range datasets() {
+		if err := utils.FSLoader(dataFS, d.file, d.target); err != nil {
+			return fmt.Errorf("%s: %w", d.label, err)
+		}
 	}
-
 	return nil
 }
 
-func LoadLineOneStations() error {
-	const configPath = "internal/configs/lineOneStations.json"
+// DataFS exposes the embedded dataset filesystem (read-only).
+func DataFS() embed.FS { return dataFS }
 
-	data, err := os.ReadFile(configPath)
-	if err != nil {
-		return fmt.Errorf("failed to read %s: %w", configPath, err)
-	}
+func loadOne(file string, target any) error { return utils.FSLoader(dataFS, file, target) }
 
-	if err := json.Unmarshal(data, &LineOneStations); err != nil {
-		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
-	}
-
-	return nil
-}
-
-func LoadLineTwoStations() error {
-	const configPath = "internal/configs/lineTwoStations.json"
-
-	data, err := os.ReadFile(configPath)
-	if err != nil {
-		return fmt.Errorf("failed to read %s: %w", configPath, err)
-	}
-
-	if err := json.Unmarshal(data, &LineTwoStations); err != nil {
-		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
-	}
-
-	return nil
-}
-
-func LoadLines() error {
-	const configPath = "internal/configs/lines.json"
-
-	data, err := os.ReadFile(configPath)
-	if err != nil {
-		return fmt.Errorf("failed to read %s: %w", configPath, err)
-	}
-
-	if err := json.Unmarshal(data, &MetroLines); err != nil {
-		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
-	}
-
-	return nil
-}
-
-func LoadFares() error {
-	const configPath = "internal/configs/fares.json"
-
-	data, err := os.ReadFile(configPath)
-	if err != nil {
-		return fmt.Errorf("failed to read %s: %w", configPath, err)
-	}
-
-	if err := json.Unmarshal(data, &MetroFares); err != nil {
-		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
-	}
-
-	return nil
-}
-
-func LoadNetworkInfo() error {
-	const configPath = "internal/configs/networkInfo.json"
-
-	data, err := os.ReadFile(configPath)
-	if err != nil {
-		return fmt.Errorf("failed to read %s: %w", configPath, err)
-	}
-
-	if err := json.Unmarshal(data, &MetroNetworkInfo); err != nil {
-		return fmt.Errorf("invalid JSON in %s: %w", configPath, err)
-	}
-
-	return nil
-}
-
+func LoadSchedule() error        { return loadOne("metroSchedule.json", &MetroSchedules) }
+func LoadLineOneStations() error { return loadOne("lineOneStations.json", &LineOneStations) }
+func LoadLineTwoStations() error { return loadOne("lineTwoStations.json", &LineTwoStations) }
+func LoadLines() error           { return loadOne("lines.json", &MetroLines) }
+func LoadFares() error           { return loadOne("fares.json", &MetroFares) }
+func LoadNetworkInfo() error     { return loadOne("networkInfo.json", &MetroNetworkInfo) }
 
 type EnvConfig struct {
+	// APIBaseURL is the Nominatim base URL (env: OSM_URL).
 	APIBaseURL string
 	RedisURL   string
 	Port       string
+
+	// PublicHost is the host Swagger advertises (env: PUBLIC_HOST). Empty means
+	// "use the host the request came in on".
+	PublicHost string
+
+	// RateLimitPerMin caps requests per client IP per minute (env: RATE_LIMIT).
+	// 0 disables the limiter.
+	RateLimitPerMin int
+
+	// HeavyRateLimitPerMin is the tighter per-IP budget for the endpoints that
+	// cost real CPU — trip planning, search, GeoJSON assembly, Overpass reads
+	// (env: RATE_LIMIT_HEAVY). Defaults to a quarter of RateLimitPerMin, so a
+	// client cannot spend its whole allowance on the most expensive routes.
+	HeavyRateLimitPerMin int
+
+	// MaxConcurrent caps requests in flight across the whole process
+	// (env: MAX_CONCURRENT). Excess requests are rejected immediately with 503
+	// rather than queued, which is what keeps a burst from exhausting memory on
+	// a small instance. 0 disables the guard.
+	MaxConcurrent int
+
+	// MaxQueryBytes rejects absurdly long query strings before any handler
+	// parses them (env: MAX_QUERY_BYTES). 0 disables the check.
+	MaxQueryBytes int
+
+	// TrustedProxies lists the peers whose X-Forwarded-For may be believed
+	// (env: TRUSTED_PROXIES, comma separated IPs or CIDRs; "*" trusts any peer).
+	// Empty means the header is ignored entirely and rate limiting keys on the
+	// socket peer. This matters: believing X-Forwarded-For from an untrusted
+	// peer lets a single attacker present a fresh client IP on every request and
+	// walk straight past the rate limiter.
+	TrustedProxies []string
+
+	// TrustedOrigins is the CORS allow-list (env: CORS_ORIGINS, comma separated).
+	// Defaults to "*" — this is a public, read-only, open-data API.
+	TrustedOrigins string
+}
+
+// TrustAnyProxy reports whether TRUSTED_PROXIES was set to the "*" wildcard,
+// meaning "this process is only reachable through a proxy, whatever its
+// address". Platforms like Render front the app with a pool of proxy IPs that
+// are neither documented nor stable, so an explicit CIDR list is not available.
+func (e EnvConfig) TrustAnyProxy() bool {
+	return len(e.TrustedProxies) == 1 && e.TrustedProxies[0] == "*"
 }
 
 var Env EnvConfig
@@ -127,21 +135,59 @@ func LoadEnv() error {
 	_ = godotenv.Load()
 
 	Env = EnvConfig{
-		APIBaseURL: getEnv("OSM_URL", ""),
-		RedisURL:   getEnv("REDIS_URL", ""),
-		Port:       getEnv("PORT", "8080"),
+		APIBaseURL:      getEnv("OSM_URL", ""),
+		RedisURL:        getEnv("REDIS_URL", ""),
+		Port:            getEnv("PORT", "8080"),
+		PublicHost:      getEnv("PUBLIC_HOST", ""),
+		RateLimitPerMin: getEnvInt("RATE_LIMIT", 120),
+		MaxConcurrent:   getEnvInt("MAX_CONCURRENT", 256),
+		MaxQueryBytes:   getEnvInt("MAX_QUERY_BYTES", 1024),
+		TrustedProxies:  getEnvList("TRUSTED_PROXIES"),
+		TrustedOrigins:  getEnv("CORS_ORIGINS", "*"),
 	}
 
+	// The heavy budget defaults to a quarter of the global one but is never
+	// raised above it — a heavy request is also a request, so a larger heavy
+	// budget could never be spent and would only be misleading.
+	Env.HeavyRateLimitPerMin = min(getEnvInt("RATE_LIMIT_HEAVY", Env.RateLimitPerMin/4), Env.RateLimitPerMin)
+
 	if Env.APIBaseURL == "" {
-		return fmt.Errorf("API_BASE_URL is required")
+		return fmt.Errorf("OSM_URL is required")
 	}
+	// A trailing slash would produce a double slash once the Nominatim path is
+	// appended, which some mirrors reject.
+	Env.APIBaseURL = strings.TrimRight(Env.APIBaseURL, "/")
 
 	return nil
 }
 
 func getEnv(key, defaultVal string) string {
-	if v, ok := os.LookupEnv(key); ok {
+	if v, ok := os.LookupEnv(key); ok && v != "" {
 		return v
+	}
+	return defaultVal
+}
+
+// getEnvList splits a comma-separated variable, dropping empty entries.
+func getEnvList(key string) []string {
+	raw := getEnv(key, "")
+	if raw == "" {
+		return nil
+	}
+	var out []string
+	for part := range strings.SplitSeq(raw, ",") {
+		if p := strings.TrimSpace(part); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func getEnvInt(key string, defaultVal int) int {
+	if v, ok := os.LookupEnv(key); ok {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
 	}
 	return defaultVal
 }

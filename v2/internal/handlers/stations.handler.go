@@ -12,13 +12,15 @@ import (
 // @Tags         Legacy
 // @Produce      json
 // @Success      200  {array}   services.NominatimSubwayEntrance
-// @Failure      500  {object}  map[string]string
+// @Failure      502  {object}  models.APIError
 // @Router       /stations [get]
 func GetStations(c *fiber.Ctx) error {
 	svc := services.NewStationService()
 	stations, err := svc.FetchStations()
 	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+		// The failure is upstream at Nominatim, not in this service — 502 is the
+		// honest status for a caller deciding whether to retry.
+		return upstreamFailed(c, "nominatim lookup failed: "+err.Error())
 	}
 	return c.JSON(stations)
 }
@@ -29,14 +31,12 @@ func GetStations(c *fiber.Ctx) error {
 // @Tags         Stations
 // @Produce      json
 // @Success      200  {array}   services.NominatimStation
-// @Failure      503  {object}  map[string]string
+// @Failure      503  {object}  models.APIError
 // @Router       /stations/osm [get]
 func GetOSMStations(c *fiber.Ctx) error {
 	stations := services.GetCachedStations()
 	if stations == nil {
-		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
-			"error": "OSM station cache is not ready yet — please retry in a few seconds",
-		})
+		return unavailable(c, "OSM station cache is not ready yet — please retry in a few seconds")
 	}
 	return c.JSON(stations)
 }

@@ -27,23 +27,48 @@ func GetMetroSchedule(c *fiber.Ctx) error {
 // @Param        dest     query  string  true   "Destination station ID (e.g. L1-19)"
 // @Param        holiday  query  bool    false  "Use the holiday timetable (default false)"
 // @Success      200  {object}  models.ScheduleCalcResponse
-// @Failure      400  {object}  map[string]string
+// @Failure      400  {object}  models.APIError
 // @Router       /schedules/calculate [get]
 func CalculateSchedule(c *fiber.Ctx) error {
 	origin := c.Query("origin")
 	dest := c.Query("dest")
 	if origin == "" || dest == "" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "origin and dest query parameters are required",
-		})
+		return badRequest(c, "origin and dest query parameters are required")
 	}
 
-	// Accept "true"/"1"/"yes" as holiday.
-	holiday := c.QueryBool("holiday", false) || c.Query("holiday") == "yes"
-
-	resp, err := services.CalculateSchedule(origin, dest, holiday)
+	resp, err := services.CalculateSchedule(origin, dest, holidayParam(c))
 	if err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		return badRequest(c, err.Error())
 	}
 	return c.JSON(resp)
+}
+
+// GetNextTrains godoc
+// @Summary      Next departures from a station
+// @Description  Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in Asia/Tehran; pass at=HH:MM to query any other moment. Line 1 only, since that is the only line with timetable data.
+// @Tags         Schedule
+// @Produce      json
+// @Param        station  query  string  true   "Station ID (e.g. L1-05)"
+// @Param        at       query  string  false  "Reference time as HH:MM (default: now in Asia/Tehran)"
+// @Param        holiday  query  bool    false  "Use the holiday timetable (default false)"
+// @Param        limit    query  int     false  "Departures per direction (default 5, max 50)"
+// @Success      200  {object}  models.NextTrainsResponse
+// @Failure      400  {object}  models.APIError
+// @Router       /schedules/next [get]
+func GetNextTrains(c *fiber.Ctx) error {
+	station := c.Query("station")
+	if station == "" {
+		return badRequest(c, "the station query parameter is required")
+	}
+
+	resp, err := services.NextTrains(station, c.Query("at"), holidayParam(c), c.QueryInt("limit", 5))
+	if err != nil {
+		return badRequest(c, err.Error())
+	}
+	return c.JSON(resp)
+}
+
+// holidayParam accepts true/1/yes for the holiday flag.
+func holidayParam(c *fiber.Ctx) bool {
+	return c.QueryBool("holiday", false) || c.Query("holiday") == "yes"
 }
