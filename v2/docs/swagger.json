@@ -109,6 +109,32 @@
                 }
             }
         },
+        "/gtfs.zip": {
+            "get": {
+                "description": "Returns the whole network as a GTFS static feed (zip): agency, stops, routes, calendar, trips, stop_times, shapes, transfers, fares and English translations. This is the format OpenTripPlanner, Transitland, Navitia and mapping apps consume directly.\n\nOnly operational lines are exported — a GTFS feed asserts that service runs, so including a line still under construction would route riders onto trains that do not exist. Stop times come from the same segment costs `/trip` uses, so the feed and the trip planner cannot disagree.",
+                "produces": [
+                    "application/zip"
+                ],
+                "tags": [
+                    "Geo"
+                ],
+                "summary": "Download the network as a GTFS feed",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
         "/health": {
             "get": {
                 "description": "Liveness and readiness probe. Reports uptime, how much static data is loaded, and how many OSM records are cached. Use this as the health-check path on your hosting platform.",
@@ -917,35 +943,81 @@
         },
         "/trip": {
             "get": {
-                "description": "Returns the fastest route between an origin and destination station, broken into one step per line. Each step carries the line, its colour, the direction of travel, boarding and alighting stations in both Persian and English, the number of stops, the in-vehicle minutes and the full station sequence. The plan also reports total minutes, ride vs transfer minutes, route distance in km, whether the whole route is step-free, and the cheapest single-journey fare that covers it.",
+                "description": "Returns the fastest route between two points, broken into one step per line. Each step carries the line, its colour, the direction of travel, boarding and alighting stations in both Persian and English, the number of stops, the in-vehicle minutes and the full station sequence. The plan also reports total minutes, ride vs transfer minutes, route distance in km, whether the whole route is step-free, and the cheapest single-journey fare that covers it.\n\nEach end may be given either as a station ID (`origin`, `dest`) or as coordinates (`from_lat`/`from_lon`, `to_lat`/`to_lon`), and the two forms can be mixed. With coordinates the nearest few stations are tried at each end and the pair with the lowest walk + ride + walk total wins, so the answer can board a station that is not the closest one. Walking legs and a door-to-door total are then included.\n\n`wheelchair=true` routes only through step-free stations, which can pick a different path rather than merely flagging the usual one. `depart_at=HH:MM` adds real boarding and arrival times from the Line 1 timetable, including the wait for the first train — time the plan's own total does not count.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Trip"
                 ],
-                "summary": "Plan a trip between two stations",
+                "summary": "Plan a trip",
                 "parameters": [
                     {
                         "type": "string",
                         "description": "Origin station ID (e.g. L1-01)",
                         "name": "origin",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
                         "description": "Destination station ID (e.g. L2-05)",
                         "name": "dest",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Origin latitude, instead of origin",
+                        "name": "from_lat",
+                        "in": "query"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Origin longitude, instead of origin",
+                        "name": "from_lon",
+                        "in": "query"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Destination latitude, instead of dest",
+                        "name": "to_lat",
+                        "in": "query"
+                    },
+                    {
+                        "type": "number",
+                        "description": "Destination longitude, instead of dest",
+                        "name": "to_lon",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Route only through step-free stations",
+                        "name": "wheelchair",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Departure time HH:MM; empty means now in Asia/Tehran",
+                        "name": "depart_at",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Use the holiday timetable",
+                        "name": "holiday",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Longest walk to a station in metres (default 2000)",
+                        "name": "max_walk",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/models.TripPlan"
+                            "$ref": "#/definitions/models.TripResponse"
                         }
                     },
                     "400": {
@@ -991,6 +1063,9 @@
                 "name_en": {
                     "type": "string"
                 },
+                "period": {
+                    "type": "string"
+                },
                 "price_irr": {
                     "type": "integer"
                 },
@@ -1004,6 +1079,7 @@
                     "type": "boolean"
                 },
                 "trips": {
+                    "description": "Trips is set on products that carry a fixed number of journeys; Period on\nproducts valid for a span of time regardless of how many. Either one means\nthe price is not the cost of one journey, so neither the trip planner's\n\"cheapest covering fare\" nor the GTFS fare table may quote it per ride.",
                     "type": "integer"
                 },
                 "valid_for_lines": {
@@ -1726,6 +1802,36 @@
                 }
             }
         },
+        "models.StepTimes": {
+            "type": "object",
+            "properties": {
+                "arrive": {
+                    "type": "string"
+                },
+                "board": {
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "line": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "timetabled": {
+                    "description": "Timetabled is false when the leg's line publishes no timetable — Line 2\nis still under construction — in which case Board is the earliest time\nthe rider could be on the platform, not a scheduled departure.",
+                    "type": "boolean"
+                },
+                "to": {
+                    "type": "string"
+                },
+                "wait_minutes": {
+                    "type": "integer"
+                }
+            }
+        },
         "models.TimeRange": {
             "type": "object",
             "properties": {
@@ -1760,7 +1866,7 @@
                 }
             }
         },
-        "models.TripPlan": {
+        "models.TripResponse": {
             "type": "object",
             "properties": {
                 "destination": {
@@ -1772,6 +1878,9 @@
                 "distance_km": {
                     "type": "number"
                 },
+                "door_to_door_minutes": {
+                    "type": "integer"
+                },
                 "fare": {
                     "$ref": "#/definitions/models.TripFare"
                 },
@@ -1780,6 +1889,9 @@
                     "items": {
                         "type": "string"
                     }
+                },
+                "note": {
+                    "type": "string"
                 },
                 "origin": {
                     "type": "string"
@@ -1796,6 +1908,9 @@
                 },
                 "ride_minutes": {
                     "type": "integer"
+                },
+                "schedule": {
+                    "$ref": "#/definitions/models.TripSchedule"
                 },
                 "step_free_accessible": {
                     "type": "boolean"
@@ -1816,6 +1931,54 @@
                     "type": "integer"
                 },
                 "transfers": {
+                    "type": "integer"
+                },
+                "walk_from_destination": {
+                    "$ref": "#/definitions/models.WalkLeg"
+                },
+                "walk_minutes": {
+                    "type": "integer"
+                },
+                "walk_to_origin": {
+                    "$ref": "#/definitions/models.WalkLeg"
+                },
+                "wheelchair_route": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "models.TripSchedule": {
+            "type": "object",
+            "properties": {
+                "arrive_at": {
+                    "type": "string"
+                },
+                "board_at": {
+                    "type": "string"
+                },
+                "depart_after": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "service": {
+                    "type": "string"
+                },
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.StepTimes"
+                    }
+                },
+                "timetabled": {
+                    "description": "Timetabled is false when any leg ran on an untimetabled line, so the\ntimes are a lower bound rather than a schedule.",
+                    "type": "boolean"
+                },
+                "total_minutes": {
+                    "type": "integer"
+                },
+                "wait_minutes": {
                     "type": "integer"
                 }
             }
@@ -1872,6 +2035,44 @@
                 },
                 "to_name_fa": {
                     "type": "string"
+                }
+            }
+        },
+        "models.WalkLeg": {
+            "type": "object",
+            "properties": {
+                "bearing_degrees": {
+                    "type": "integer"
+                },
+                "compass_direction": {
+                    "type": "string"
+                },
+                "distance_meters": {
+                    "type": "integer"
+                },
+                "from_lat": {
+                    "type": "number"
+                },
+                "from_lon": {
+                    "type": "number"
+                },
+                "minutes": {
+                    "type": "integer"
+                },
+                "station_id": {
+                    "type": "string"
+                },
+                "station_name": {
+                    "type": "string"
+                },
+                "station_name_fa": {
+                    "type": "string"
+                },
+                "to_lat": {
+                    "type": "number"
+                },
+                "to_lon": {
+                    "type": "number"
                 }
             }
         },

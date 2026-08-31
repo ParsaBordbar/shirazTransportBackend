@@ -21,6 +21,8 @@ definitions:
         type: string
       name_en:
         type: string
+      period:
+        type: string
       price_irr:
         type: integer
       price_toman:
@@ -30,6 +32,11 @@ definitions:
       transfer_allowed:
         type: boolean
       trips:
+        description: |-
+          Trips is set on products that carry a fixed number of journeys; Period on
+          products valid for a span of time regardless of how many. Either one means
+          the price is not the cost of one journey, so neither the trip planner's
+          "cheapest covering fare" nor the GTFS fare table may quote it per ride.
         type: integer
       valid_for_lines:
         items:
@@ -512,6 +519,29 @@ definitions:
       station:
         $ref: '#/definitions/models.RichStation'
     type: object
+  models.StepTimes:
+    properties:
+      arrive:
+        type: string
+      board:
+        type: string
+      from:
+        type: string
+      line:
+        type: string
+      note:
+        type: string
+      timetabled:
+        description: |-
+          Timetabled is false when the leg's line publishes no timetable — Line 2
+          is still under construction — in which case Board is the earliest time
+          the rider could be on the platform, not a scheduled departure.
+        type: boolean
+      to:
+        type: string
+      wait_minutes:
+        type: integer
+    type: object
   models.TimeRange:
     properties:
       end:
@@ -534,7 +564,7 @@ definitions:
       price_toman:
         type: integer
     type: object
-  models.TripPlan:
+  models.TripResponse:
     properties:
       destination:
         type: string
@@ -542,12 +572,16 @@ definitions:
         type: string
       distance_km:
         type: number
+      door_to_door_minutes:
+        type: integer
       fare:
         $ref: '#/definitions/models.TripFare'
       lines_used:
         items:
           type: string
         type: array
+      note:
+        type: string
       origin:
         type: string
       origin_name:
@@ -559,6 +593,8 @@ definitions:
         type: array
       ride_minutes:
         type: integer
+      schedule:
+        $ref: '#/definitions/models.TripSchedule'
       step_free_accessible:
         type: boolean
       steps:
@@ -572,6 +608,40 @@ definitions:
       transfer_minutes:
         type: integer
       transfers:
+        type: integer
+      walk_from_destination:
+        $ref: '#/definitions/models.WalkLeg'
+      walk_minutes:
+        type: integer
+      walk_to_origin:
+        $ref: '#/definitions/models.WalkLeg'
+      wheelchair_route:
+        type: boolean
+    type: object
+  models.TripSchedule:
+    properties:
+      arrive_at:
+        type: string
+      board_at:
+        type: string
+      depart_after:
+        type: string
+      note:
+        type: string
+      service:
+        type: string
+      steps:
+        items:
+          $ref: '#/definitions/models.StepTimes'
+        type: array
+      timetabled:
+        description: |-
+          Timetabled is false when any leg ran on an untimetabled line, so the
+          times are a lower bound rather than a schedule.
+        type: boolean
+      total_minutes:
+        type: integer
+      wait_minutes:
         type: integer
     type: object
   models.TripStep:
@@ -610,6 +680,31 @@ definitions:
         type: string
       to_name_fa:
         type: string
+    type: object
+  models.WalkLeg:
+    properties:
+      bearing_degrees:
+        type: integer
+      compass_direction:
+        type: string
+      distance_meters:
+        type: integer
+      from_lat:
+        type: number
+      from_lon:
+        type: number
+      minutes:
+        type: integer
+      station_id:
+        type: string
+      station_name:
+        type: string
+      station_name_fa:
+        type: string
+      to_lat:
+        type: number
+      to_lon:
+        type: number
     type: object
   services.NominatimCacheStatus:
     properties:
@@ -750,6 +845,26 @@ paths:
           schema:
             $ref: '#/definitions/models.APIError'
       summary: Whole network as GeoJSON
+      tags:
+      - Geo
+  /gtfs.zip:
+    get:
+      description: |-
+        Returns the whole network as a GTFS static feed (zip): agency, stops, routes, calendar, trips, stop_times, shapes, transfers, fares and English translations. This is the format OpenTripPlanner, Transitland, Navitia and mapping apps consume directly.
+
+        Only operational lines are exported — a GTFS feed asserts that service runs, so including a line still under construction would route riders onto trains that do not exist. Stop times come from the same segment costs `/trip` uses, so the feed and the trip planner cannot disagree.
+      produces:
+      - application/zip
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Download the network as a GTFS feed
       tags:
       - Geo
   /health:
@@ -1332,36 +1447,65 @@ paths:
       - Network
   /trip:
     get:
-      description: Returns the fastest route between an origin and destination station,
-        broken into one step per line. Each step carries the line, its colour, the
-        direction of travel, boarding and alighting stations in both Persian and English,
-        the number of stops, the in-vehicle minutes and the full station sequence.
-        The plan also reports total minutes, ride vs transfer minutes, route distance
-        in km, whether the whole route is step-free, and the cheapest single-journey
-        fare that covers it.
+      description: |-
+        Returns the fastest route between two points, broken into one step per line. Each step carries the line, its colour, the direction of travel, boarding and alighting stations in both Persian and English, the number of stops, the in-vehicle minutes and the full station sequence. The plan also reports total minutes, ride vs transfer minutes, route distance in km, whether the whole route is step-free, and the cheapest single-journey fare that covers it.
+
+        Each end may be given either as a station ID (`origin`, `dest`) or as coordinates (`from_lat`/`from_lon`, `to_lat`/`to_lon`), and the two forms can be mixed. With coordinates the nearest few stations are tried at each end and the pair with the lowest walk + ride + walk total wins, so the answer can board a station that is not the closest one. Walking legs and a door-to-door total are then included.
+
+        `wheelchair=true` routes only through step-free stations, which can pick a different path rather than merely flagging the usual one. `depart_at=HH:MM` adds real boarding and arrival times from the Line 1 timetable, including the wait for the first train — time the plan's own total does not count.
       parameters:
       - description: Origin station ID (e.g. L1-01)
         in: query
         name: origin
-        required: true
         type: string
       - description: Destination station ID (e.g. L2-05)
         in: query
         name: dest
-        required: true
         type: string
+      - description: Origin latitude, instead of origin
+        in: query
+        name: from_lat
+        type: number
+      - description: Origin longitude, instead of origin
+        in: query
+        name: from_lon
+        type: number
+      - description: Destination latitude, instead of dest
+        in: query
+        name: to_lat
+        type: number
+      - description: Destination longitude, instead of dest
+        in: query
+        name: to_lon
+        type: number
+      - description: Route only through step-free stations
+        in: query
+        name: wheelchair
+        type: boolean
+      - description: Departure time HH:MM; empty means now in Asia/Tehran
+        in: query
+        name: depart_at
+        type: string
+      - description: Use the holiday timetable
+        in: query
+        name: holiday
+        type: boolean
+      - description: Longest walk to a station in metres (default 2000)
+        in: query
+        name: max_walk
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/models.TripPlan'
+            $ref: '#/definitions/models.TripResponse'
         "400":
           description: Bad Request
           schema:
             $ref: '#/definitions/models.APIError'
-      summary: Plan a trip between two stations
+      summary: Plan a trip
       tags:
       - Trip
 schemes:

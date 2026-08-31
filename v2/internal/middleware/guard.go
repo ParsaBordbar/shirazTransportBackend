@@ -27,6 +27,7 @@ import (
 var heavyPrefixes = []string{
 	"/api/v2/trip",
 	"/api/v2/geojson",
+	"/api/v2/gtfs.zip",
 	"/api/v2/stations/search",
 	"/api/v2/stations/nearby",
 	"/api/v2/stations/geojson",

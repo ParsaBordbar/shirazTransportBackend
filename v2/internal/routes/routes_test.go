@@ -1,10 +1,13 @@
 package routes
 
 import (
+	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"io"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"shirazMetro/internal/configs"
@@ -76,6 +79,9 @@ var offlineRoutes = []string{
 	"/api/v2/interchanges",
 	"/api/v2/fares",
 	"/api/v2/trip?origin=L1-01&dest=L2-05",
+	"/api/v2/trip?origin=L1-01&dest=L1-12&depart_at=08:07",
+	"/api/v2/trip?origin=L1-01&dest=L2-06&wheelchair=true",
+	"/api/v2/trip?from_lat=29.6100&from_lon=52.5300&to_lat=29.5600&to_lon=52.5900",
 	"/api/v2/schedules",
 	"/api/v2/schedules/calculate?origin=L1-01&dest=L1-10",
 	"/api/v2/schedules/next?station=L1-01",
@@ -201,5 +207,55 @@ func TestCORSAllowsLocalhostOrigin(t *testing.T) {
 	}
 	if got := resp.Header.Get("Access-Control-Allow-Methods"); got == "" {
 		t.Error("preflight returned no Access-Control-Allow-Methods")
+	}
+}
+
+// The GTFS feed is a zip, not JSON, so it sits outside the offline-routes sweep
+// and needs its own checks: served as an archive, named for download, and
+// actually openable.
+func TestGTFSFeedRouteServesAnArchive(t *testing.T) {
+	resp, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/api/v2/gtfs.zip", nil), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != fiber.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	if ct := resp.Header.Get(fiber.HeaderContentType); ct != "application/zip" {
+		t.Errorf("Content-Type = %q, want application/zip", ct)
+	}
+	if cd := resp.Header.Get(fiber.HeaderContentDisposition); !strings.Contains(cd, ".zip") {
+		t.Errorf("Content-Disposition = %q, should name a .zip download", cd)
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := zip.NewReader(bytes.NewReader(body), int64(len(body))); err != nil {
+		t.Fatalf("response is not a readable zip: %v", err)
+	}
+}
+
+// A plan with clock times goes stale the moment the clock moves, so it must not
+// be stored by a browser or a CDN — while the same plan without depart_at is
+// pure dataset and keeps the full static window.
+func TestTimeAwareTripIsNotCached(t *testing.T) {
+	timed, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/api/v2/trip?origin=L1-01&dest=L1-12&depart_at=08:07", nil), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer timed.Body.Close()
+	if cc := timed.Header.Get(fiber.HeaderCacheControl); cc != "no-store" {
+		t.Errorf("Cache-Control = %q for a time-aware plan, want no-store", cc)
+	}
+
+	plain, err := app.Test(httptest.NewRequest(fiber.MethodGet, "/api/v2/trip?origin=L1-01&dest=L1-12", nil), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plain.Body.Close()
+	if cc := plain.Header.Get(fiber.HeaderCacheControl); !strings.Contains(cc, "max-age") {
+		t.Errorf("Cache-Control = %q for a static plan, want a max-age", cc)
 	}
 }

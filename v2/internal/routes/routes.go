@@ -49,6 +49,7 @@ func Register(app *fiber.App) {
 
 	// --- Geo --------------------------------------------------------------
 	api.Get("/geojson", handlers.GetNetworkGeoJSON)
+	api.Get("/gtfs.zip", handlers.GetGTFSFeed)
 
 	// --- OpenStreetMap (Overpass) ----------------------------------------
 	api.Get("/osm/overpass/stations", handlers.GetOverpassStations)
