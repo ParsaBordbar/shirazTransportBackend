@@ -1103,6 +1103,42 @@ const docTemplate = `{
                 }
             }
         },
+        "models.LineConnection": {
+            "type": "object",
+            "properties": {
+                "line_id": {
+                    "type": "string"
+                },
+                "line_name": {
+                    "type": "string"
+                },
+                "line_name_en": {
+                    "type": "string"
+                },
+                "station_id": {
+                    "type": "string"
+                },
+                "station_name": {
+                    "type": "string"
+                },
+                "station_name_en": {
+                    "type": "string"
+                },
+                "to_station_id": {
+                    "description": "The paired station on the other line. At a shared-name interchange like\nImam Hussein the names match, but they are distinct station records.",
+                    "type": "string"
+                },
+                "to_station_name": {
+                    "type": "string"
+                },
+                "to_station_name_en": {
+                    "type": "string"
+                },
+                "transfer_minutes": {
+                    "type": "integer"
+                }
+            }
+        },
         "models.LineStats": {
             "type": "object",
             "properties": {
@@ -1141,8 +1177,12 @@ const docTemplate = `{
                 "color": {
                     "type": "string"
                 },
-                "connection": {
-                    "type": "string"
+                "connections": {
+                    "description": "Connections is derived by store.Build from the station dataset's\ninterchange declarations, not hand-maintained in lines.json — the two\nwould drift the moment a station is added.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.LineConnection"
+                    }
                 },
                 "description": {
                     "type": "string"

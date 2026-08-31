@@ -1,0 +1,38 @@
+# Compiled binaries. `go build ./cmd/main.go` drops one named `main` next to the
+# source, which is easy to commit by accident.
+main
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Build and tooling output
+bin/
+build/
+dist/
+tmp/
+vendor/
+
+# Coverage
+coverage.out
+*.coverprofile
+
+# Secrets — .env.example is the tracked template, .env never is
+.env
+.env.local
+.env.*.local
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/

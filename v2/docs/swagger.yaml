@@ -93,6 +93,32 @@ definitions:
       version:
         type: string
     type: object
+  models.LineConnection:
+    properties:
+      line_id:
+        type: string
+      line_name:
+        type: string
+      line_name_en:
+        type: string
+      station_id:
+        type: string
+      station_name:
+        type: string
+      station_name_en:
+        type: string
+      to_station_id:
+        description: |-
+          The paired station on the other line. At a shared-name interchange like
+          Imam Hussein the names match, but they are distinct station records.
+        type: string
+      to_station_name:
+        type: string
+      to_station_name_en:
+        type: string
+      transfer_minutes:
+        type: integer
+    type: object
   models.LineStats:
     properties:
       avg_hop_minutes:
@@ -118,8 +144,14 @@ definitions:
     properties:
       color:
         type: string
-      connection:
-        type: string
+      connections:
+        description: |-
+          Connections is derived by store.Build from the station dataset's
+          interchange declarations, not hand-maintained in lines.json — the two
+          would drift the moment a station is added.
+        items:
+          $ref: '#/definitions/models.LineConnection'
+        type: array
       description:
         type: string
       description_en:

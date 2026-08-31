@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: shiraz-metro-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: frankfurt
+    healthCheckPath: /api/v2/health
+    envVars:
+      - key: OSM_URL
+        value: https://nominatim.openstreetmap.org
+      - key: RATE_LIMIT
+        value: "120"
+      - key: CORS_ORIGINS
+        value: "*"
+      # Render terminates TLS upstream and the app is not directly reachable,
+      # so the socket peer is always Render's proxy and X-Forwarded-For carries
+      # the real client. Without this every client would share one rate-limit
+      # bucket; the proxy pool has no stable address to list, hence "*".
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: MAX_CONCURRENT
+        value: "256"
+      # PUBLIC_HOST is optional — leave unset and Swagger uses the request Host.
