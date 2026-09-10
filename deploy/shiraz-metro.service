@@ -1,0 +1,59 @@
+# /etc/systemd/system/shiraz-metro.service
+#
+# Install once on the server:
+#   sudo cp shiraz-metro.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now shiraz-metro
+#
+# deploy.sh replaces the binary and restarts this unit on every deploy.
+
+[Unit]
+Description=Shiraz Metro API
+Documentation=https://github.com/ParsaBordbar/shirazMetroBackend
+# Nominatim and Overpass are fetched at startup, so wait for a usable network.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=shirazmetro
+Group=shirazmetro
+
+# Secrets live here, not in this unit file: root-owned, mode 0600, so the
+# service reads it but nothing else on the box can.
+EnvironmentFile=/etc/shiraz-metro/env
+
+ExecStart=/usr/local/bin/shiraz-metro-api
+
+# main.go drains for up to 10s on SIGTERM; give it 15 before SIGKILL so an
+# in-flight request is never cut mid-response.
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+Restart=on-failure
+RestartSec=5s
+
+# --- Hardening ------------------------------------------------------------
+# The process reads nothing from disk at runtime (every dataset is go:embed'd)
+# and writes nothing, so it can be locked down almost completely.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+# Binding 8080 needs no privilege. Uncomment only if you set PORT below 1024
+# and run without a reverse proxy.
+# AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target
