@@ -128,6 +128,10 @@ func Build() error {
 		fareByID[f.ID] = f
 	}
 
+	if err := buildBusIndex(); err != nil {
+		return err
+	}
+
 	// Publish the new generation last, so nothing caches a value derived from a
 	// half-built store.
 	generation.Add(1)

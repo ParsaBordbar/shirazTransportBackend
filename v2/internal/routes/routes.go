@@ -32,6 +32,7 @@ func Register(app *fiber.App) {
 	api.Get("/stations/osm/status", handlers.GetOSMCacheStatus)
 	api.Get("/stations/osm", handlers.GetOSMStations)
 	api.Get("/stations/:stationId/neighbors", handlers.GetStationNeighbors)
+	api.Get("/stations/:stationId/bus", handlers.GetStationBus)
 	api.Get("/stations/:stationId", handlers.GetStationByID)
 	api.Get("/interchanges", handlers.GetInterchanges)
 
@@ -41,6 +42,15 @@ func Register(app *fiber.App) {
 
 	// --- Trip planning ----------------------------------------------------
 	api.Get("/trip", handlers.PlanTrip)
+
+	// --- Bus --------------------------------------------------------------
+	api.Get("/bus/routes", handlers.GetBusRoutes)
+	api.Get("/bus/routes/:routeId", handlers.GetBusRouteByID)
+	api.Get("/bus/stops", handlers.GetBusStops)
+	api.Get("/bus/stops/search", handlers.SearchBusStops)
+	api.Get("/bus/stops/:stopId", handlers.GetBusStopByID)
+	api.Get("/bus/connections", handlers.GetBusMetroConnections)
+	api.Get("/bus/trip", handlers.PlanBusTrip)
 
 	api.Get("/calendar/today", handlers.GetToday)
 	api.Get("/calendar/month", handlers.GetCalendarMonth)

@@ -15,6 +15,8 @@ type Health struct {
 	Stations      int    `json:"stations"`
 	Lines         int    `json:"lines"`
 	OSMCached     int    `json:"osm_cached_stations"`
+	BusRoutes     int    `json:"bus_routes"`
+	BusStops      int    `json:"bus_stops"`
 	Timestamp     string `json:"timestamp"`
 }
 
@@ -78,6 +80,9 @@ type NextTrainsResponse struct {
 	Service     string      `json:"service"`
 	Departures  []NextTrain `json:"departures"`
 	Day         *ServiceDay `json:"day,omitempty"`
+	// Note explains an empty departure list, e.g. the line does not run on
+	// the requested service day.
+	Note string `json:"note,omitempty"`
 }
 
 // NetworkStats is the computed summary of the whole network.

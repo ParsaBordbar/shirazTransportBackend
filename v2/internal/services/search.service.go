@@ -6,28 +6,10 @@ import (
 
 	"shirazMetro/internal/models"
 	"shirazMetro/internal/store"
+	"shirazMetro/internal/utils"
 )
 
-// persianFolds normalises the Arabic/Persian character variants that differ
-// between keyboards and data sources, so "زنديه" and "زندیه" both match.
-var persianFolds = strings.NewReplacer(
-	"ي", "ی",
-	"ك", "ک",
-	"ۀ", "ه",
-	"ة", "ه",
-	"أ", "ا",
-	"إ", "ا",
-	"آ", "ا",
-	"ؤ", "و",
-	"‌", " ", // zero-width non-joiner
-	"ً", "", "ٌ", "", "ٍ", "", // tanwin
-	"َ", "", "ُ", "", "ِ", "", // fatha/damma/kasra
-	"ّ", "", "ْ", "", // shadda/sukun
-)
-
-func fold(s string) string {
-	return strings.Join(strings.Fields(persianFolds.Replace(strings.ToLower(s))), " ")
-}
+func fold(s string) string { return utils.FoldPersian(s) }
 
 // searchField is one indexed text field of a station. The station corpus never
 // changes between store Builds, so folded holds the normalised form computed

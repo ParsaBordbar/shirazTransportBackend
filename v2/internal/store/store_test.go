@@ -170,3 +170,104 @@ func TestFareAndLineLookups(t *testing.T) {
 		}
 	}
 }
+
+func TestBusIndexAgreesWithDataset(t *testing.T) {
+	routes := BusRoutes()
+	if len(routes) == 0 {
+		t.Fatal("no bus routes indexed")
+	}
+	calls := 0
+	for _, r := range routes {
+		got, ok := BusRouteByID(r.ID)
+		if !ok || got.ID != r.ID {
+			t.Errorf("BusRouteByID(%q) missing", r.ID)
+		}
+		if len(BusRouteStopIDs(r.ID)) != len(r.Stops) {
+			t.Errorf("route %s: %d stop ids for %d stops", r.ID, len(BusRouteStopIDs(r.ID)), len(r.Stops))
+		}
+		if r.From != r.Stops[0].Name || r.To != r.Stops[len(r.Stops)-1].Name {
+			t.Errorf("route %s: from/to %q/%q disagree with the stop list", r.ID, r.From, r.To)
+		}
+		for _, call := range r.Stops {
+			calls++
+			stop, ok := BusStopByID(call.StopID)
+			if !ok {
+				t.Errorf("route %s: stop %q not in the stop index", r.ID, call.StopID)
+				continue
+			}
+			if stop.MetroStationID != call.MetroStationID {
+				t.Errorf("route %s: call at %s links to %q but the stop says %q", r.ID, call.StopID, call.MetroStationID, stop.MetroStationID)
+			}
+			byName, ok := BusStopByName(call.Name)
+			if !ok || byName.ID != call.StopID {
+				t.Errorf("route %s: spelling %q resolves to %q, want %s", r.ID, call.Name, byName.ID, call.StopID)
+			}
+			found := false
+			for _, id := range stop.Routes {
+				if id == r.ID {
+					found = true
+				}
+			}
+			if !found {
+				t.Errorf("route %s calls at %s but the stop does not list it", r.ID, call.StopID)
+			}
+		}
+	}
+	if len(BusStops()) == 0 || len(BusStops()) >= calls {
+		t.Errorf("%d stops for %d calls; every stop should be served and most more than once", len(BusStops()), calls)
+	}
+	for _, s := range BusStops() {
+		if len(s.Routes) == 0 {
+			t.Errorf("stop %s (%s) is served by no route", s.ID, s.Name)
+		}
+	}
+}
+
+func TestBusMetroLinksResolveBothWays(t *testing.T) {
+	linked := 0
+	for _, s := range AllStations() {
+		for _, id := range BusStopsAtMetro(s.ID) {
+			linked++
+			stop, ok := BusStopByID(id)
+			if !ok || stop.MetroStationID != s.ID {
+				t.Errorf("station %s lists stop %s, which links back to %q", s.ID, id, stop.MetroStationID)
+			}
+		}
+		for _, id := range BusRoutesAtMetro(s.ID) {
+			r, ok := BusRouteByID(id)
+			if !ok {
+				t.Errorf("station %s lists unknown route %q", s.ID, id)
+				continue
+			}
+			found := false
+			for _, m := range r.MetroStations {
+				if m == s.ID {
+					found = true
+				}
+			}
+			if !found {
+				t.Errorf("station %s lists route %s, which does not list the station", s.ID, id)
+			}
+		}
+	}
+	if linked == 0 {
+		t.Fatal("no bus stop is linked to any metro station")
+	}
+}
+
+func TestBusStopKeyFoldsPublishedVariants(t *testing.T) {
+	pairs := [][2]string{
+		{"بولوار رحمت", "بلوار رحمت"},
+		{"چهار راه آریا", "چهارراه آریا"},
+		{"پایانه ولی عصر", "پایانه ولیعصر"},
+		{"پایانه ولعصر", "پایانه ولیعصر"},
+		{"میدان امام حسین ع", "میدان امام حسین (ع)"},
+		{"فخر آباد", "فخرآباد"},
+		{"حسینه", "حسینیه"},
+	}
+	for _, p := range pairs {
+		if BusStopKey(p[0]) != BusStopKey(p[1]) {
+			t.Errorf("BusStopKey(%q) = %q, BusStopKey(%q) = %q; want equal", p[0], BusStopKey(p[0]), p[1], BusStopKey(p[1]))
+		}
+	}
+}

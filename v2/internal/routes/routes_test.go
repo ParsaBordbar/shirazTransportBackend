@@ -95,6 +95,20 @@ var offlineRoutes = []string{
 	"/api/v2/calendar/service?date=2026-03-21",
 	"/api/v2/calendar/status",
 	"/api/v2/schedules/next?station=L1-01&date=2026-03-21",
+	"/api/v2/bus/routes",
+	"/api/v2/bus/routes?stop=BS-001",
+	"/api/v2/bus/routes?stop=%D9%BE%D8%A7%DB%8C%D8%A7%D9%86%D9%87%20%D9%86%D9%85%D8%A7%D8%B2%DB%8C",
+	"/api/v2/bus/routes/70",
+	"/api/v2/bus/routes/27b",
+	"/api/v2/bus/stops",
+	"/api/v2/bus/stops?limit=5",
+	"/api/v2/bus/stops/search?q=%D9%85%D8%B9%D8%A7%D9%84%DB%8C",
+	"/api/v2/bus/stops/BS-001",
+	"/api/v2/bus/connections",
+	"/api/v2/stations/L1-13/bus",
+	"/api/v2/bus/trip?from=%D9%BE%D8%A7%DB%8C%D8%A7%D9%86%D9%87%20%D9%86%D9%85%D8%A7%D8%B2%DB%8C&to=%D8%B4%D9%87%D8%B1%DA%A9%20%DA%AF%D9%84%D8%B3%D8%AA%D8%A7%D9%86",
+	"/api/v2/bus/trip?from=BS-001&to=BS-020",
+	"/api/v2/bus/stops/search?q=%D9%86%D9%85%D8%A7%D8%B2%DB%8C",
 }
 
 func TestOfflineRoutesReturnJSON200(t *testing.T) {
@@ -118,6 +132,7 @@ func TestLiteralStationRoutesBeatTheWildcard(t *testing.T) {
 		"/api/v2/stations/search?q=zandiyeh",
 		"/api/v2/stations/nearby?lat=29.61&lon=52.53",
 		"/api/v2/stations/geojson",
+		"/api/v2/bus/stops/search?q=%D9%86%D9%85%D8%A7%D8%B2%DB%8C",
 	} {
 		if status, body := get(t, route); status != fiber.StatusOK {
 			t.Errorf("GET %s = %d, want 200 — the :stationId wildcard may be shadowing it; body: %s", route, status, body)
@@ -140,6 +155,17 @@ func TestErrorsUseTheStandardShape(t *testing.T) {
 		{"/api/v2/schedules/next", fiber.StatusBadRequest, "bad_request"},
 		{"/api/v2/stations/nearby?lat=abc&lon=52.5", fiber.StatusBadRequest, "bad_request"},
 		{"/api/v2/stations/search", fiber.StatusBadRequest, "bad_request"},
+		{"/api/v2/bus/routes/999", fiber.StatusNotFound, "not_found"},
+		{"/api/v2/bus/stops/BS-999", fiber.StatusNotFound, "not_found"},
+		{"/api/v2/bus/stops/search", fiber.StatusBadRequest, "bad_request"},
+		{"/api/v2/bus/routes?stop=%D8%A7%DB%8C%D8%B3%D8%AA%DA%AF%D8%A7%D9%87", fiber.StatusBadRequest, "bad_request"},
+		{"/api/v2/bus/routes?stop=xyzzy", fiber.StatusNotFound, "not_found"},
+		{"/api/v2/stations/L9-99/bus", fiber.StatusNotFound, "not_found"},
+		{"/api/v2/bus/trip?from=%D9%86%D9%85%D8%A7%D8%B2%DB%8C", fiber.StatusBadRequest, "bad_request"},
+		{"/api/v2/bus/trip?from=%D9%86%D9%85%D8%A7%D8%B2%DB%8C&to=%D9%86%D9%85%D8%A7%D8%B2%DB%8C", fiber.StatusBadRequest, "bad_request"},
+		{"/api/v2/bus/trip?from=%D8%A7%DB%8C%D8%B3%D8%AA%DA%AF%D8%A7%D9%87&to=%D9%86%D9%85%D8%A7%D8%B2%DB%8C", fiber.StatusBadRequest, "bad_request"},
+		{"/api/v2/bus/trip?from=xyzzy&to=%D9%86%D9%85%D8%A7%D8%B2%DB%8C", fiber.StatusNotFound, "not_found"},
+		{"/api/v2/bus/trip?from=L1-13&to=%D9%86%D9%85%D8%A7%D8%B2%DB%8C", fiber.StatusNotFound, "not_found"},
 	}
 
 	for _, tc := range cases {

@@ -13,6 +13,7 @@ import (
 func TestIsHeavyPath(t *testing.T) {
 	heavy := []string{
 		"/api/v2/trip?origin=L1-01&dest=L2-05",
+		"/api/v2/bus/trip?from=BS-001&to=BS-020",
 		"/api/v2/geojson",
 		"/api/v2/stations/search",
 		"/api/v2/stations/nearby",

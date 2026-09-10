@@ -1,0 +1,7000 @@
+{
+  "source": "فهرست خطوط سازمان اتوبوسرانی شیراز و حومه (جدول عمومی مسیر و ایستگاه‌ها)",
+  "source_en": "Shiraz & Suburbs Bus Organization public route/stop table",
+  "last_updated": "2026-09-10",
+  "notes": [
+    "Stop names are transcribed as published; spelling varies between routes (e.g. بولوار/بلوار, ولی عصر/ولیعصر). Matching is done on a folded form.",
+    "Routes are assumed to serve the listed stops in both directions.",
+    "Route 27 is published twice for two different itineraries; the second is id 27b.",
+    "No stop coordinates or timetables are published; only the ordered stop sequence.",
+    "Each stop references a record in busStops.json by stop_id; name is the spelling this route's published listing used."
+  ],
+  "routes": [
+    {
+      "id": "1",
+      "code": "1",
+      "name": "خط ۱",
+      "name_en": "Route 1",
+      "from": "پایانه شهید دستغیب",
+      "to": "ابیوردی",
+      "stop_count": 11,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-002",
+          "name": "شهرداری"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-003",
+          "name": "چهارراه زندان"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-004",
+          "name": "آریانا"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-005",
+          "name": "میدان امام حسین ع"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-006",
+          "name": "بیمارستان سعدی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-007",
+          "name": "میدان نمازی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-008",
+          "name": "میدان دانشجو"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-009",
+          "name": "بیمارستان حافظ"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-010",
+          "name": "استخر انقلاب"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-011",
+          "name": "ابیوردی"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "code": "2",
+      "name": "خط ۲",
+      "name_en": "Route 2",
+      "from": "پایانه شهید دستغیب",
+      "to": "پایانه سعدی",
+      "stop_count": 18,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-002",
+          "name": "شهرداری"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-012",
+          "name": "خیابان سعدی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-013",
+          "name": "پل حر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-014",
+          "name": "چهار راه آریا"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-015",
+          "name": "باغ تخت"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-016",
+          "name": "اطلسی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-017",
+          "name": "حافظیه"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-018",
+          "name": "ادبیات"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-019",
+          "name": "هشت متری گلستان"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-020",
+          "name": "کلبه"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-021",
+          "name": "چهارراه دلگشا"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-022",
+          "name": "بهداشت"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-023",
+          "name": "آرامگاه سعدی"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-024",
+          "name": "کوچه ژیان"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-025",
+          "name": "هشت متری"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-026",
+          "name": "حسینیه"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-027",
+          "name": "پایانه سعدی"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "code": "3",
+      "name": "خط ۳",
+      "name_en": "Route 3",
+      "from": "پایانه شهید دستغیب",
+      "to": "بولوار نهضت سوادآموزی",
+      "stop_count": 12,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-029",
+          "name": "سه راه آستانه"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-030",
+          "name": "حلال احمر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-031",
+          "name": "سه راه شیشه گری"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-032",
+          "name": "خیابان شیشه گری"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-033",
+          "name": "تل پروست"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-034",
+          "name": "سه راه دارالرحمه"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-035",
+          "name": "میدان کوزه گری"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-036",
+          "name": "خیابان قشقایی"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-037",
+          "name": "خیابان کوچ"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-038",
+          "name": "بولوار نهضت سوادآموزی"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "code": "4",
+      "name": "خط ۴",
+      "name_en": "Route 4",
+      "from": "پایانه شهید دستغیب",
+      "to": "میدان ارتش",
+      "stop_count": 12,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-039",
+          "name": "چهاراه مشیر"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-040",
+          "name": "چهارراه پانزده خرداد"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-041",
+          "name": "باسکول نادر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-042",
+          "name": "چهارراه اصلاح نژاد"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-043",
+          "name": "سه راه اصلاح نژاد"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-044",
+          "name": "بولوار سیاحتگر"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-045",
+          "name": "خیابان قدمگاه"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-046",
+          "name": "قدمگاه"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-047",
+          "name": "میدان بسیج"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-048",
+          "name": "چهارراه تحویلی"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-049",
+          "name": "میدان ارتش"
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "code": "5",
+      "name": "خط ۵",
+      "name_en": "Route 5",
+      "from": "پایانه شهید دستغیب",
+      "to": "حجت آباد",
+      "stop_count": 11,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-050",
+          "name": "احمدی شمالی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-051",
+          "name": "میدان شهید فهمیده"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-052",
+          "name": "۲۰ متری امام حسین"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-053",
+          "name": "بولوار رحمت"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-054",
+          "name": "چهارراه لشکری"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-055",
+          "name": "خیابان بنی هاشمی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-056",
+          "name": "انتهای خیابان بنی هاشمی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-057",
+          "name": "مهدی آباد"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-058",
+          "name": "حجت آباد"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "code": "14",
+      "name": "خط ۱۴",
+      "name_en": "Route 14",
+      "from": "پایانه شهید دستغیب",
+      "to": "پایانه سعدی",
+      "stop_count": 17,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-002",
+          "name": "شهرداری"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-012",
+          "name": "خیابان سعدی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-013",
+          "name": "پل حر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-015",
+          "name": "باغ تخت"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-016",
+          "name": "اطلسی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-017",
+          "name": "حافظیه"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-018",
+          "name": "ادبیات"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-059",
+          "name": "بازرگانی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-060",
+          "name": "منبع آب"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-061",
+          "name": "میدان هفت تنان"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-062",
+          "name": "مدرسه پروین اعتصامی"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-022",
+          "name": "بهداشت"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-023",
+          "name": "آرامگاه سعدی"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-024",
+          "name": "کوچه ژیان"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-026",
+          "name": "حسینه"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-027",
+          "name": "پایانه سعدی"
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "code": "16",
+      "name": "خط ۱۶",
+      "name_en": "Route 16",
+      "from": "پایانه احمدی شمالی",
+      "to": "شهرک فرهنگیان",
+      "stop_count": 24,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-063",
+          "name": "پایانه احمدی شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-064",
+          "name": "دروازه"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-065",
+          "name": "فخر آباد"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-066",
+          "name": "سه راه بهار"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-067",
+          "name": "کشاورزی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-068",
+          "name": "ترمینال"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-069",
+          "name": "تعمیرگاه زهره"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-070",
+          "name": "چهارراه سرباز"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-071",
+          "name": "شرکت نفت"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-072",
+          "name": "سر قالیشویی"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-073",
+          "name": "چهارراه ریشمک"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-074",
+          "name": "آبگرمکن"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-068",
+          "name": "ترمینال"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-075",
+          "name": "چهارراه ترمینال"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-076",
+          "name": "موسوی نژاد"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-077",
+          "name": "سر جانبازان"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-078",
+          "name": "چهارراه جانبازن"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-079",
+          "name": "سنگ بری"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-080",
+          "name": "۸ متری اول"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-081",
+          "name": "۸ متری دوم"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-082",
+          "name": "فلکه پشم شیشه"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-083",
+          "name": "سوپری فرهنگیان"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-084",
+          "name": "احمد آباد"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-085",
+          "name": "شهرک فرهنگیان"
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "code": "17",
+      "name": "خط ۱۷",
+      "name_en": "Route 17",
+      "from": "پایانه ولی عصر",
+      "to": "روستای کفترک",
+      "stop_count": 25,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولی عصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-087",
+          "name": "چهارراه دروازه سعدی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-088",
+          "name": "نادر کاظمی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-089",
+          "name": "ترمینال کاراندیش"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-020",
+          "name": "کلبه"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-090",
+          "name": "جهانگردی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-091",
+          "name": "کانادا"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-092",
+          "name": "پلاستیک سازی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-093",
+          "name": "ریاستی اول"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-094",
+          "name": "ریاستی دوم"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-025",
+          "name": "هشت متری"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-095",
+          "name": "چهارراه سرداران"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-096",
+          "name": "آرد سنبله"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-002",
+          "name": "شهرداری"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-097",
+          "name": "پمپ گاز"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-098",
+          "name": "ایران خودرو"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-099",
+          "name": "سر پل حسین آباد"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-079",
+          "name": "سنگبری"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-100",
+          "name": "نصر آباد"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-101",
+          "name": "سر ماه فیروزان"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-102",
+          "name": "گچ بری"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-103",
+          "name": "پاسگاه"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-104",
+          "name": "اول کفترک"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-105",
+          "name": "آخر کفترک"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-106",
+          "name": "روستای کفترک"
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "code": "18",
+      "name": "خط ۱۸",
+      "name_en": "Route 18",
+      "from": "ابریشمی",
+      "to": "درکی",
+      "stop_count": 16,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-107",
+          "name": "ابریشمی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-108",
+          "name": "بولوار جمهوری"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-107",
+          "name": "ابریشمی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-109",
+          "name": "ایستگاه پارک"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-110",
+          "name": "پل باغ صفا"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-111",
+          "name": "بنیاد شهید سر معدل"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-112",
+          "name": "پارامونت"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-113",
+          "name": "باسکول"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-114",
+          "name": "اصلاح نژاد"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-067",
+          "name": "کشاورزی"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-068",
+          "name": "ترمینال"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-069",
+          "name": "تعمیر گاه زهره"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-070",
+          "name": "چهارراه سرباز"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-115",
+          "name": "صاحب الامر"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-116",
+          "name": "مسجد"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-117",
+          "name": "درکی"
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "code": "20",
+      "name": "خط ۲۰",
+      "name_en": "Route 20",
+      "from": "پایانه ولی عصر",
+      "to": "شهرک پرواز",
+      "stop_count": 19,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولی عصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-118",
+          "name": "دروازه سعدی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-088",
+          "name": "نادر کاظمی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-119",
+          "name": "اول خیابان پیر نیا"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-120",
+          "name": "دارائی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-121",
+          "name": "سر کاوه"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-122",
+          "name": "چهارراه فضیلت مجتمع پارس"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-123",
+          "name": "مجتمع زنبق"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-124",
+          "name": "آپارتمان ارم"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-125",
+          "name": "داروخانه"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-126",
+          "name": "ایستگاه یک"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-127",
+          "name": "ایستگاه دو"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-128",
+          "name": "ایستگاه سه"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-129",
+          "name": "ایستگاه چهار"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-130",
+          "name": "ایستگاه پنج"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-026",
+          "name": "حسینه"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-131",
+          "name": "اتوکشی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-132",
+          "name": "بلوار سرداران"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-133",
+          "name": "شهرک پرواز"
+        }
+      ]
+    },
+    {
+      "id": "22",
+      "code": "22",
+      "name": "خط ۲۲",
+      "name_en": "Route 22",
+      "from": "پایانه نمازی",
+      "to": "گلدشت معالی آباد",
+      "stop_count": 20,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-135",
+          "name": "تامین اجتماعی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-010",
+          "name": "استخر انقلاب"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-136",
+          "name": "پل زرگری"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-137",
+          "name": "بیمارستان مرکزی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-138",
+          "name": "هتل چمران"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-139",
+          "name": "بیمارستان اردیبهشت"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-140",
+          "name": "بیمارستان چمران"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-141",
+          "name": "محمودیه"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-143",
+          "name": "پارک علوی"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-144",
+          "name": "میلاده سنگ بری"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-145",
+          "name": "گلدشت"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-146",
+          "name": "محمدی"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-147",
+          "name": "شهرک باهنر"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-148",
+          "name": "شهرک عرفان"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-149",
+          "name": "شهرداری منطقه ۶"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-150",
+          "name": "بازارچه"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-125",
+          "name": "داروخانه"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-151",
+          "name": "گلدشت معالی آباد"
+        }
+      ]
+    },
+    {
+      "id": "24",
+      "code": "24",
+      "name": "خط ۲۴",
+      "name_en": "Route 24",
+      "from": "میدان کلبه",
+      "to": "پایانه نمازی",
+      "stop_count": 14,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-152",
+          "name": "میدان کلبه"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-061",
+          "name": "میدان هفت تنان"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-153",
+          "name": "ایستگاه منبع آب"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-059",
+          "name": "بازرگانی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-018",
+          "name": "ادبیات"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-017",
+          "name": "حافظیه"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-016",
+          "name": "اطلسی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-154",
+          "name": "سه راه شهربانی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-155",
+          "name": "فلکه گاز"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-110",
+          "name": "پل باغ صفا"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-156",
+          "name": "میدان امام حسین (ع) بیمارستان سعدی"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-157",
+          "name": "سر بیست متری سینما سعدی"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-158",
+          "name": "مهندسی"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        }
+      ]
+    },
+    {
+      "id": "25",
+      "code": "25",
+      "name": "خط ۲۵",
+      "name_en": "Route 25",
+      "from": "پایانه احمدی شمالی",
+      "to": "جرسقان",
+      "stop_count": 13,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-063",
+          "name": "پایانه احمدی شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-051",
+          "name": "میدان شهید فهمیده"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-159",
+          "name": "بلوار احمدی جنوبی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-053",
+          "name": "بلوار رحمت"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-034",
+          "name": "سه راه دارالرحمه"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-035",
+          "name": "میدان کوزه گری"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-160",
+          "name": "بلوار ماذون قشقایی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-161",
+          "name": "میدان ماذون قشقایی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-162",
+          "name": "بلاور محراب"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-163",
+          "name": "انبار ده پیاله"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-164",
+          "name": "شهرک دستغیب"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-165",
+          "name": "سلطان آباد"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-166",
+          "name": "جرسقان"
+        }
+      ]
+    },
+    {
+      "id": "26",
+      "code": "26",
+      "name": "خط ۲۶",
+      "name_en": "Route 26",
+      "from": "پایانه شهید دستغیب",
+      "to": "شهرک شهید دستغیب",
+      "stop_count": 11,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-029",
+          "name": "سه راه آستانه"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-167",
+          "name": "خیابان حسینی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-168",
+          "name": "میدان ۱۲ فروردین"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-034",
+          "name": "سه راه دارالرحمه"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-169",
+          "name": "بلوار ابوذرغفاری"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-170",
+          "name": "درب ۲ دارالرحمه"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-171",
+          "name": "درب ۴ دارالرحمه"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-172",
+          "name": "انبار پیاله"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-173",
+          "name": "شهرک شهید دستغیب"
+        }
+      ]
+    },
+    {
+      "id": "27",
+      "code": "27",
+      "name": "خط ۲۷",
+      "name_en": "Route 27",
+      "from": "پایانه استقلال",
+      "to": "کوی زهرا",
+      "stop_count": 8,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-174",
+          "name": "پایانه استقلال"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-029",
+          "name": "سه راه آستانه"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-175",
+          "name": "فلکه خاتون"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-176",
+          "name": "پاسگاه بهزیستی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-177",
+          "name": "ثبت احوال"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-178",
+          "name": "درمانگاه"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-179",
+          "name": "کوی زهرا"
+        }
+      ]
+    },
+    {
+      "id": "27b",
+      "code": "27",
+      "name": "خط ۲۷",
+      "name_en": "Route 27",
+      "from": "ابتدای دوران",
+      "to": "شرغان",
+      "stop_count": 20,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-180",
+          "name": "ابتدای دوران"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-181",
+          "name": "درب دوم پایگاه"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-182",
+          "name": "مینو"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-183",
+          "name": "چهارراه زمزم"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-184",
+          "name": "سر سهل آباد"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-185",
+          "name": "فلکه پیام"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-186",
+          "name": "ده متری ارم"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-187",
+          "name": "پارک محله ای"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-188",
+          "name": "چهارراه شریف آباد"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-189",
+          "name": "۱۲ متری خوشه"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-190",
+          "name": "۱۶ متری خوشه"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-191",
+          "name": "ترکان"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-192",
+          "name": "کوثر"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-193",
+          "name": "قلعه نو"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-194",
+          "name": "جوشکاری"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-195",
+          "name": "شرغان"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-196",
+          "name": "کوچه فدک"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-197",
+          "name": "آخر کوشک"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-198",
+          "name": "اقبال آباد"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-195",
+          "name": "شرغان"
+        }
+      ]
+    },
+    {
+      "id": "31",
+      "code": "31",
+      "name": "خط ۳۱",
+      "name_en": "Route 31",
+      "from": "پایانه شهید دستغیب",
+      "to": "قلعه شاهزاده بیگم",
+      "stop_count": 8,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-029",
+          "name": "سه راه آستانه"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-030",
+          "name": "حلال احمر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-199",
+          "name": "میدان دفاع مقدس"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-200",
+          "name": "بلوار دلاوران بسیج"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-201",
+          "name": "شهرک شهید مفتح"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-202",
+          "name": "قلعه شاهزاده بیگم"
+        }
+      ]
+    },
+    {
+      "id": "33",
+      "code": "33",
+      "name": "خط ۳۳",
+      "name_en": "Route 33",
+      "from": "پایانه شهید دستغیب",
+      "to": "کوشک میدان",
+      "stop_count": 10,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-029",
+          "name": "سه راه آستانه"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-031",
+          "name": "سه راه شیشه گری"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-168",
+          "name": "میدان ۱۲ فروردین"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-203",
+          "name": "۲۰ متری صاحب الزمان"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-204",
+          "name": "بلوار سعادت"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-205",
+          "name": "سه راه دالرحمه"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-206",
+          "name": "بلوار نواب صفوی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-207",
+          "name": "کوشک میدان"
+        }
+      ]
+    },
+    {
+      "id": "35",
+      "code": "35",
+      "name": "خط ۳۵",
+      "name_en": "Route 35",
+      "from": "پایانه شهید دستغیب",
+      "to": "چهارراه لشکری",
+      "stop_count": 10,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-208",
+          "name": "دورازه کازرون"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-209",
+          "name": "قاآنی جنوبی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-210",
+          "name": "ارتش سوم"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-211",
+          "name": "خیابان سپاه شمالی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-053",
+          "name": "بلوار رحمت"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-212",
+          "name": "خیابان شهید فکوری"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-213",
+          "name": "پانصد دستگاه"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-054",
+          "name": "چهارراه لشکری"
+        }
+      ]
+    },
+    {
+      "id": "36",
+      "code": "36",
+      "name": "خط ۳۶",
+      "name_en": "Route 36",
+      "from": "پایانه قصرالدشت",
+      "to": "شهرک بزین",
+      "stop_count": 16,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-214",
+          "name": "پایانه قصرالدشت"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-215",
+          "name": "قصردشت"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-060",
+          "name": "منبع اب"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-216",
+          "name": "بیمارستان کوثر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-217",
+          "name": "کوچه ۲۳"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-218",
+          "name": "امام حسن عسکری"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-143",
+          "name": "پارک علوی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-219",
+          "name": "میلاد"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-220",
+          "name": "مدرسه صنایع"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-221",
+          "name": "صنایع"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-222",
+          "name": "۲۰ متری بزن"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-223",
+          "name": "کوچه ۱۳"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-224",
+          "name": "کوچه ۲۷"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-225",
+          "name": "کوچه ۳۶"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-226",
+          "name": "شهرک بزین"
+        }
+      ]
+    },
+    {
+      "id": "37",
+      "code": "37",
+      "name": "خط ۳۷",
+      "name_en": "Route 37",
+      "from": "پایانه قصرالدشت",
+      "to": "گویم",
+      "stop_count": 28,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-214",
+          "name": "پایانه قصرالدشت"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-215",
+          "name": "قصردشت"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-060",
+          "name": "منبع آب"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-216",
+          "name": "بیمارستان کوثر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-217",
+          "name": "کوچه ۲۳"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-143",
+          "name": "پارک علوی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-219",
+          "name": "میلاد"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-220",
+          "name": "مدرسه صنایع"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-221",
+          "name": "صنایع"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-227",
+          "name": "۲۰ متری فرمانداری"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-228",
+          "name": "آرین"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-025",
+          "name": "هشت متری"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-229",
+          "name": "وحدت ۱"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-230",
+          "name": "گلدشت حافظ"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-231",
+          "name": "سر بزن"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-232",
+          "name": "سر گلستان کابل سازی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-233",
+          "name": "پلیس راه"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-234",
+          "name": "نهالستان ۱۱۰"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-235",
+          "name": "پاسگاه دو کوهک"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-236",
+          "name": "منبع آب دوکوهک"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-237",
+          "name": "پمپ بنزین"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-238",
+          "name": "سر شهرک فجر"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-098",
+          "name": "ایران خودرو"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-239",
+          "name": "ایران خودرو مرکزی"
+        },
+        {
+          "order": 26,
+          "stop_id": "BS-240",
+          "name": "هشت متری گویم"
+        },
+        {
+          "order": 27,
+          "stop_id": "BS-241",
+          "name": "مسجد گویم"
+        },
+        {
+          "order": 28,
+          "stop_id": "BS-242",
+          "name": "گویم"
+        }
+      ]
+    },
+    {
+      "id": "39",
+      "code": "39",
+      "name": "خط ۳۹",
+      "name_en": "Route 39",
+      "from": "پایانه احمدی شمالی",
+      "to": "معالی آباد",
+      "stop_count": 20,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-063",
+          "name": "پایانه احمدی شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-244",
+          "name": "چهاراه گمرک"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-245",
+          "name": "چهارراه هوابرد"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-246",
+          "name": "زرهی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-126",
+          "name": "ایستگاه یک"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-247",
+          "name": "فلکه معلم"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-120",
+          "name": "دارائی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-248",
+          "name": "استخر کوثر"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-249",
+          "name": "ایستگاه۱۲"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-250",
+          "name": "ایستگاه ۱۴"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-251",
+          "name": "دادگاه"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-252",
+          "name": "سجادیه اول"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-253",
+          "name": "سجادیه دوم"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-254",
+          "name": "میدان احسان"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-255",
+          "name": "دنا"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-256",
+          "name": "دوستان"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-257",
+          "name": "خلبانان"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-258",
+          "name": "معالی آباد"
+        }
+      ]
+    },
+    {
+      "id": "45",
+      "code": "45",
+      "name": "خط ۴۵",
+      "name_en": "Route 45",
+      "from": "پایانه شهید دستغیب",
+      "to": "پاییز",
+      "stop_count": 22,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-259",
+          "name": "شاهچرغ(ع)"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-260",
+          "name": "اول شمس"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-066",
+          "name": "سه راه بهار"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-261",
+          "name": "سر کشاورزی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-262",
+          "name": "اول جاده زندان"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-263",
+          "name": "مسجد موسی ابن جعفر"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-003",
+          "name": "چهارراه زندان"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-264",
+          "name": "اول ۲۰ متری"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-178",
+          "name": "درمانگاه"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-265",
+          "name": "اول پاسارگاد"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-266",
+          "name": "درمانکاه اقبال"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-267",
+          "name": "سر سراج"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-268",
+          "name": "پائیز"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-269",
+          "name": "غزال"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-270",
+          "name": "سرزاگرس"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-271",
+          "name": "نانوائی"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-272",
+          "name": "سراج"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-268",
+          "name": "پائیز"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-273",
+          "name": "پاییز"
+        }
+      ]
+    },
+    {
+      "id": "46",
+      "code": "46",
+      "name": "خط ۴۶",
+      "name_en": "Route 46",
+      "from": "پایانه احمدی شمالی",
+      "to": "باهنر جنوبی",
+      "stop_count": 30,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-063",
+          "name": "پایانه احمدی شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-065",
+          "name": "فخر آباد"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-066",
+          "name": "سه راه بهار"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-067",
+          "name": "کشاورزی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-068",
+          "name": "ترمینال"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-116",
+          "name": "مسجد"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-003",
+          "name": "چهارراه زندان"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-126",
+          "name": "ایسگاه یک"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-274",
+          "name": "انبار گاز"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-128",
+          "name": "ایستگاه سه"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-275",
+          "name": "کارواش"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-276",
+          "name": "قالیشویی"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-277",
+          "name": "آبشار"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-278",
+          "name": "چهاراه باهنر"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-279",
+          "name": "شقایق"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-280",
+          "name": "اخلاق"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-097",
+          "name": "پمپ گاز"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-281",
+          "name": "زاگرس"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-282",
+          "name": "آخر باهنر"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-283",
+          "name": "کمر بندی"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-284",
+          "name": "شهرک بهاران"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-285",
+          "name": "ا یستگاه اول و دوم"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-286",
+          "name": "شهرک فرزانگان"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-287",
+          "name": "ایستگاه اول"
+        },
+        {
+          "order": 26,
+          "stop_id": "BS-288",
+          "name": "دوم"
+        },
+        {
+          "order": 27,
+          "stop_id": "BS-289",
+          "name": "سوم"
+        },
+        {
+          "order": 28,
+          "stop_id": "BS-290",
+          "name": "چهارم"
+        },
+        {
+          "order": 29,
+          "stop_id": "BS-291",
+          "name": "پنجم"
+        },
+        {
+          "order": 30,
+          "stop_id": "BS-292",
+          "name": "باهنر جنوبی"
+        }
+      ]
+    },
+    {
+      "id": "47",
+      "code": "47",
+      "name": "خط ۴۷",
+      "name_en": "Route 47",
+      "from": "پایانه احمدی شمالی",
+      "to": "گلشن",
+      "stop_count": 23,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-063",
+          "name": "پایانه احمدی شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-065",
+          "name": "فخرآباد"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-042",
+          "name": "چهارراه اصلاح نژاد"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-043",
+          "name": "سه راه اصلاح نژاد"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-293",
+          "name": "میدان آبیاری"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-070",
+          "name": "چهارراه سرباز"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-071",
+          "name": "شرکت نفت"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-294",
+          "name": "یخ سازی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-073",
+          "name": "چهارراه ریشمک"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-074",
+          "name": "آبگرمکن"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-068",
+          "name": "ترمینال"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-295",
+          "name": "سرگلشن"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-126",
+          "name": "ایستگاه یک"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-296",
+          "name": "ایستگاه مسجد"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-296",
+          "name": "ایستگاه مسجد"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-297",
+          "name": "ایستگاه مرادی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-298",
+          "name": "کلانتری"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-299",
+          "name": "تعاونی"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-060",
+          "name": "منبع آب"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-300",
+          "name": "پارک هدایت"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-301",
+          "name": "گلشن"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-301",
+          "name": "گلشن"
+        }
+      ]
+    },
+    {
+      "id": "48",
+      "code": "48",
+      "name": "خط ۴۸",
+      "name_en": "Route 48",
+      "from": "پایانه استقلال",
+      "to": "شهرک ولیعصر",
+      "stop_count": 20,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-174",
+          "name": "پایانه استقلال"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-302",
+          "name": "استقلال"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-041",
+          "name": "باسکول نادر"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-065",
+          "name": "فخرآباد"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-029",
+          "name": "سه راه آستانه"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-175",
+          "name": "فلکه خاتون"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-303",
+          "name": "پارک مروارید"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-304",
+          "name": "سر نرگس"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-305",
+          "name": "باشگاه نرگس"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-306",
+          "name": "باشگاه برق"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-307",
+          "name": "نانوایی"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-308",
+          "name": "سرفدک"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-026",
+          "name": "حسینیه"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-309",
+          "name": "پارک لاله"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-310",
+          "name": "۱۴ متری"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-311",
+          "name": "آخر فضل آباد"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-312",
+          "name": "مسجد زینب"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-313",
+          "name": "شهرک ولیعصر"
+        }
+      ]
+    },
+    {
+      "id": "50",
+      "code": "50",
+      "name": "خط ۵۰",
+      "name_en": "Route 50",
+      "from": "پایانه قصردشت",
+      "to": "قلات",
+      "stop_count": 40,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-314",
+          "name": "پایانه قصردشت"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-215",
+          "name": "قصردشت"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-060",
+          "name": "منبع آب"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-216",
+          "name": "بیمارستان کوثر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-217",
+          "name": "کوچه۲۳"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-218",
+          "name": "امام حسن عسکری"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-143",
+          "name": "پارک علوی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-219",
+          "name": "میلاد"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-220",
+          "name": "مدرسه صنایع"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-221",
+          "name": "صنایع"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-315",
+          "name": "۲۰ متری"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-316",
+          "name": "فرمانداری"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-228",
+          "name": "آرین"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-025",
+          "name": "هشت متری"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-229",
+          "name": "وحدت ۱"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-230",
+          "name": "گلدشت حافظ"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-317",
+          "name": "سر بزین"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-318",
+          "name": "سرگلستان"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-319",
+          "name": "کابل سازی"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-233",
+          "name": "پلیس راه"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-234",
+          "name": "نهالستان ۱۱۰"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-235",
+          "name": "پاسگاه دوکوهک"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-236",
+          "name": "منبع اب دو کوهک"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-237",
+          "name": "پمپ بنزین"
+        },
+        {
+          "order": 26,
+          "stop_id": "BS-238",
+          "name": "سر شهرک فجر"
+        },
+        {
+          "order": 27,
+          "stop_id": "BS-098",
+          "name": "ایران خودرو"
+        },
+        {
+          "order": 28,
+          "stop_id": "BS-239",
+          "name": "ایران خودرو مرکزی"
+        },
+        {
+          "order": 29,
+          "stop_id": "BS-320",
+          "name": "۸ متری گویم"
+        },
+        {
+          "order": 30,
+          "stop_id": "BS-241",
+          "name": "مسجد گویم"
+        },
+        {
+          "order": 31,
+          "stop_id": "BS-321",
+          "name": "سرکاج"
+        },
+        {
+          "order": 32,
+          "stop_id": "BS-322",
+          "name": "سرقلات"
+        },
+        {
+          "order": 33,
+          "stop_id": "BS-323",
+          "name": "کلبه سبز"
+        },
+        {
+          "order": 34,
+          "stop_id": "BS-324",
+          "name": "کوچه ۵"
+        },
+        {
+          "order": 35,
+          "stop_id": "BS-325",
+          "name": "کوچه ۱۰"
+        },
+        {
+          "order": 36,
+          "stop_id": "BS-326",
+          "name": "شبانه روزی فربود قلاتی"
+        },
+        {
+          "order": 37,
+          "stop_id": "BS-327",
+          "name": "بانک صادرات"
+        },
+        {
+          "order": 38,
+          "stop_id": "BS-328",
+          "name": "نوانوایی"
+        },
+        {
+          "order": 39,
+          "stop_id": "BS-329",
+          "name": "آخر خط قلات"
+        },
+        {
+          "order": 40,
+          "stop_id": "BS-330",
+          "name": "قلات"
+        }
+      ]
+    },
+    {
+      "id": "56",
+      "code": "56",
+      "name": "خط ۵۶",
+      "name_en": "Route 56",
+      "from": "پایانه قصردشت",
+      "to": "شهرک قصر قمشه",
+      "stop_count": 26,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-314",
+          "name": "پایانه قصردشت"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-215",
+          "name": "قصردشت"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-060",
+          "name": "منبع آب"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-216",
+          "name": "بیمارستان کوثر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-217",
+          "name": "کوچه۲۳"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-218",
+          "name": "امام حسن عسکری"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-143",
+          "name": "پارک علوی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-219",
+          "name": "میلاد"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-220",
+          "name": "مدرسه صنایع"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-221",
+          "name": "صنایع"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-315",
+          "name": "۲۰ متری"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-316",
+          "name": "فرمانداری"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-228",
+          "name": "آرین"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-025",
+          "name": "هشت متری"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-229",
+          "name": "وحدت ۱"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-230",
+          "name": "گلدشت حافظ"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-317",
+          "name": "سر بزین"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-318",
+          "name": "سرگلستان"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-319",
+          "name": "کابل سازی"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-233",
+          "name": "پلیس راه"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-331",
+          "name": "چینی سروش"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-332",
+          "name": "ایستگاه ۱"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-333",
+          "name": "ایستگاه ۲"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-334",
+          "name": "آخر خط قصرقمشه"
+        },
+        {
+          "order": 26,
+          "stop_id": "BS-335",
+          "name": "شهرک قصر قمشه"
+        }
+      ]
+    },
+    {
+      "id": "57",
+      "code": "57",
+      "name": "خط ۵۷",
+      "name_en": "Route 57",
+      "from": "پایانه قصردشت",
+      "to": "شهرک جوادیه",
+      "stop_count": 18,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-314",
+          "name": "پایانه قصردشت"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-215",
+          "name": "قصردشت"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-060",
+          "name": "منبع آب"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-216",
+          "name": "بیمارستان کوثر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-217",
+          "name": "کوچه۲۳"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-218",
+          "name": "امام حسن عسکری"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-336",
+          "name": "کوچه ۶"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-337",
+          "name": "خیریه نمازی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-338",
+          "name": "سازمان بسیج"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-339",
+          "name": "پل دینکان"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-340",
+          "name": "باغ طوطی"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-223",
+          "name": "کوچه ۱۳"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-217",
+          "name": "کوچه ۲۳"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-341",
+          "name": "پل گچی"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-342",
+          "name": "کوچه ۹"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-343",
+          "name": "آخر خط جوادیه"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-344",
+          "name": "شهرک جوادیه"
+        }
+      ]
+    },
+    {
+      "id": "59",
+      "code": "59",
+      "name": "خط ۵۹",
+      "name_en": "Route 59",
+      "from": "پایانه احمد شمالی",
+      "to": "بیست متری امام خمینی",
+      "stop_count": 19,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-345",
+          "name": "پایانه احمد شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-066",
+          "name": "سه راه بهار"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-067",
+          "name": "کشاورزی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-068",
+          "name": "ترمینال"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-346",
+          "name": "مسجد چهارراه زندان"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-347",
+          "name": "سر فرگاز"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-348",
+          "name": "آپارتمان اول فرگاز"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-349",
+          "name": "چهارراه فرگاز"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-350",
+          "name": "فرگاز"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-351",
+          "name": "نبی اکرم"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-352",
+          "name": "داخل نبی اکرم"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-353",
+          "name": "سه راه دستغیب"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-354",
+          "name": "آپارتمان فرهنگیان"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-355",
+          "name": "میدان مهارت"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-356",
+          "name": "نانائی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-357",
+          "name": "۲۰ متری امام خمینی"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-358",
+          "name": "بیست متری امام خمینی"
+        }
+      ]
+    },
+    {
+      "id": "60",
+      "code": "60",
+      "name": "خط ۶۰",
+      "name_en": "Route 60",
+      "from": "پایانه قصرالدشت",
+      "to": "شهرک گلستان",
+      "stop_count": 33,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-214",
+          "name": "پایانه قصرالدشت"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-359",
+          "name": "بیست متری اول"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-360",
+          "name": "بیست متری دوم"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-361",
+          "name": "فلکه غدیر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-362",
+          "name": "بولوار غدیر شمالی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-215",
+          "name": "قصردشت"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-060",
+          "name": "منبع آب"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-216",
+          "name": "بیمارستان کوثر"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-363",
+          "name": "طاها"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-364",
+          "name": "پارک"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-365",
+          "name": "علوی"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-219",
+          "name": "میلاد"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-220",
+          "name": "مدرسه صنایع"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-366",
+          "name": "میدان صنایع"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-316",
+          "name": "فرمانداری"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-228",
+          "name": "آرین"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-367",
+          "name": "وحدت"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-230",
+          "name": "گلدشت حافظ"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-231",
+          "name": "سر بزن"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-368",
+          "name": "سر صدرا"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-369",
+          "name": "میدان امام علی بیست متری دوم"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-370",
+          "name": "آخر غدیر"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-371",
+          "name": "دانشکاه پیام نور"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-372",
+          "name": "شهید زارعی"
+        },
+        {
+          "order": 26,
+          "stop_id": "BS-373",
+          "name": "نمایشگاه"
+        },
+        {
+          "order": 27,
+          "stop_id": "BS-277",
+          "name": "ابشار"
+        },
+        {
+          "order": 28,
+          "stop_id": "BS-374",
+          "name": "یاسمن"
+        },
+        {
+          "order": 29,
+          "stop_id": "BS-375",
+          "name": "بامداد"
+        },
+        {
+          "order": 30,
+          "stop_id": "BS-376",
+          "name": "گلزار"
+        },
+        {
+          "order": 31,
+          "stop_id": "BS-377",
+          "name": "چشمه"
+        },
+        {
+          "order": 32,
+          "stop_id": "BS-378",
+          "name": "بوستان"
+        },
+        {
+          "order": 33,
+          "stop_id": "BS-379",
+          "name": "شهرک گلستان"
+        }
+      ]
+    },
+    {
+      "id": "62",
+      "code": "62",
+      "name": "خط ۶۲",
+      "name_en": "Route 62",
+      "from": "پایانه قصرالدشت",
+      "to": "کمربندی گلستان",
+      "stop_count": 31,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-214",
+          "name": "پایانه قصرالدشت"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-215",
+          "name": "قصردشت"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-060",
+          "name": "منبع آب"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-216",
+          "name": "بیمارستان کوثر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-363",
+          "name": "طاها"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-143",
+          "name": "پارک علوی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-219",
+          "name": "میلاد"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-380",
+          "name": "مدرسه"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-221",
+          "name": "صنایع"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-316",
+          "name": "فرمانداری"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-228",
+          "name": "آرین"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-229",
+          "name": "وحدت ۱"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-381",
+          "name": "گدشت حافظ"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-231",
+          "name": "سر بزن"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-368",
+          "name": "سر صدرا"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-382",
+          "name": "میدان امام علی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-383",
+          "name": "بعد از کلانتری"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-384",
+          "name": "رئیس علی دلواری"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-385",
+          "name": "شمشاد"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-386",
+          "name": "آخر فشار قوی"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-387",
+          "name": "دانشگاه پیام نور"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-372",
+          "name": "شهید زارعی"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-373",
+          "name": "نمایشگاه"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-277",
+          "name": "ابشار"
+        },
+        {
+          "order": 26,
+          "stop_id": "BS-374",
+          "name": "یاسمن"
+        },
+        {
+          "order": 27,
+          "stop_id": "BS-375",
+          "name": "بامداد"
+        },
+        {
+          "order": 28,
+          "stop_id": "BS-376",
+          "name": "گلزار"
+        },
+        {
+          "order": 29,
+          "stop_id": "BS-377",
+          "name": "چشمه"
+        },
+        {
+          "order": 30,
+          "stop_id": "BS-378",
+          "name": "بوستان"
+        },
+        {
+          "order": 31,
+          "stop_id": "BS-388",
+          "name": "کمربندی گلستان"
+        }
+      ]
+    },
+    {
+      "id": "68",
+      "code": "68",
+      "name": "خط ۶۸",
+      "name_en": "Route 68",
+      "from": "پایانه نمازی",
+      "to": "بولوار امیر کبیر",
+      "stop_count": 23,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-135",
+          "name": "تامین اجتماعی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-010",
+          "name": "استخر انقلاب"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-136",
+          "name": "پل زرگری"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-389",
+          "name": "مدرسه سادات رفیعی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-390",
+          "name": "چهارراه ستارخان"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-391",
+          "name": "تلخداشت"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-392",
+          "name": "میدان مطهری"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-393",
+          "name": "سرچوگان"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-394",
+          "name": "پارک ملت"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-395",
+          "name": "مسجد گلشن"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-097",
+          "name": "پمپ گاز"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-396",
+          "name": "پارک بانوان"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-397",
+          "name": "مخابرات"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-398",
+          "name": "شهرک امیر کبیر"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-399",
+          "name": "سروالفجر"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-400",
+          "name": "خروجی سیمان"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-401",
+          "name": "سر سجادیه"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-233",
+          "name": "پلیس راه"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-402",
+          "name": "شهرک محمدی"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-403",
+          "name": "همایونی"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-404",
+          "name": "اخر خط"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-405",
+          "name": "بولوار امیر کبیر"
+        }
+      ]
+    },
+    {
+      "id": "69",
+      "code": "69",
+      "name": "خط ۶۹",
+      "name_en": "Route 69",
+      "from": "پایانه قصردشت",
+      "to": "خیابان شهدای احمد آباد",
+      "stop_count": 20,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-314",
+          "name": "پایانه قصردشت"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-215",
+          "name": "قصردشت"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-406",
+          "name": "اول همت شمالی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-407",
+          "name": "بازراچه"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-408",
+          "name": "قدوسی غربی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-409",
+          "name": "میدان معلم"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-410",
+          "name": "آرایشگاه شهناز"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-411",
+          "name": "بهداری"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-412",
+          "name": "اول شیخی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-295",
+          "name": "سر گلشن"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-413",
+          "name": "ترانس"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-398",
+          "name": "شهرک امیر کبیر"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-399",
+          "name": "سر والفجر"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-400",
+          "name": "خروجی سیمان"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-401",
+          "name": "سر سجادیه"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-233",
+          "name": "پلیس راه"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-402",
+          "name": "شهرک محمدی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-403",
+          "name": "همایونی"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-404",
+          "name": "آخر خط"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-414",
+          "name": "خیابان شهدای احمد آباد"
+        }
+      ]
+    },
+    {
+      "id": "70",
+      "code": "70",
+      "name": "خط ۷۰",
+      "name_en": "Route 70",
+      "from": "پایانه ولی عصر",
+      "to": "پایانه نمازی",
+      "stop_count": 12,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولی عصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-086",
+          "name": "پایانه ولعصر"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-118",
+          "name": "دروازه سعدی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-415",
+          "name": "بهارستان"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-416",
+          "name": "چهارراه زند"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-004",
+          "name": "آریانا"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-005",
+          "name": "میدان امام حسین (ع)"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-006",
+          "name": "بیمارستان سعدی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-417",
+          "name": "سر بیست متری سعدی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-158",
+          "name": "مهندسی"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        }
+      ]
+    },
+    {
+      "id": "71",
+      "code": "71",
+      "name": "خط ۷۱",
+      "name_en": "Route 71",
+      "from": "پایانه ولی عصر",
+      "to": "پایانه نمازی",
+      "stop_count": 16,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولی عصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-418",
+          "name": "مصدق"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-419",
+          "name": "درب شیخ"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-420",
+          "name": "لطفعلی خان"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-421",
+          "name": "سه راه احمدی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-422",
+          "name": "سه راه نمازی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-039",
+          "name": "چهارراه مشیر"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-423",
+          "name": "چهاراه خیرات"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-112",
+          "name": "پارامونت"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-424",
+          "name": "مشیر فاطمی"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-425",
+          "name": "علوم پزشکی"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-417",
+          "name": "سر بیست متری سعدی"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-158",
+          "name": "مهندسی"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        }
+      ]
+    },
+    {
+      "id": "72",
+      "code": "72",
+      "name": "خط ۷۲",
+      "name_en": "Route 72",
+      "from": "پایانه ولی عصر",
+      "to": "خیابان جانبازان",
+      "stop_count": 25,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولی عصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-088",
+          "name": "نادر کاظمی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-089",
+          "name": "ترمینال کاراندیش"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-020",
+          "name": "کلبه"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-021",
+          "name": "چهارراه دلگشا"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-426",
+          "name": "ترابری"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-092",
+          "name": "پلاستیک سازی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-093",
+          "name": "ریاستی اول"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-025",
+          "name": "هشت متری"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-094",
+          "name": "ریاستی دوم"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-427",
+          "name": "سرداران"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-428",
+          "name": "پل پرویزی"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-429",
+          "name": "چهاررااه تخت جمشید"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-430",
+          "name": "صدا و سیما"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-431",
+          "name": "چهارراه پودنک"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-432",
+          "name": "۲۰ متری هفتم"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-433",
+          "name": "۲۰ متری ششم"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-434",
+          "name": "۲۰ متری پنجم"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-435",
+          "name": "۲۰ متری چهارم"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-436",
+          "name": "۲۰ متری سوم"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-437",
+          "name": "۲۰ متری دوم"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-438",
+          "name": "سر پودنک"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-439",
+          "name": "خیابان جانبازان"
+        }
+      ]
+    },
+    {
+      "id": "73",
+      "code": "73",
+      "name": "خط ۷۳",
+      "name_en": "Route 73",
+      "from": "میدان کلبه",
+      "to": "خوابگاه ارم",
+      "stop_count": 13,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-152",
+          "name": "میدان کلبه"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-020",
+          "name": "کلبه"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-019",
+          "name": "هشت متری گلستان"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-440",
+          "name": "چهاراه ادبیات"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-441",
+          "name": "چهاراه حافظیه"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-016",
+          "name": "اطلسی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-154",
+          "name": "سه راه شهربانی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-155",
+          "name": "فلکه گاز"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-110",
+          "name": "پل باغ صفا"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-442",
+          "name": "جهاد دانشگاهی"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-008",
+          "name": "میدان دانشجو"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-443",
+          "name": "میدان ارم"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-444",
+          "name": "خوابگاه ارم"
+        }
+      ]
+    },
+    {
+      "id": "74",
+      "code": "74",
+      "name": "خط ۷۴",
+      "name_en": "Route 74",
+      "from": "بولوار نارنجستان",
+      "to": "پایانه نمازی",
+      "stop_count": 22,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-445",
+          "name": "بولوار نارنجستان"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-027",
+          "name": "پایانه سعدی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-026",
+          "name": "حسینه"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-024",
+          "name": "کوچه ژیان"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-023",
+          "name": "آرامگاه سعدی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-022",
+          "name": "بهداشت"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-021",
+          "name": "چهارراه دلگشا"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-061",
+          "name": "میدان هفت تنان"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-060",
+          "name": "منبع آب"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-116",
+          "name": "مسجد"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-446",
+          "name": "کوهپایه"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-447",
+          "name": "دروازه قرآن"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-448",
+          "name": "میدان ابوالکلام"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-108",
+          "name": "بلوار جمهوری"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-449",
+          "name": "بابا کوهی"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-450",
+          "name": "ارگ کریمخان زند"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-298",
+          "name": "کلانتری"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-451",
+          "name": "کوهسار"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-452",
+          "name": "جلو صدا سیما"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-443",
+          "name": "میدان ارم"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        }
+      ]
+    },
+    {
+      "id": "75",
+      "code": "75",
+      "name": "خط ۷۵",
+      "name_en": "Route 75",
+      "from": "پایانه شهید دستغیب",
+      "to": "شهرک مطهری",
+      "stop_count": 12,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-453",
+          "name": "پایانه دستغیب"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-454",
+          "name": "بلوار احمدی شمالی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-051",
+          "name": "میدان شهید فهمیده"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-455",
+          "name": "احمدی جنوبی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-053",
+          "name": "بلوار رحمت"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-456",
+          "name": "خیابان قائم"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-457",
+          "name": "میدان دولت"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-458",
+          "name": "بلوار عرفان"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-459",
+          "name": "شهرک مطهری"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-459",
+          "name": "شهرک مطهری"
+        }
+      ]
+    },
+    {
+      "id": "76",
+      "code": "76",
+      "name": "خط ۷۶",
+      "name_en": "Route 76",
+      "from": "پایانه ولیعصر",
+      "to": "رکن آباد و زیباشهر",
+      "stop_count": 20,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-118",
+          "name": "دروازه سعدی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-460",
+          "name": "سرخیابان تختی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-461",
+          "name": "دروازه اصفهان"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-462",
+          "name": "علی بن حمزه"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-441",
+          "name": "چهارراه حافظیه"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-447",
+          "name": "دروازه قرآن"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-463",
+          "name": "قرارگاه"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-464",
+          "name": "سازمان آب"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-465",
+          "name": "آب زنگی"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-466",
+          "name": "سر زیباشهر"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-467",
+          "name": "پادگان ۲۸ صفر"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-468",
+          "name": "پادگان امام حسن مجتبی (ع)"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-469",
+          "name": "ایستگاه ۱ بلوار پارسیان اکبرآباد"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-470",
+          "name": "ایستگاه ۲ بلوار پارسیان اکبرآباد"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-471",
+          "name": "بلوار تلاش"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-472",
+          "name": "۱۵ متری"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-473",
+          "name": "ایستگاه آخر"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-474",
+          "name": "رکن آباد و زیباشهر"
+        }
+      ]
+    },
+    {
+      "id": "77",
+      "code": "77",
+      "name": "خط ۷۷",
+      "name_en": "Route 77",
+      "from": "پایانه ولیعصر",
+      "to": "بلوار فرصت شیرازی",
+      "stop_count": 26,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-118",
+          "name": "دروازه سعدی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-088",
+          "name": "نادرکاظمی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-089",
+          "name": "ترمینال کاراندیش"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-020",
+          "name": "کلبه"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-090",
+          "name": "جهانگردی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-091",
+          "name": "کانادا"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-092",
+          "name": "پلاستیک سازی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-093",
+          "name": "ریاستی اول"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-094",
+          "name": "ریاستی دوم"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-095",
+          "name": "چهارراه سرداران"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-096",
+          "name": "آرد سنبله"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-475",
+          "name": "پارک رضوان"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-002",
+          "name": "شهرداری"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-098",
+          "name": "ایران خودرو"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-476",
+          "name": "سرپل"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-477",
+          "name": "شهرک نیروی انتظامی"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-188",
+          "name": "چهارراه شریف آباد"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-478",
+          "name": "شهرک سیبویه"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-479",
+          "name": "سرفاضل"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-480",
+          "name": "فلکه سردخانه"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-481",
+          "name": "۲۰ متری مطهری"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-397",
+          "name": "مخابرات"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-482",
+          "name": "درب اول پایگاه"
+        },
+        {
+          "order": 26,
+          "stop_id": "BS-483",
+          "name": "بلوار فرصت شیرازی"
+        }
+      ]
+    },
+    {
+      "id": "78",
+      "code": "78",
+      "name": "خط ۷۸",
+      "name_en": "Route 78",
+      "from": "پایانه قصرالدشت",
+      "to": "میدان شهدا",
+      "stop_count": 22,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-214",
+          "name": "پایانه قصرالدشت"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-484",
+          "name": "قصرالدشت"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-485",
+          "name": "محمدرسول الله ص"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-057",
+          "name": "مهدی آباد"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-486",
+          "name": "قم آباد"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-487",
+          "name": "باشگاه"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-488",
+          "name": "چهارراه زرگری"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-489",
+          "name": "ولی عصر"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-490",
+          "name": "عفیف آباد"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-491",
+          "name": "گودگری"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-492",
+          "name": "رحمت آباد"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-493",
+          "name": "ملاصدرا"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-494",
+          "name": "چهارراه هدایت"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-495",
+          "name": "اول ملاصدرا"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-496",
+          "name": "سرفسطین"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-497",
+          "name": "۲۰ متری سینماسعدی"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-498",
+          "name": "سرپوستچی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-005",
+          "name": "میدان امام حسین"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-004",
+          "name": "آریانا"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-416",
+          "name": "چهارراه زند"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-499",
+          "name": "میدان شهدا"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-499",
+          "name": "میدان شهدا"
+        }
+      ]
+    },
+    {
+      "id": "79",
+      "code": "79",
+      "name": "خط ۷۹",
+      "name_en": "Route 79",
+      "from": "پایانه ولیعصر",
+      "to": "بلوار تخت جمشید",
+      "stop_count": 18,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-118",
+          "name": "دروازه سعدی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-088",
+          "name": "نادرکاظمی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-098",
+          "name": "ایران خودرو"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-090",
+          "name": "جهانگردی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-500",
+          "name": "ده متری"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-501",
+          "name": "چهارراه فضیلت"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-502",
+          "name": "مجتمع یاس"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-123",
+          "name": "مجتمع زنبق"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-503",
+          "name": "آزادگان"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-298",
+          "name": "کلانتری"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-428",
+          "name": "پل پرویزی"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-430",
+          "name": "صدا و سیما"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-431",
+          "name": "چهارراه پودنک"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-504",
+          "name": "اقبال لاهوری"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-505",
+          "name": "آخر بلوار تخت جمشید"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-506",
+          "name": "بلوار تخت جمشید"
+        }
+      ]
+    },
+    {
+      "id": "80",
+      "code": "80",
+      "name": "خط ۸۰",
+      "name_en": "Route 80",
+      "from": "پایانه نمازی",
+      "to": "فرزدقی",
+      "stop_count": 25,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-507",
+          "name": "نمازی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-508",
+          "name": "سرملاصدرا"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-509",
+          "name": "چهارراه ملاصدرا"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-510",
+          "name": "سنقری"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-511",
+          "name": "ایستگاه شماره ۴"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-512",
+          "name": "لشکری"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-245",
+          "name": "چهارراه هوابرد"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-513",
+          "name": "بهزیستی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-380",
+          "name": "مدرسه"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-514",
+          "name": "ایستگاه اول سفیر شمالی"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-117",
+          "name": "درکی"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-237",
+          "name": "پمپ بنزین"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-515",
+          "name": "سر ستایش"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-516",
+          "name": "پاسارگاد"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-178",
+          "name": "درمانگاه"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-267",
+          "name": "سرسراج"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-517",
+          "name": "سر غزال"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-518",
+          "name": "فرهنگسرا"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-279",
+          "name": "شقایق"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-519",
+          "name": "ایستگاه صنعتگر"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-520",
+          "name": "ایستگاه یقطین"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-521",
+          "name": "سه راه فرزدقی"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-522",
+          "name": "فرزدقی"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-522",
+          "name": "فرزدقی"
+        }
+      ]
+    },
+    {
+      "id": "90",
+      "code": "90",
+      "name": "خط ۹۰",
+      "name_en": "Route 90",
+      "from": "بلوار جمهوری",
+      "to": "عادل آباد",
+      "stop_count": 19,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-108",
+          "name": "بلوار جمهوری"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-108",
+          "name": "بلوار جمهوری"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-107",
+          "name": "ابریشمی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-109",
+          "name": "ایستگاه پارک"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-523",
+          "name": "پل باغ صفا بنیاد شهید"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-524",
+          "name": "سر معدل"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-112",
+          "name": "پارامونت"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-041",
+          "name": "باسکول نادر"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-042",
+          "name": "چهارراه اصلاح نژاد"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-067",
+          "name": "کشاورزی"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-068",
+          "name": "ترمینال"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-116",
+          "name": "مسجد"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-525",
+          "name": "پارک هاشمی"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-003",
+          "name": "چهاررراه زندان"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-347",
+          "name": "سرفرگاز"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-526",
+          "name": "شهرک امام رضا"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-527",
+          "name": "روی سازی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-528",
+          "name": "عادل آباد"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-528",
+          "name": "عادل آباد"
+        }
+      ]
+    },
+    {
+      "id": "91",
+      "code": "91",
+      "name": "خط ۹۱",
+      "name_en": "Route 91",
+      "from": "پایانه نمازی",
+      "to": "لشکری",
+      "stop_count": 22,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-507",
+          "name": "نمازی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-529",
+          "name": "سرباغ شاه"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-530",
+          "name": "سر ۲۰ متری"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-531",
+          "name": "سر صورتگر"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-532",
+          "name": "ستاد"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-112",
+          "name": "پارامونت"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-041",
+          "name": "باسکول نادر"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-114",
+          "name": "اصلاح نژاد"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-261",
+          "name": "سر کشاورزی"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-048",
+          "name": "چهارراه تحویلی"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-187",
+          "name": "پارک محله ای"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-533",
+          "name": "ایستگاه مدرسه"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-534",
+          "name": "سرسپاه"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-213",
+          "name": "پانصد دستگاه"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-287",
+          "name": "ایستگاه اول"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-288",
+          "name": "دوم"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-289",
+          "name": "سوم"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-290",
+          "name": "چهارم"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-535",
+          "name": "زیر پل"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-536",
+          "name": "پایانه لشکری"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-512",
+          "name": "لشکری"
+        }
+      ]
+    },
+    {
+      "id": "92",
+      "code": "92",
+      "name": "خط ۹۲",
+      "name_en": "Route 92",
+      "from": "پایانه شهید دستغیب",
+      "to": "شهرک بهارستان",
+      "stop_count": 15,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-453",
+          "name": "پایانه دستغیب"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-537",
+          "name": "خیابان شمس"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-067",
+          "name": "کشاورزی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-047",
+          "name": "میدان بسیج"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-538",
+          "name": "بلوار عدالت"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-539",
+          "name": "چهارراه عدالت"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-540",
+          "name": "بلوار قهرمانان"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-541",
+          "name": "میدان قهرمانان"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-542",
+          "name": "شهرک بهارستان"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-543",
+          "name": "فاز۱-۲-۳"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-544",
+          "name": "انتهای بلوار روزبهان"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-542",
+          "name": "شهرک بهارستان"
+        }
+      ]
+    },
+    {
+      "id": "93",
+      "code": "93",
+      "name": "خط ۹۳",
+      "name_en": "Route 93",
+      "from": "پایانه احمدی شمالی",
+      "to": "بلوار یاران غربی",
+      "stop_count": 26,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-063",
+          "name": "پایانه احمدی شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-065",
+          "name": "فخرآباد"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-114",
+          "name": "اصلاح نژاد"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-043",
+          "name": "سه راه اصلاح نژاد"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-293",
+          "name": "میدان آبیاری"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-070",
+          "name": "چهارراه سرباز"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-071",
+          "name": "شرکت نفت"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-294",
+          "name": "یخ سازی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-073",
+          "name": "چهارراه ریشمک"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-545",
+          "name": "سرترمینال باربری"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-546",
+          "name": "مخابرات امیرکبیر"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-547",
+          "name": "شهرک پرستو"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-548",
+          "name": "ورودی سیمان"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-549",
+          "name": "بنزخاور"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-233",
+          "name": "پلیس راه"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-237",
+          "name": "پمپ بنزین"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-550",
+          "name": "نمایندگی همایونی"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-287",
+          "name": "ایستگاه اول"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-116",
+          "name": "مسجد"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-307",
+          "name": "نانوایی"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-551",
+          "name": "سجادیه سیمان"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-552",
+          "name": "شهرک اما حسین"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-553",
+          "name": "ایستگاه کامفیروزی"
+        },
+        {
+          "order": 25,
+          "stop_id": "BS-554",
+          "name": "ایستگاه موسسه نرجس"
+        },
+        {
+          "order": 26,
+          "stop_id": "BS-555",
+          "name": "بلوار یاران غربی"
+        }
+      ]
+    },
+    {
+      "id": "94",
+      "code": "94",
+      "name": "خط ۹۴",
+      "name_en": "Route 94",
+      "from": "پایانه احمدی شمالی",
+      "to": "همت جنوبی",
+      "stop_count": 21,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-063",
+          "name": "پایانه احمدی شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-041",
+          "name": "باسکول نادر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-556",
+          "name": "فلکه هنگ"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-245",
+          "name": "چهارراه هوابرد"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-557",
+          "name": "قوامی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-558",
+          "name": "تل بادی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-559",
+          "name": "پارک قوری"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-333",
+          "name": "ایستگاه ۲"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-560",
+          "name": "ایستگاه ۳"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-561",
+          "name": "ایستگاه ۴"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-562",
+          "name": "چوگان"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-563",
+          "name": "پادگان"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-564",
+          "name": "محلاتی"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-409",
+          "name": "میدان معلم"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-565",
+          "name": "دانشگاه آزاد"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-022",
+          "name": "بهداشت"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-566",
+          "name": "شیخی"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-567",
+          "name": "همت جنوبی"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-567",
+          "name": "همت جنوبی"
+        }
+      ]
+    },
+    {
+      "id": "95",
+      "code": "95",
+      "name": "خط ۹۵",
+      "name_en": "Route 95",
+      "from": "پایانه احمدی شمالی",
+      "to": "شهرک مطهری",
+      "stop_count": 16,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-063",
+          "name": "پایانه احمدی شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-568",
+          "name": "پایانه احمدی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-569",
+          "name": "خیابان کارگر"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-570",
+          "name": "میدان ارتش سوم"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-211",
+          "name": "خیابان سپاه شمالی"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-571",
+          "name": "خیابان سپاه جنوبی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-572",
+          "name": "چهارراه تندگویان"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-573",
+          "name": "درمانگاه آزادگان"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-538",
+          "name": "بلوار عدالت"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-457",
+          "name": "میدان دولت"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-574",
+          "name": "بلوار قائم"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-458",
+          "name": "بلوار عرفان"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-459",
+          "name": "شهرک مطهری"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-459",
+          "name": "شهرک مطهری"
+        }
+      ]
+    },
+    {
+      "id": "96",
+      "code": "96",
+      "name": "خط ۹۶",
+      "name_en": "Route 96",
+      "from": "پایانه شهید دستغیب",
+      "to": "پایانه قصر الدشت",
+      "stop_count": 19,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-215",
+          "name": "قصر دشت"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-485",
+          "name": "محمد رسول الله ص"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-057",
+          "name": "مهدی آباد"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-486",
+          "name": "قم آباد"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-487",
+          "name": "باشگاه"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-488",
+          "name": "چهارراه زرگری"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-489",
+          "name": "ولی عصر"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-490",
+          "name": "عفیف آباد"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-491",
+          "name": "گود گری"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-492",
+          "name": "رحمت آباد"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-493",
+          "name": "ملاصدرا"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-575",
+          "name": "سه راه برق"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-576",
+          "name": "چهاراه سینما سعدی"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-040",
+          "name": "چهارراه پانزده خرداد"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-039",
+          "name": "چهارراه مشیر"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-577",
+          "name": "چهاراه نمازی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-214",
+          "name": "پایانه قصر الدشت"
+        }
+      ]
+    },
+    {
+      "id": "98",
+      "code": "98",
+      "name": "خط ۹۸",
+      "name_en": "Route 98",
+      "from": "پایانه ولی عصر",
+      "to": "پایانه عادل آباد",
+      "stop_count": 17,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولی عصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-086",
+          "name": "پایانه ولی عصر"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-578",
+          "name": "بولوار غدیر"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-579",
+          "name": "میدان غدیر"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-580",
+          "name": "چهارراه دفاع مقدس"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-200",
+          "name": "بولوار دلاوران بسیج"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-581",
+          "name": "چهارراه دلاوران"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-582",
+          "name": "بسج"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-035",
+          "name": "میدان کوزه گری"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-583",
+          "name": "مسجدالمهدی"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-584",
+          "name": "دانشگاه باهنر"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-205",
+          "name": "سه راه دالرحمه"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-053",
+          "name": "بلوار رحمت"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-585",
+          "name": "پل عدالت"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-538",
+          "name": "بولوار عدالت"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-528",
+          "name": "عادل آباد"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-586",
+          "name": "پایانه عادل آباد"
+        }
+      ]
+    },
+    {
+      "id": "99",
+      "code": "99",
+      "name": "خط ۹۹",
+      "name_en": "Route 99",
+      "from": "پایانه احمدی شمالی",
+      "to": "شهرک والفجر",
+      "stop_count": 22,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-063",
+          "name": "پایانه احمدی شمالی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-243",
+          "name": "دروازه کازرون"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-065",
+          "name": "فخر آباد"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-580",
+          "name": "چهارراه دفاع مقدس"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-043",
+          "name": "سه راه اصلاح نژاد"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-293",
+          "name": "میدان آبیاری"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-070",
+          "name": "چهارراه سرباز"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-276",
+          "name": "قالیشویی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-073",
+          "name": "چهارراه ریشمک"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-068",
+          "name": "ترمینال"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-546",
+          "name": "مخابرات امیر کبیر"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-399",
+          "name": "سر والفجر"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-587",
+          "name": "محراب"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-588",
+          "name": "احرار"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-125",
+          "name": "داروخانه"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-589",
+          "name": "۱۶ متری اول"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-590",
+          "name": "۱۶ متری دوم"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-591",
+          "name": "فلکه والفجر"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-592",
+          "name": "۱۶ متری سوم"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-593",
+          "name": "شهرک والفجر"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-593",
+          "name": "شهرک والفجر"
+        }
+      ]
+    },
+    {
+      "id": "109",
+      "code": "109",
+      "name": "خط ۱۰۹",
+      "name_en": "Route 109",
+      "from": "همت جنوبی",
+      "to": "پایانه نمازی",
+      "stop_count": 23,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-567",
+          "name": "همت جنوبی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-507",
+          "name": "نمازی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-594",
+          "name": "سر ۳۰ متری سینما سعدی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-576",
+          "name": "چهارراه سینما سعدی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-595",
+          "name": "چهارراه مشیر نو"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-510",
+          "name": "سنقری"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-511",
+          "name": "ایستگاه شماره ۴"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-245",
+          "name": "چهارراه هوابرد"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-596",
+          "name": "شبان"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-558",
+          "name": "تل بادی"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-559",
+          "name": "پارک قوری"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-333",
+          "name": "ایستگاه ۲"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-597",
+          "name": "آقائی"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-598",
+          "name": "محمد رسول اله"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-393",
+          "name": "سر چوگان"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-599",
+          "name": "پادگان امام حسین"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-564",
+          "name": "محلاتی"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-409",
+          "name": "میدان معلم"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-565",
+          "name": "دانشگاه آزاد"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-022",
+          "name": "بهداشت"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-566",
+          "name": "شیخی"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-567",
+          "name": "همت جنوبی"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        }
+      ]
+    },
+    {
+      "id": "110",
+      "code": "110",
+      "name": "خط ۱۱۰",
+      "name_en": "Route 110",
+      "from": "پایانه ولیعصر",
+      "to": "داخل پایگاه هوایی",
+      "stop_count": 22,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-489",
+          "name": "ولی عصر"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-600",
+          "name": "مسکن کاوه"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-601",
+          "name": "فضیلت"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-179",
+          "name": "کوی زهرا"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-602",
+          "name": "ده متری برق"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-310",
+          "name": "۱۴ متری"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-603",
+          "name": "فضل آباد"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-604",
+          "name": "پل غدیر"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-438",
+          "name": "سر پودنک"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-605",
+          "name": "اول محراب"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-606",
+          "name": "مجتمع مدرس"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-482",
+          "name": "درب اول پایگاه"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-607",
+          "name": "پانزده طبقه"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-608",
+          "name": "ارشدی ها"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-609",
+          "name": "ده طبقه"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-610",
+          "name": "بازار میلاد"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-611",
+          "name": "ویلایی"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-116",
+          "name": "مسجد"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-612",
+          "name": "پنج طبقه"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-380",
+          "name": "مدرسه"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-613",
+          "name": "داخل پایگاه هوایی"
+        }
+      ]
+    },
+    {
+      "id": "135",
+      "code": "135",
+      "name": "خط ۱۳۵",
+      "name_en": "Route 135",
+      "from": "پایانه دستغیب",
+      "to": "چهارراه بلوار سردارن",
+      "stop_count": 24,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-453",
+          "name": "پایانه دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-453",
+          "name": "پایانه دستغیب"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-028",
+          "name": "شاهزاده قاسم"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-029",
+          "name": "سه راه استانه"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-614",
+          "name": "خیابان حسینی جنوبی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-168",
+          "name": "میدان ۱۲ فروردین"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-615",
+          "name": "بلوار شهدای ارتش"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-616",
+          "name": "چهارراه دلاوران بسیج"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-617",
+          "name": "دوراهی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-618",
+          "name": "قلعه"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-619",
+          "name": "کوزه گری"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-615",
+          "name": "بلوار شهدای ارتش"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-581",
+          "name": "چهارراه دلاوران"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-620",
+          "name": "بسیج"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-617",
+          "name": "دوراهی"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-618",
+          "name": "قلعه"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-619",
+          "name": "کوزه گری"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-621",
+          "name": "بولواررحمت شرقی"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-604",
+          "name": "پل غدیر"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-132",
+          "name": "بولوار سرداران"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-133",
+          "name": "شهرک پرواز"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-622",
+          "name": "تخت جمشید"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-095",
+          "name": "چهاراه سرداران"
+        },
+        {
+          "order": 24,
+          "stop_id": "BS-623",
+          "name": "چهارراه بلوار سردارن"
+        }
+      ]
+    },
+    {
+      "id": "138",
+      "code": "138",
+      "name": "خط ۱۳۸",
+      "name_en": "Route 138",
+      "from": "پایانه نمازی",
+      "to": "کوی وحدت",
+      "stop_count": 23,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-135",
+          "name": "تامین اجتماعی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-010",
+          "name": "استخر انقلاب"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-136",
+          "name": "پل زرگری"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-137",
+          "name": "بیمارستان مرکزی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-138",
+          "name": "هتل چمران"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-139",
+          "name": "بیمارستان اردیبهشت"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-140",
+          "name": "بیمارستان چمران"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-624",
+          "name": "بلوار نیایش"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-216",
+          "name": "بیمارستان کوثر"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-217",
+          "name": "کوچه ۲۳"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-218",
+          "name": "امام حسن عسکری (ع)"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-625",
+          "name": "مسجد معالی آباد"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-298",
+          "name": "کلانتری"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-256",
+          "name": "دوستان"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-626",
+          "name": "پزشکان"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-254",
+          "name": "میدان احسان"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-287",
+          "name": "ایسگاه اول"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-288",
+          "name": "دوم"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-289",
+          "name": "سوم"
+        },
+        {
+          "order": 23,
+          "stop_id": "BS-627",
+          "name": "کوی وحدت"
+        }
+      ]
+    },
+    {
+      "id": "146",
+      "code": "146",
+      "name": "خط ۱۴۶",
+      "name_en": "Route 146",
+      "from": "شهرک رضوان",
+      "to": "پایانه استقلال",
+      "stop_count": 21,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-628",
+          "name": "شهرک رضوان"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-174",
+          "name": "پایانه استقلال"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-629",
+          "name": "چهارراه بنفشه"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-245",
+          "name": "چهارراه هوابرد"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-596",
+          "name": "شبان"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-246",
+          "name": "زرهی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-559",
+          "name": "پارک قوری"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-630",
+          "name": "باهنر شمالی"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-631",
+          "name": "میدان پارسه"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-269",
+          "name": "غزال"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-632",
+          "name": "میدان پاسارگاد"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-633",
+          "name": "بلوار سفیر جنوبی"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-287",
+          "name": "ایستگاه اول"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-288",
+          "name": "دوم"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-289",
+          "name": "سوم"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-634",
+          "name": "خیابان سراج"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-628",
+          "name": "شهرک رضوان"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-287",
+          "name": "ایستگاه اول"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-288",
+          "name": "دوم"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-289",
+          "name": "سوم"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-174",
+          "name": "پایانه استقلال"
+        }
+      ]
+    },
+    {
+      "id": "148",
+      "code": "148",
+      "name": "خط ۱۴۸",
+      "name_en": "Route 148",
+      "from": "پایانه بزین",
+      "to": "میدان شهدا",
+      "stop_count": 11,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-635",
+          "name": "پایانه بزین"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-499",
+          "name": "میدان شهدا"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-005",
+          "name": "میدان امام حسین (ع)"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-636",
+          "name": "انتقال خون"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-141",
+          "name": "محمودیه"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-221",
+          "name": "صنایع"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-637",
+          "name": "سر گلدشت حافظ"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-231",
+          "name": "سربزن"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-318",
+          "name": "سرگلستان"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-499",
+          "name": "میدان شهدا"
+        }
+      ]
+    },
+    {
+      "id": "150",
+      "code": "150",
+      "name": "خط ۱۵۰",
+      "name_en": "Route 150",
+      "from": "شهرک گلستان",
+      "to": "پایانه استقلال",
+      "stop_count": 14,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-379",
+          "name": "شهرک گلستان"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-174",
+          "name": "پایانه استقلال"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-559",
+          "name": "پارک قوری"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-409",
+          "name": "میدان معلم"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-254",
+          "name": "میدان احسان"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-638",
+          "name": "بیمارستان بعثت"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-627",
+          "name": "کوی وحدت"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-639",
+          "name": "شهرداری منطقه شش"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-147",
+          "name": "شهرک باهنر"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-221",
+          "name": "صنایع"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-640",
+          "name": "سر شهرک حافظ"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-231",
+          "name": "سر بزن"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-318",
+          "name": "سر گلستان"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-174",
+          "name": "پایانه استقلال"
+        }
+      ]
+    },
+    {
+      "id": "151",
+      "code": "151",
+      "name": "خط ۱۵۱",
+      "name_en": "Route 151",
+      "from": "پایانه نمازی",
+      "to": "نمایشگاه و دانشگاه پیام نور استان",
+      "stop_count": 10,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-641",
+          "name": "سر انجیره"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-637",
+          "name": "سر گلدشت حافظ"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-317",
+          "name": "سر بزین"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-318",
+          "name": "سر گلستان"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-642",
+          "name": "سر خیابان دانشگاه"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-387",
+          "name": "دانشگاه پیام نور"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-643",
+          "name": "نمایشگاه و دانشگاه پیام نور استان"
+        }
+      ]
+    },
+    {
+      "id": "152",
+      "code": "152",
+      "name": "خط ۱۵۲",
+      "name_en": "Route 152",
+      "from": "پایانه نمازی",
+      "to": "شهرک میانرود",
+      "stop_count": 12,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-507",
+          "name": "نمازی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-509",
+          "name": "چهارراه ملاصدرا"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-629",
+          "name": "چهارراه بنفشه"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-003",
+          "name": "چهارراه زندان"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-528",
+          "name": "عادل آباد"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-644",
+          "name": "فلکه قهرمانان"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-645",
+          "name": "آنا مسکن"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-178",
+          "name": "درمانگاه"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-646",
+          "name": "سر رزمندگان"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-473",
+          "name": "ایستگاه آخر"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-647",
+          "name": "شهرک میانرود"
+        }
+      ]
+    },
+    {
+      "id": "154",
+      "code": "154",
+      "name": "خط ۱۵۴",
+      "name_en": "Route 154",
+      "from": "پایانه نمازی",
+      "to": "پایانه بزین",
+      "stop_count": 17,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-134",
+          "name": "پایانه نمازی"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-135",
+          "name": "تامین اجتماعی"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-010",
+          "name": "استخر انقلاب"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-136",
+          "name": "پل زرگری"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-137",
+          "name": "بیمارستان مرکزی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-138",
+          "name": "هتل چمران"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-139",
+          "name": "بیمارستان اردیبهشت"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-140",
+          "name": "بیمارستان چمران"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-141",
+          "name": "محمودیه"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-142",
+          "name": "پل معالی آباد"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-143",
+          "name": "پارک علوی"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-219",
+          "name": "میلاد"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-220",
+          "name": "مدرسه صنایع"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-221",
+          "name": "صنایع"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-635",
+          "name": "پایانه بزین"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-635",
+          "name": "پایانه بزین"
+        }
+      ]
+    },
+    {
+      "id": "155",
+      "code": "155",
+      "name": "خط ۱۵۵",
+      "name_en": "Route 155",
+      "from": "پایانه شهید دستغیب",
+      "to": "شرقی",
+      "stop_count": 17,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-001",
+          "name": "پایانه شهید دستغیب"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-453",
+          "name": "پایانه دستغیب"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-039",
+          "name": "چهارراه مشیر"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-423",
+          "name": "چهارراه خیرات"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-648",
+          "name": "پانزده خرداد"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-649",
+          "name": "سینما سعدی"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-650",
+          "name": "سه راه فلسطین"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-509",
+          "name": "چهارراه ملاصدرا"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-651",
+          "name": "پارک خلدبرین"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-652",
+          "name": "بلوارستارخان"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-390",
+          "name": "چهارراه ستارخان"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-653",
+          "name": "بلوارمطهری"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-392",
+          "name": "میدان مطهری"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-408",
+          "name": "قدوسی غربی"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-654",
+          "name": "قدوسی شرقی"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-408",
+          "name": "قدوسی غربی"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-655",
+          "name": "شرقی"
+        }
+      ]
+    },
+    {
+      "id": "196",
+      "code": "196",
+      "name": "خط ۱۹۶",
+      "name_en": "Route 196",
+      "from": "پایانه ولیعصر",
+      "to": "پایانه قصرالدشت",
+      "stop_count": 22,
+      "stops": [
+        {
+          "order": 1,
+          "stop_id": "BS-086",
+          "name": "پایانه ولیعصر"
+        },
+        {
+          "order": 2,
+          "stop_id": "BS-418",
+          "name": "مصدق"
+        },
+        {
+          "order": 3,
+          "stop_id": "BS-419",
+          "name": "درب شیخ"
+        },
+        {
+          "order": 4,
+          "stop_id": "BS-421",
+          "name": "سه راه احمدی"
+        },
+        {
+          "order": 5,
+          "stop_id": "BS-422",
+          "name": "سه راه نمازی"
+        },
+        {
+          "order": 6,
+          "stop_id": "BS-039",
+          "name": "چهارراه مشیر"
+        },
+        {
+          "order": 7,
+          "stop_id": "BS-423",
+          "name": "چهارراه خیرات"
+        },
+        {
+          "order": 8,
+          "stop_id": "BS-648",
+          "name": "پانزده خرداد"
+        },
+        {
+          "order": 9,
+          "stop_id": "BS-576",
+          "name": "چهارراه سینما سعدی"
+        },
+        {
+          "order": 10,
+          "stop_id": "BS-575",
+          "name": "سه راه برق"
+        },
+        {
+          "order": 11,
+          "stop_id": "BS-493",
+          "name": "ملاصدرا"
+        },
+        {
+          "order": 12,
+          "stop_id": "BS-492",
+          "name": "رحمت آباد"
+        },
+        {
+          "order": 13,
+          "stop_id": "BS-491",
+          "name": "گودگری"
+        },
+        {
+          "order": 14,
+          "stop_id": "BS-490",
+          "name": "عفیف آباد"
+        },
+        {
+          "order": 15,
+          "stop_id": "BS-656",
+          "name": "ولیعصر قصرالدشت"
+        },
+        {
+          "order": 16,
+          "stop_id": "BS-657",
+          "name": "زرگری"
+        },
+        {
+          "order": 17,
+          "stop_id": "BS-658",
+          "name": "باشگاه افسران"
+        },
+        {
+          "order": 18,
+          "stop_id": "BS-659",
+          "name": "داندانپزشکی"
+        },
+        {
+          "order": 19,
+          "stop_id": "BS-057",
+          "name": "مهدی آباد"
+        },
+        {
+          "order": 20,
+          "stop_id": "BS-486",
+          "name": "قم آباد"
+        },
+        {
+          "order": 21,
+          "stop_id": "BS-484",
+          "name": "قصرالدشت"
+        },
+        {
+          "order": 22,
+          "stop_id": "BS-214",
+          "name": "پایانه قصرالدشت"
+        }
+      ]
+    }
+  ]
+}

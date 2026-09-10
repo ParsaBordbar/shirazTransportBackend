@@ -31,6 +31,8 @@ func GetHealth(c *fiber.Ctx) error {
 		Stations:      len(store.AllStations()),
 		Lines:         len(configs.MetroLines.Lines),
 		OSMCached:     len(services.GetCachedStations()),
+		BusRoutes:     len(store.BusRoutes()),
+		BusStops:      len(store.BusStops()),
 		Timestamp:     time.Now().UTC().Format(time.RFC3339),
 	})
 }

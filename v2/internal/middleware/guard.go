@@ -26,6 +26,7 @@ import (
 // an upstream API, and which therefore get their own tighter per-IP budget.
 var heavyPrefixes = []string{
 	"/api/v2/trip",
+	"/api/v2/bus/trip",
 	"/api/v2/geojson",
 	"/api/v2/gtfs.zip",
 	"/api/v2/stations/search",

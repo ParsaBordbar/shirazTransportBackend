@@ -36,6 +36,9 @@ var MetroFares models.FareList
 // Network info
 var MetroNetworkInfo models.NetworkInfoWrapper
 
+var BusStops models.BusStopList
+var BusRoutes models.BusRouteList
+
 // dataset ties an embedded JSON file to the global it populates. Adding a new
 // static dataset means adding one row here — nothing else.
 type dataset struct {
@@ -52,6 +55,8 @@ func datasets() []dataset {
 		{"lines.json", "lines", &MetroLines},
 		{"fares.json", "fares", &MetroFares},
 		{"networkInfo.json", "network info", &MetroNetworkInfo},
+		{"busStops.json", "bus stops", &BusStops},
+		{"busRoutes.json", "bus routes", &BusRoutes},
 	}
 }
 

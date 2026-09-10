@@ -22,6 +22,256 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/bus/connections": {
+            "get": {
+                "description": "Every metro station with a bus stop at it, listing those stops and the route numbers calling there. Only stops verified to be at the station are linked; a bare street name is not.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bus"
+                ],
+                "summary": "Bus stops at each metro station",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.BusMetroConnection"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/bus/routes": {
+            "get": {
+                "description": "Every city bus route with its number, ends and stop count. Filter with ` + "`" + `stop` + "`" + ` — a bus stop ID (e.g. BS-042) or a stop name — to get only the routes calling there. The source publishes stop sequences only: no coordinates, no timetable.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bus"
+                ],
+                "summary": "List bus routes",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bus stop ID or name — only routes calling at it",
+                        "name": "stop",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.BusRoutesResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/bus/routes/{routeId}": {
+            "get": {
+                "description": "One bus route with its full ordered stop list; each call carries the ` + "`" + `stop_id` + "`" + ` to look up in /bus/stops. Route IDs are the route number; a number published twice for two itineraries gets a letter suffix (27, 27b).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bus"
+                ],
+                "summary": "Get a bus route",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Route ID (e.g. 70)",
+                        "name": "routeId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.BusRoute"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/bus/stops": {
+            "get": {
+                "description": "Every bus stop with the routes serving it. Spelling variants of one stop (بولوار/بلوار, ولی عصر/ولیعصر) are one record: the first published spelling is the name, the rest are aliases. Coordinates are absent until a stop has been matched to OpenStreetMap.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bus"
+                ],
+                "summary": "List bus stops",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default all)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.BusStopsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/bus/stops/search": {
+            "get": {
+                "description": "Ranked search over stop names and aliases with the same Persian folding as station search: exact spelling first, then prefix, then substring.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bus"
+                ],
+                "summary": "Search bus stops",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search text (Persian)",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default 10, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.BusStopsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/bus/stops/{stopId}": {
+            "get": {
+                "description": "One bus stop by ID (e.g. BS-042) with its aliases, the routes serving it and, if it stands at a metro station, that station's ID.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bus"
+                ],
+                "summary": "Get a bus stop",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bus stop ID (e.g. BS-042)",
+                        "name": "stopId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.BusStopInfo"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/bus/trip": {
+            "get": {
+                "description": "The bus itinerary between two stops with the fewest changes, then the fewest stops: one leg per bus, each naming the route and listing the stops ridden from boarding to alighting. Each end is a bus stop ID (BS-042) or a stop name — an exact spelling or a partial that matches exactly one stop; an ambiguous name is rejected with the candidates. Routes are assumed to run both ways along their stop list. No times are quoted because none are published.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Bus"
+                ],
+                "summary": "Plan a bus trip",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Origin bus stop: ID or name",
+                        "name": "from",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Destination bus stop: ID or name",
+                        "name": "to",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.BusTrip"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
         "/calendar/holidays": {
             "get": {
                 "description": "Every official public holiday held in the cache, oldest first, with its Gregorian and Jalali date and the occasions it marks. Filter to one Jalali year with ?year=.",
@@ -301,7 +551,7 @@ const docTemplate = `{
         },
         "/gtfs.zip": {
             "get": {
-                "description": "Returns the whole network as a GTFS static feed (zip): agency, stops, routes, calendar, trips, stop_times, shapes, transfers, fares and English translations. This is the format OpenTripPlanner, Transitland, Navitia and mapping apps consume directly.\n\nOnly operational lines are exported — a GTFS feed asserts that service runs, so including a line still under construction would route riders onto trains that do not exist. Stop times come from the same segment costs ` + "`" + `/trip` + "`" + ` uses, so the feed and the trip planner cannot disagree.",
+                "description": "Returns the whole network as a GTFS static feed (zip): agency, stops, routes, calendar, trips, stop_times, shapes, transfers, fares and English translations. This is the format OpenTripPlanner, Transitland, Navitia and mapping apps consume directly.\n\nOnly operational lines are exported — a GTFS feed asserts that service runs, so including an unbuilt line would route riders onto trains that do not exist. Line 2 carries weekday trips only, since it does not run on public holidays. Stop times come from the same segment costs ` + "`" + `/trip` + "`" + ` uses, so the feed and the trip planner cannot disagree.",
                 "produces": [
                     "application/zip"
                 ],
@@ -390,7 +640,7 @@ const docTemplate = `{
         },
         "/lines": {
             "get": {
-                "description": "Returns metadata for all metro lines (both operational and under construction).",
+                "description": "Returns metadata for all metro lines, including service hours and headway.",
                 "produces": [
                     "application/json"
                 ],
@@ -483,7 +733,7 @@ const docTemplate = `{
         },
         "/lines/{lineId}/schedule": {
             "get": {
-                "description": "Returns the full schedule (weekday/holiday, forward/backward) for the given line. Currently only Line 1 has schedule data.",
+                "description": "Returns the published timetable of a line: the first and last train from every station in each direction, and the headway (minutes between trains) the departures are spaced at. Line 1 runs every 5 minutes with a reduced holiday timetable; Line 2 runs every 40 minutes and its holiday tables are empty because the line does not operate on public holidays.",
                 "produces": [
                     "application/json"
                 ],
@@ -660,7 +910,7 @@ const docTemplate = `{
         },
         "/schedules": {
             "get": {
-                "description": "Returns the full Line 1 schedule for all 4 combinations: weekday forward/backward and holiday forward/backward. Prefer GET /lines/line1/schedule.",
+                "description": "Returns the Line 1 schedule for all 4 combinations: weekday forward/backward and holiday forward/backward. Prefer GET /lines/{lineId}/schedule, which also serves Line 2.",
                 "produces": [
                     "application/json"
                 ],
@@ -680,7 +930,7 @@ const docTemplate = `{
         },
         "/schedules/calculate": {
             "get": {
-                "description": "Returns every train departure from the origin (every 5 minutes between the first and last train) paired with its arrival at the destination, plus the total trip duration in minutes. Line 1 only.\n\nDirection (forward/backward) is derived from the two stations, and the weekday/holiday timetable is resolved against the Iranian public-holiday calendar for the given date — pass ` + "`" + `date=YYYY-MM-DD` + "`" + ` to ask about another day. The resolved day comes back in ` + "`" + `day` + "`" + `, including the occasion when there is one. ` + "`" + `holiday=` + "`" + ` still forces a timetable and is reported as ` + "`" + `source: \"override\"` + "`" + `.",
+                "description": "Returns every train departure from the origin (at the line's headway between the first and last train) paired with its arrival at the destination, plus the total trip duration in minutes. Both stations must be on the same line; a journey that changes lines is ` + "`" + `/trip` + "`" + `'s job. On a day the line does not run (Line 2 on public holidays) the schedule is empty and ` + "`" + `note` + "`" + ` says why.\n\nDirection (forward/backward) is derived from the two stations, and the weekday/holiday timetable is resolved against the Iranian public-holiday calendar for the given date — pass ` + "`" + `date=YYYY-MM-DD` + "`" + ` to ask about another day. The resolved day comes back in ` + "`" + `day` + "`" + `, including the occasion when there is one. ` + "`" + `holiday=` + "`" + ` still forces a timetable and is reported as ` + "`" + `source: \"override\"` + "`" + `.",
                 "produces": [
                     "application/json"
                 ],
@@ -734,7 +984,7 @@ const docTemplate = `{
         },
         "/schedules/next": {
             "get": {
-                "description": "Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in Asia/Tehran; pass at=HH:MM to query any other moment. Line 1 only, since that is the only line with timetable data.\n\nWhich timetable applies is resolved against the Iranian public-holiday calendar rather than asked of the caller; the resolved day, and the occasion when it is a holiday, come back in ` + "`" + `day` + "`" + `.",
+                "description": "Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in Asia/Tehran; pass at=HH:MM to query any other moment. An interchange is two station records, one per line, so ask for each to see both lines. On a day the line does not run (Line 2 on public holidays) the list is empty and ` + "`" + `note` + "`" + ` says why.\n\nWhich timetable applies is resolved against the Iranian public-holiday calendar rather than asked of the caller; the resolved day, and the occasion when it is a holiday, come back in ` + "`" + `day` + "`" + `.",
                 "produces": [
                     "application/json"
                 ],
@@ -1088,6 +1338,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/stations/{stationId}/bus": {
+            "get": {
+                "description": "The bus stops standing at this metro station and the routes calling there, so a client can hand a ` + "`" + `stop_id` + "`" + ` straight to /bus/trip for the last mile.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Stations"
+                ],
+                "summary": "Bus stops at a metro station",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Station ID (e.g. L1-13)",
+                        "name": "stationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.BusMetroConnection"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
         "/stations/{stationId}/neighbors": {
             "get": {
                 "description": "Returns the stations directly reachable from the given station — the previous and next stop on its own line, plus any interchange partners on other lines — and whether the station is a terminus.",
@@ -1244,6 +1529,239 @@ const docTemplate = `{
                 },
                 "error": {
                     "type": "string"
+                }
+            }
+        },
+        "models.BusMetroConnection": {
+            "type": "object",
+            "properties": {
+                "routes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "station": {
+                    "$ref": "#/definitions/models.RichStation"
+                },
+                "stops": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.BusStopInfo"
+                    }
+                }
+            }
+        },
+        "models.BusRoute": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "metro_stations": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_en": {
+                    "type": "string"
+                },
+                "stop_count": {
+                    "type": "integer"
+                },
+                "stops": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.BusRouteStop"
+                    }
+                },
+                "to": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.BusRouteStop": {
+            "type": "object",
+            "properties": {
+                "metro_station_id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "order": {
+                    "type": "integer"
+                },
+                "stop_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.BusRouteSummary": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "metro_stations": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_en": {
+                    "type": "string"
+                },
+                "stop_count": {
+                    "type": "integer"
+                },
+                "to": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.BusRoutesResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "last_updated": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "routes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.BusRouteSummary"
+                    }
+                },
+                "source": {
+                    "type": "string"
+                },
+                "source_en": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.BusStopInfo": {
+            "type": "object",
+            "properties": {
+                "aliases": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "metro_station_id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "routes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "models.BusStopRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.BusStopsResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "query": {
+                    "type": "string"
+                },
+                "stops": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.BusStopInfo"
+                    }
+                }
+            }
+        },
+        "models.BusTrip": {
+            "type": "object",
+            "properties": {
+                "from": {
+                    "$ref": "#/definitions/models.BusStopRef"
+                },
+                "legs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.BusTripLeg"
+                    }
+                },
+                "to": {
+                    "$ref": "#/definitions/models.BusStopRef"
+                },
+                "transfers": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.BusTripLeg": {
+            "type": "object",
+            "properties": {
+                "route_id": {
+                    "type": "string"
+                },
+                "route_name": {
+                    "type": "string"
+                },
+                "stops": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.BusStopRef"
+                    }
                 }
             }
         },
@@ -1455,6 +1973,12 @@ const docTemplate = `{
         "models.Health": {
             "type": "object",
             "properties": {
+                "bus_routes": {
+                    "type": "integer"
+                },
+                "bus_stops": {
+                    "type": "integer"
+                },
                 "lines": {
                     "type": "integer"
                 },
@@ -1725,6 +2249,9 @@ const docTemplate = `{
         "models.MetroSchedules": {
             "type": "object",
             "properties": {
+                "headway_minutes": {
+                    "type": "integer"
+                },
                 "scheduleTimesBackward": {
                     "type": "object",
                     "additionalProperties": {
@@ -2036,6 +2563,10 @@ const docTemplate = `{
                 "holiday": {
                     "type": "boolean"
                 },
+                "note": {
+                    "description": "Note explains an empty departure list, e.g. the line does not run on\nthe requested service day.",
+                    "type": "string"
+                },
                 "service": {
                     "type": "string"
                 },
@@ -2116,6 +2647,14 @@ const docTemplate = `{
                 "destinationStation": {
                     "type": "string"
                 },
+                "headway_minutes": {
+                    "description": "HeadwayMinutes is the gap between the departures listed in Schedule.",
+                    "type": "integer"
+                },
+                "note": {
+                    "description": "Note explains an empty schedule, e.g. the line does not run on the\nrequested service day.",
+                    "type": "string"
+                },
                 "schedule": {
                     "type": "array",
                     "items": {
@@ -2179,7 +2718,14 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "closed": {
+                    "description": "Closed is true when no line runs at all on this day. ClosedLines lists\nthe lines that publish no timetable for it — Line 2 does not run on\npublic holidays while Line 1 keeps a reduced timetable.",
                     "type": "boolean"
+                },
+                "closed_lines": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "date": {
                     "type": "string"
@@ -2251,7 +2797,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "timetabled": {
-                    "description": "Timetabled is false when the leg's line publishes no timetable — Line 2\nis still under construction — in which case Board is the earliest time\nthe rider could be on the platform, not a scheduled departure.",
+                    "description": "Timetabled is false when the leg's line publishes no timetable for the\nservice day, in which case Board is the earliest time the rider could be\non the platform, not a scheduled departure.",
                     "type": "boolean"
                 },
                 "to": {
@@ -2277,7 +2823,14 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "closed": {
+                    "description": "Closed is true when no line runs at all on this day. ClosedLines lists\nthe lines that publish no timetable for it — Line 2 does not run on\npublic holidays while Line 1 keeps a reduced timetable.",
                     "type": "boolean"
+                },
+                "closed_lines": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "date": {
                     "type": "string"
