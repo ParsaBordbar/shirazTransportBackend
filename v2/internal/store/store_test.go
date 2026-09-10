@@ -143,6 +143,20 @@ func TestInterchangesHavePartners(t *testing.T) {
 	}
 }
 
+// The Line 2 ends are pinned by the published timetable: Ghahremanan 06:00 →
+// Shohadaye Adel Abad 06:03 → Basij 06:08 → Imam Hossein 06:12, and back
+// Imam Hossein 06:20 → Basij 06:24 → Adel Abad 06:29.
+func TestLineTwoSegmentsMatchTimetable(t *testing.T) {
+	cases := []struct{ from, to, want int }{
+		{0, 1, 3}, {0, 4, 8}, {0, 5, 12}, {5, 4, 4}, {5, 1, 9}, {5, 0, 12},
+	}
+	for _, c := range cases {
+		if got := TravelMinutes("line2", c.from, c.to); got != c.want {
+			t.Errorf("TravelMinutes(line2, %d, %d) = %d, want %d", c.from, c.to, got, c.want)
+		}
+	}
+}
+
 func TestTravelMinutesIsSymmetricAndMonotonic(t *testing.T) {
 	for _, line := range LineIDs() {
 		n := len(StationsOnLine(line))

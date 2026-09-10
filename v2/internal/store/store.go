@@ -334,6 +334,29 @@ func line1BackwardSegment(i int) int {
 	return line1ForwardSegment(i + 1)
 }
 
+// line2ForwardSegment is the cost of the hop that arrives at 0-based index i
+// travelling Ghahremanan → Imam Hossein. The published Line 2 timetable gives
+// Ghahremanan 06:00, Shohadaye Adel Abad 06:03, Basij 06:08 and, in the other
+// direction, Imam Hossein 06:20, Basij 06:24, Adel Abad 06:29 — so the ends are
+// measured and only the split of the five minutes across Dowlat and Rahmat is
+// interpolated.
+func line2ForwardSegment(i int) int {
+	switch i {
+	case 1:
+		return 3 // Ghahremanan → Shohadaye Adel Abad
+	case 4:
+		return 1 // Rahmat → Basij
+	case 5:
+		return 4 // Basij → Imam Hossein
+	default:
+		return 2
+	}
+}
+
+func line2BackwardSegment(i int) int {
+	return line2ForwardSegment(i + 1)
+}
+
 const defaultSegmentMinutes = 2
 
 // TravelMinutes returns the in-vehicle time between two 0-based station indices
@@ -354,15 +377,21 @@ func TravelMinutes(lineID string, startIdx, destIdx int) int {
 }
 
 func segmentForward(lineID string, i int) int {
-	if lineID == "line1" {
+	switch lineID {
+	case "line1":
 		return line1ForwardSegment(i)
+	case "line2":
+		return line2ForwardSegment(i)
 	}
 	return defaultSegmentMinutes
 }
 
 func segmentBackward(lineID string, i int) int {
-	if lineID == "line1" {
+	switch lineID {
+	case "line1":
 		return line1BackwardSegment(i)
+	case "line2":
+		return line2BackwardSegment(i)
 	}
 	return defaultSegmentMinutes
 }

@@ -23,8 +23,10 @@ import (
 // API directly.
 //
 // Only operational lines are exported. A feed is a statement that service runs;
-// including Line 2, which is still under construction, would route riders onto
-// trains that do not exist.
+// including an unbuilt line would route riders onto trains that do not exist.
+// A line that runs on some service days only (Line 2 closes on public holidays)
+// simply gets no trips under the service it lacks, and calendar_dates.txt
+// already moves holidays off the weekday service.
 
 const (
 	gtfsAgencyID = "shirazmetro"
@@ -261,15 +263,15 @@ func gtfsTrips(lines []models.MetroLineInfo) (trips, stopTimes, shapes [][]strin
 				id      string
 				holiday bool
 			}{{gtfsServiceWeekday, false}, {gtfsServiceHoliday, true}} {
-				table, err := timetableFor(dir.forward, svc.holiday)
+				table, headway, err := lineTimetable(l.ID, dir.forward, svc.holiday)
 				if err != nil {
-					continue
+					continue // no published timetable for this line on this service
 				}
 				tr, ok := table[seq[0].Name]
 				if !ok {
-					continue // no published timetable for this line
+					continue
 				}
-				departures, err := generateTimes(tr.Start, tr.End, departureInterval)
+				departures, err := generateTimes(tr.Start, tr.End, headway)
 				if err != nil {
 					continue
 				}

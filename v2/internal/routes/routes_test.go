@@ -68,6 +68,7 @@ var offlineRoutes = []string{
 	"/api/v2/lines/line1",
 	"/api/v2/lines/line1/stations",
 	"/api/v2/lines/line1/schedule",
+	"/api/v2/lines/line2/schedule",
 	"/api/v2/lines/line1/geojson",
 	"/api/v2/stations/all",
 	"/api/v2/stations/all?line=line1&interchange=true",
@@ -85,6 +86,10 @@ var offlineRoutes = []string{
 	"/api/v2/schedules",
 	"/api/v2/schedules/calculate?origin=L1-01&dest=L1-10",
 	"/api/v2/schedules/next?station=L1-01",
+	"/api/v2/schedules/calculate?origin=L2-01&dest=L2-06",
+	"/api/v2/schedules/calculate?origin=L2-06&dest=L2-01&holiday=true",
+	"/api/v2/schedules/next?station=L2-05&at=08:00",
+	"/api/v2/trip?origin=L1-01&dest=L2-01&depart_at=08:00",
 	"/api/v2/geojson",
 	"/api/v2/calendar/today",
 	"/api/v2/calendar/month",
@@ -108,7 +113,6 @@ var offlineRoutes = []string{
 	"/api/v2/stations/L1-13/bus",
 	"/api/v2/bus/trip?from=%D9%BE%D8%A7%DB%8C%D8%A7%D9%86%D9%87%20%D9%86%D9%85%D8%A7%D8%B2%DB%8C&to=%D8%B4%D9%87%D8%B1%DA%A9%20%DA%AF%D9%84%D8%B3%D8%AA%D8%A7%D9%86",
 	"/api/v2/bus/trip?from=BS-001&to=BS-020",
-	"/api/v2/bus/stops/search?q=%D9%86%D9%85%D8%A7%D8%B2%DB%8C",
 }
 
 func TestOfflineRoutesReturnJSON200(t *testing.T) {

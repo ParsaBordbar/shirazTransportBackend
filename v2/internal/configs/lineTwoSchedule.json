@@ -1,0 +1,23 @@
+{
+  "headway_minutes": 40,
+
+  "scheduleTimesForward": {
+    "قهرمانان": { "start": "06:00", "end": "18:00" },
+    "شهدای عادل‌آباد": { "start": "06:03", "end": "18:03" },
+    "دولت": { "start": "06:05", "end": "18:05" },
+    "رحمت": { "start": "06:07", "end": "18:07" },
+    "بسیج": { "start": "06:08", "end": "18:08" }
+  },
+
+  "scheduleTimesHolidayForward": {},
+
+  "scheduleTimesBackward": {
+    "امام حسین": { "start": "06:20", "end": "17:40" },
+    "بسیج": { "start": "06:24", "end": "17:44" },
+    "رحمت": { "start": "06:25", "end": "17:45" },
+    "دولت": { "start": "06:27", "end": "17:47" },
+    "شهدای عادل‌آباد": { "start": "06:29", "end": "17:49" }
+  },
+
+  "scheduleTimesHolidayBackward": {}
+}

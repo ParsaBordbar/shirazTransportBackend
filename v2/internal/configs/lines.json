@@ -32,7 +32,7 @@
       "name": "خط ۲",
       "name_en": "Line 2",
       "color": "#2A9D8F",
-      "status": "under_construction",
+      "status": "operational",
       "from": "قهرمانان",
       "from_en": "Ghahremanan",
       "to": "امام حسین",
@@ -42,16 +42,16 @@
       "direction": "southwest-northeast",
       "operator": "شرکت بهره‌برداری مترو شیراز",
       "operator_en": "Shiraz Metro Operating Company",
-      "weekday_first_train": null,
-      "weekday_last_train": null,
+      "weekday_first_train": "06:00",
+      "weekday_last_train": "18:08",
       "holiday_first_train": null,
       "holiday_last_train": null,
-      "frequency_peak_min": null,
-      "frequency_offpeak_min": null,
-      "opened_year": null,
+      "frequency_peak_min": 40,
+      "frequency_offpeak_min": 40,
+      "opened_year": 2023,
       "expected_completion_year": 2027,
-      "description": "خط ۲ مترو شیراز از ایستگاه قهرمانان در جنوب غربی شهر تا میدان امام حسین امتداد می‌یابد و در ایستگاه امام حسین با خط ۱ تقاطع دارد.",
-      "description_en": "Line 2 runs from Ghahremanan in the south-west to Imam Hossein, where it interchanges with Line 1."
+      "description": "خط ۲ مترو شیراز از ایستگاه قهرمانان در جنوب غربی شهر تا میدان امام حسین امتداد می‌یابد و در ایستگاه امام حسین با خط ۱ تقاطع دارد. قطارها هر ۴۰ دقیقه از ساعت ۶ تا ۱۸ حرکت می‌کنند و این خط در ایام تعطیلات رسمی تعطیل است.",
+      "description_en": "Line 2 runs from Ghahremanan in the south-west to Imam Hossein, where it interchanges with Line 1. Trains run every 40 minutes from 06:00 to about 18:00, and the line does not operate on public holidays."
     }
   ]
 }

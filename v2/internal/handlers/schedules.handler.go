@@ -13,7 +13,7 @@ import (
 
 // GetMetroSchedule godoc
 // @Summary      Get full schedule (legacy)
-// @Description  Returns the full Line 1 schedule for all 4 combinations: weekday forward/backward and holiday forward/backward. Prefer GET /lines/line1/schedule.
+// @Description  Returns the Line 1 schedule for all 4 combinations: weekday forward/backward and holiday forward/backward. Prefer GET /lines/{lineId}/schedule, which also serves Line 2.
 // @Tags         Legacy
 // @Produce      json
 // @Success      200  {object}  models.MetroSchedules
@@ -24,7 +24,7 @@ func GetMetroSchedule(c *fiber.Ctx) error {
 
 // CalculateSchedule godoc
 // @Summary      Compute timetable between two stations
-// @Description  Returns every train departure from the origin (every 5 minutes between the first and last train) paired with its arrival at the destination, plus the total trip duration in minutes. Line 1 only.
+// @Description  Returns every train departure from the origin (at the line's headway between the first and last train) paired with its arrival at the destination, plus the total trip duration in minutes. Both stations must be on the same line; a journey that changes lines is `/trip`'s job. On a day the line does not run (Line 2 on public holidays) the schedule is empty and `note` says why.
 // @Description
 // @Description  Direction (forward/backward) is derived from the two stations, and the weekday/holiday timetable is resolved against the Iranian public-holiday calendar for the given date — pass `date=YYYY-MM-DD` to ask about another day. The resolved day comes back in `day`, including the occasion when there is one. `holiday=` still forces a timetable and is reported as `source: "override"`.
 // @Tags         Schedule
@@ -57,7 +57,7 @@ func CalculateSchedule(c *fiber.Ctx) error {
 
 // GetNextTrains godoc
 // @Summary      Next departures from a station
-// @Description  Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in Asia/Tehran; pass at=HH:MM to query any other moment. Line 1 only, since that is the only line with timetable data.
+// @Description  Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in Asia/Tehran; pass at=HH:MM to query any other moment. An interchange is two station records, one per line, so ask for each to see both lines. On a day the line does not run (Line 2 on public holidays) the list is empty and `note` says why.
 // @Description
 // @Description  Which timetable applies is resolved against the Iranian public-holiday calendar rather than asked of the caller; the resolved day, and the occasion when it is a holiday, come back in `day`.
 // @Tags         Schedule

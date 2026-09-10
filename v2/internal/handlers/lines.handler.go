@@ -10,7 +10,7 @@ import (
 
 // GetLines godoc
 // @Summary      List all lines
-// @Description  Returns metadata for all metro lines (both operational and under construction).
+// @Description  Returns metadata for all metro lines, including service hours and headway.
 // @Tags         Lines
 // @Produce      json
 // @Success      200  {array}   models.MetroLineInfo
@@ -59,7 +59,7 @@ func GetLineStations(c *fiber.Ctx) error {
 
 // GetLineSchedule godoc
 // @Summary      Get schedule for a line
-// @Description  Returns the full schedule (weekday/holiday, forward/backward) for the given line. Currently only Line 1 has schedule data.
+// @Description  Returns the published timetable of a line: the first and last train from every station in each direction, and the headway (minutes between trains) the departures are spaced at. Line 1 runs every 5 minutes with a reduced holiday timetable; Line 2 runs every 40 minutes and its holiday tables are empty because the line does not operate on public holidays.
 // @Tags         Lines
 // @Produce      json
 // @Param        lineId  path      string  true  "Line ID (e.g. line1)"
@@ -69,10 +69,8 @@ func GetLineStations(c *fiber.Ctx) error {
 func GetLineSchedule(c *fiber.Ctx) error {
 	lineID := c.Params("lineId")
 
-	switch lineID {
-	case "line1":
-		return c.JSON(configs.MetroSchedules)
-	default:
-		return notFound(c, "no schedule available for line: "+lineID)
+	if sched, ok := configs.ScheduleFor(lineID); ok {
+		return c.JSON(sched)
 	}
+	return notFound(c, "no schedule available for line: "+lineID)
 }

@@ -2,6 +2,7 @@ package services
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -224,17 +225,31 @@ func ServiceOn(t time.Time) models.ServiceDay {
 	if !CalendarLoaded() {
 		day.Source = "assumed"
 	}
+	day.ClosedLines = closedLinesFor(holiday)
 	day.Closed = !timetableExistsFor(holiday)
 	return day
 }
 
-func timetableExistsFor(holiday bool) bool {
-	forward, err := timetableFor(true, holiday)
-	if err != nil || len(forward) == 0 {
-		return false
+// closedLinesFor lists the lines that publish a timetable but not for this
+// service day. Line 2 shuts on public holidays; Line 1 runs a reduced table.
+func closedLinesFor(holiday bool) []string {
+	var closed []string
+	for _, id := range configs.TimetabledLines() {
+		if _, _, err := lineTimetable(id, true, holiday); errors.Is(err, errLineClosed) {
+			closed = append(closed, id)
+		}
 	}
-	backward, err := timetableFor(false, holiday)
-	return err == nil && len(backward) > 0
+	return closed
+}
+
+// timetableExistsFor reports whether any line runs on the service day.
+func timetableExistsFor(holiday bool) bool {
+	for _, id := range configs.TimetabledLines() {
+		if _, _, err := lineTimetable(id, true, holiday); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // IsHolidayNow answers for the current moment in Tehran.
@@ -441,25 +456,29 @@ func TodayStatus(now time.Time) models.TodayStatus {
 	return st
 }
 
+// networkServiceWindow spans every line that runs on the service day, from
+// the earliest first train to the latest last train.
 func networkServiceWindow(holiday bool) (first, last time.Time, ok bool) {
-	for _, forward := range []bool{true, false} {
-		table, err := timetableFor(forward, holiday)
-		if err != nil {
-			continue
-		}
-		for _, tr := range table {
-			start, errS := time.Parse(clockLayout, tr.Start)
-			end, errE := time.Parse(clockLayout, tr.End)
-			if errS != nil || errE != nil {
+	for _, id := range configs.TimetabledLines() {
+		for _, forward := range []bool{true, false} {
+			table, _, err := lineTimetable(id, forward, holiday)
+			if err != nil {
 				continue
 			}
-			if !ok || start.Before(first) {
-				first = start
+			for _, tr := range table {
+				start, errS := time.Parse(clockLayout, tr.Start)
+				end, errE := time.Parse(clockLayout, tr.End)
+				if errS != nil || errE != nil {
+					continue
+				}
+				if !ok || start.Before(first) {
+					first = start
+				}
+				if !ok || end.After(last) {
+					last = end
+				}
+				ok = true
 			}
-			if !ok || end.After(last) {
-				last = end
-			}
-			ok = true
 		}
 	}
 	return first, last, ok

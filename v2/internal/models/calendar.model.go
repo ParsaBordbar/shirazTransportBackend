@@ -62,8 +62,12 @@ type ServiceDay struct {
 	Service   string   `json:"service"` // "weekday" or "holiday"
 	Holiday   bool     `json:"holiday"`
 	Occasions []string `json:"occasions,omitempty"`
-	Closed    bool     `json:"closed"`
-	Source    string   `json:"source"` // "calendar", "assumed" when the cache is cold
+	// Closed is true when no line runs at all on this day. ClosedLines lists
+	// the lines that publish no timetable for it — Line 2 does not run on
+	// public holidays while Line 1 keeps a reduced timetable.
+	Closed      bool     `json:"closed"`
+	ClosedLines []string `json:"closed_lines,omitempty"`
+	Source      string   `json:"source"` // "calendar", "assumed" when the cache is cold
 }
 
 // UpcomingHoliday is the next public holiday, with how far off it is.

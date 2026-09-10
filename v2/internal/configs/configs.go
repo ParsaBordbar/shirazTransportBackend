@@ -20,8 +20,26 @@ import (
 //go:embed *.json
 var dataFS embed.FS
 
-// Schedules (Line 1 only — Line 2 is still under construction).
+// Schedules, one per line. MetroSchedules keeps its name because the legacy
+// /schedules dump serves it verbatim as the Line 1 timetable.
 var MetroSchedules models.MetroSchedules
+var LineTwoSchedules models.MetroSchedules
+
+// ScheduleFor returns the published timetable of a line. A line absent here
+// publishes no timetable at all; a line present here may still close on some
+// service days (see models.MetroSchedules.ServiceFor).
+func ScheduleFor(lineID string) (models.MetroSchedules, bool) {
+	switch lineID {
+	case "line1":
+		return MetroSchedules, true
+	case "line2":
+		return LineTwoSchedules, true
+	}
+	return models.MetroSchedules{}, false
+}
+
+// TimetabledLines lists the lines that publish a timetable, in line order.
+func TimetabledLines() []string { return []string{"line1", "line2"} }
 
 // Station lists, per line.
 var LineOneStations models.RichStationsList
@@ -49,7 +67,8 @@ type dataset struct {
 
 func datasets() []dataset {
 	return []dataset{
-		{"metroSchedule.json", "schedule", &MetroSchedules},
+		{"metroSchedule.json", "line 1 schedule", &MetroSchedules},
+		{"lineTwoSchedule.json", "line 2 schedule", &LineTwoSchedules},
 		{"lineOneStations.json", "line 1 stations", &LineOneStations},
 		{"lineTwoStations.json", "line 2 stations", &LineTwoStations},
 		{"lines.json", "lines", &MetroLines},
@@ -68,6 +87,19 @@ func LoadAll() error {
 			return fmt.Errorf("%s: %w", d.label, err)
 		}
 	}
+	return validateSchedules()
+}
+
+// validateSchedules refuses a timetable that would expand into nothing or
+// into an infinite loop: a line that lists stations must say how often its
+// trains run.
+func validateSchedules() error {
+	for _, id := range TimetabledLines() {
+		sched, _ := ScheduleFor(id)
+		if sched.HeadwayMinutes <= 0 && (sched.ServiceFor(false) || sched.ServiceFor(true)) {
+			return fmt.Errorf("%s schedule: headway_minutes must be positive", id)
+		}
+	}
 	return nil
 }
 
@@ -77,6 +109,7 @@ func DataFS() embed.FS { return dataFS }
 func loadOne(file string, target any) error { return utils.FSLoader(dataFS, file, target) }
 
 func LoadSchedule() error        { return loadOne("metroSchedule.json", &MetroSchedules) }
+func LoadLineTwoSchedule() error { return loadOne("lineTwoSchedule.json", &LineTwoSchedules) }
 func LoadLineOneStations() error { return loadOne("lineOneStations.json", &LineOneStations) }
 func LoadLineTwoStations() error { return loadOne("lineTwoStations.json", &LineTwoStations) }
 func LoadLines() error           { return loadOne("lines.json", &MetroLines) }

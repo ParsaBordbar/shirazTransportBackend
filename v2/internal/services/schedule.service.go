@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 	"time"
@@ -12,22 +13,52 @@ import (
 
 const clockLayout = "15:04"
 
-// departureInterval is the headway used to expand a station's first/last train
-// window into individual departures.
-const departureInterval = 5
+// Timetables are per line, keyed by station name, and expanded into departures
+// every headway_minutes between a station's first and last train. Line 1 runs a
+// 5-minute headway seven days a week with a reduced holiday table; Line 2 runs
+// every 40 minutes and publishes no holiday table at all, because it does not
+// run on public holidays. Every consumer of a timetable — the calculator, next
+// trains, the time-aware trip planner, the GTFS feed and the calendar's
+// service-day answer — goes through lineTimetable so they cannot disagree.
 
-// timetabledLine is the only line the schedule dataset covers. Line 2 is still
-// under construction and publishes no first/last train.
-const timetabledLine = "line1"
+// Reasons a timetable lookup can come back empty.
+var (
+	// errNoTimetable: the line publishes no timetable at all.
+	errNoTimetable = errors.New("no published timetable for this line")
+	// errLineClosed: the line publishes a timetable, but not for this service day.
+	errLineClosed = errors.New("line does not run on this service day")
+)
 
-// CalculateSchedule computes the per-train timetable between two Line 1 stations,
-// identified by their IDs (e.g. "L1-01"). It is a faithful port of the v1
-// schedules/calculate controller: pick the directional (forward/backward,
-// weekday/holiday) timetable, generate departures from the origin every 5
-// minutes between its first and last train, then offset each by the trip
-// duration to get the arrival at the destination.
+// lineTimetable returns one direction of a line's timetable for a service day,
+// with the headway its departures are spaced at.
+func lineTimetable(lineID string, forward, holiday bool) (map[string]models.TimeRange, int, error) {
+	sched, ok := configs.ScheduleFor(lineID)
+	if !ok || (!sched.ServiceFor(false) && !sched.ServiceFor(true)) {
+		return nil, 0, errNoTimetable
+	}
+	if !sched.ServiceFor(holiday) {
+		return nil, 0, errLineClosed
+	}
+	return sched.Direction(forward, holiday), sched.HeadwayMinutes, nil
+}
+
+// closedNote is the human-readable reason a line-specific answer is empty.
+func closedNote(lineID string, holiday bool) string {
+	name := lineID
+	if l, ok := store.LineByID(lineID); ok {
+		name = l.NameEn
+	}
+	return name + " does not run on " + serviceLabel(holiday) + "s"
+}
+
+// CalculateSchedule computes the per-train timetable between two stations on
+// the same line, identified by their IDs (e.g. "L1-01"). It picks the
+// directional (forward/backward, weekday/holiday) timetable, generates
+// departures from the origin at the line's headway between its first and last
+// train, then offsets each by the trip duration to get the arrival at the
+// destination.
 //
-// Schedule data only exists for Line 1, so both stations must be on line1.
+// Both stations must be on one line; a journey that changes lines is /trip's job.
 func CalculateSchedule(originID, destID string, holiday bool) (*models.ScheduleCalcResponse, error) {
 	return CalculateScheduleOn(originID, destID, &holiday, time.Now().In(Tehran()))
 }
@@ -56,8 +87,8 @@ func calculateSchedule(originID, destID string, holiday bool) (*models.ScheduleC
 	if !ok {
 		return nil, fmt.Errorf("station not found: %s", destID)
 	}
-	if origin.LineID != "line1" || dest.LineID != "line1" {
-		return nil, fmt.Errorf("schedule is only available for line 1")
+	if origin.LineID != dest.LineID {
+		return nil, fmt.Errorf("origin and destination must be on the same line; use /trip for a journey that changes lines")
 	}
 	if originID == destID {
 		return nil, fmt.Errorf("origin and destination are the same station")
@@ -72,47 +103,36 @@ func calculateSchedule(originID, destID string, holiday bool) (*models.ScheduleC
 	// the trip planner charges the same per-segment costs.
 	tripDuration := store.TravelMinutes(origin.LineID, startIdx, destIdx)
 
-	table, err := timetableFor(isForward, holiday)
-	if err != nil {
+	resp := &models.ScheduleCalcResponse{
+		StartStation:       origin.Name,
+		DestinationStation: dest.Name,
+		Schedule:           []models.ScheduleEntry{},
+		TripDuration:       tripDuration,
+	}
+
+	table, headway, err := lineTimetable(origin.LineID, isForward, holiday)
+	switch {
+	case errors.Is(err, errLineClosed):
+		// An empty timetable is the answer, not an error: the line exists and
+		// the stations are real, there is simply no train today.
+		resp.Note = closedNote(origin.LineID, holiday)
+		return resp, nil
+	case err != nil:
 		return nil, err
 	}
+	resp.HeadwayMinutes = headway
 
 	tr, ok := table[origin.Name]
 	if !ok {
 		return nil, fmt.Errorf("no schedule data for station %q", origin.Name)
 	}
 
-	departures, err := generateTimes(tr.Start, tr.End, departureInterval)
+	departures, err := generateTimes(tr.Start, tr.End, headway)
 	if err != nil {
 		return nil, err
 	}
-
-	return &models.ScheduleCalcResponse{
-		StartStation:       origin.Name,
-		DestinationStation: dest.Name,
-		Schedule:           addTripTime(departures, tripDuration),
-		TripDuration:       tripDuration,
-	}, nil
-}
-
-// timetableFor selects one of the four Line 1 timetables.
-func timetableFor(isForward, holiday bool) (map[string]models.TimeRange, error) {
-	sched := configs.MetroSchedules
-	var table map[string]models.TimeRange
-	switch {
-	case holiday && isForward:
-		table = sched.ScheduleTimesHolidayForward
-	case holiday && !isForward:
-		table = sched.ScheduleTimesHolidayBackward
-	case !holiday && isForward:
-		table = sched.ScheduleTimesForward
-	default:
-		table = sched.ScheduleTimesBackward
-	}
-	if len(table) == 0 {
-		return nil, fmt.Errorf("timetable not loaded")
-	}
-	return table, nil
+	resp.Schedule = addTripTime(departures, tripDuration)
+	return resp, nil
 }
 
 // NextTrains returns the upcoming departures from a station in both directions,
@@ -149,6 +169,7 @@ func overrideService(day models.ServiceDay, holiday bool) models.ServiceDay {
 	if !holiday {
 		day.Occasions = nil
 	}
+	day.ClosedLines = closedLinesFor(holiday)
 	day.Closed = !timetableExistsFor(holiday)
 	return day
 }
@@ -157,9 +178,6 @@ func nextTrains(stationID, at string, holiday bool, limit int) (*models.NextTrai
 	s, ok := stationByID(stationID)
 	if !ok {
 		return nil, fmt.Errorf("station not found: %s", stationID)
-	}
-	if s.LineID != "line1" {
-		return nil, fmt.Errorf("timetable data is only available for line 1")
 	}
 	if limit <= 0 || limit > 50 {
 		limit = 5
@@ -199,15 +217,19 @@ func nextTrains(stationID, at string, holiday bool, limit int) (*models.NextTrai
 			continue
 		}
 
-		table, err := timetableFor(d.forward, holiday)
-		if err != nil {
+		table, headway, err := lineTimetable(s.LineID, d.forward, holiday)
+		switch {
+		case errors.Is(err, errLineClosed):
+			resp.Note = closedNote(s.LineID, holiday)
+			continue
+		case err != nil:
 			return nil, err
 		}
 		tr, ok := table[s.Name]
 		if !ok {
 			continue
 		}
-		times, err := generateTimes(tr.Start, tr.End, departureInterval)
+		times, err := generateTimes(tr.Start, tr.End, headway)
 		if err != nil {
 			return nil, err
 		}
@@ -310,33 +332,35 @@ func addTripTime(departures []string, tripDuration int) []models.ScheduleEntry {
 // Departure statuses returned by nextDepartureAfter.
 const (
 	departureOK = "ok"
-	// departureUntimetabled means the line publishes no timetable at all. Line 2
-	// is under construction, so its stations have no first/last train.
+	// departureUntimetabled means the line publishes no timetable at all.
 	departureUntimetabled = "no_timetable"
+	// departureClosed means the line publishes a timetable but not for this
+	// service day — Line 2 on a public holiday.
+	departureClosed = "closed"
 	// departureServiceEnded means the last train of the day has already left.
 	departureServiceEnded = "service_ended"
 )
 
 // nextDepartureAfter returns the first scheduled departure from a station, in
-// the given direction, at or after t. It reads the same four Line 1 timetables
+// the given direction, at or after t. It reads the same per-line timetables
 // CalculateSchedule uses, so a trip plan and a timetable never disagree about
 // when a train runs.
 func nextDepartureAfter(s models.RichStation, forward, holiday bool, t time.Time) (time.Time, string) {
-	// The timetables are keyed by station name, and the interchange carries the
-	// same name on both lines — so a line-2 station would otherwise match the
-	// line-1 entry for امام حسین and inherit a timetable it does not have.
-	if s.LineID != timetabledLine {
-		return time.Time{}, departureUntimetabled
-	}
-	table, err := timetableFor(forward, holiday)
-	if err != nil {
+	// Timetables are keyed by station name within a line. The lookup is scoped
+	// to the station's own line because the interchange carries the same name
+	// on both lines, and امام حسین on Line 2 must not inherit Line 1's trains.
+	table, headway, err := lineTimetable(s.LineID, forward, holiday)
+	switch {
+	case errors.Is(err, errLineClosed):
+		return time.Time{}, departureClosed
+	case err != nil:
 		return time.Time{}, departureUntimetabled
 	}
 	tr, ok := table[s.Name]
 	if !ok {
 		return time.Time{}, departureUntimetabled
 	}
-	times, err := generateTimes(tr.Start, tr.End, departureInterval)
+	times, err := generateTimes(tr.Start, tr.End, headway)
 	if err != nil {
 		return time.Time{}, departureUntimetabled
 	}

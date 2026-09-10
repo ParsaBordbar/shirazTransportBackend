@@ -61,10 +61,16 @@ func ScheduleTrip(plan *models.TripPlan, departAfter string, holiday bool) (*mod
 			sched.Timetabled = false
 			sched.Note = "the last train from " + from.NameEn + " has already left for the day"
 			return sched, nil
+		case departureClosed:
+			// The line does not run on this service day at all (Line 2 closes
+			// on public holidays), so there is no train to wait for.
+			sched.Timetabled = false
+			sched.Note = closedNote(step.Line, holiday)
+			return sched, nil
 		default: // departureUntimetabled
-			// Line 2 is under construction and publishes no timetable, so the
-			// best honest answer is "as soon as you get there" — flagged, so a
-			// client can present it as an estimate rather than a departure.
+			// A line with no published timetable gets the best honest answer,
+			// "as soon as you get there" — flagged, so a client can present it
+			// as an estimate rather than a departure.
 			st.Timetabled = false
 			st.Note = "no published timetable for " + step.Line + "; assumes no wait"
 			sched.Timetabled = false

@@ -8,6 +8,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"shirazMetro/internal/store"
 )
@@ -111,9 +112,11 @@ func TestScheduleTripAfterLastTrain(t *testing.T) {
 	}
 }
 
-// A leg on a line with no published timetable is flagged rather than guessed at.
-func TestScheduleTripFlagsUntimetabledLines(t *testing.T) {
-	plan, err := PlanTrip("L1-01", "L2-05")
+// A cross-line journey is timetabled on both legs on a weekday, and the Line 2
+// leg boards a real 40-minute-headway departure rather than "as soon as you
+// get there".
+func TestScheduleTripBoardsLineTwoTimetable(t *testing.T) {
+	plan, err := PlanTrip("L1-01", "L2-01")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,8 +124,41 @@ func TestScheduleTripFlagsUntimetabledLines(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sched.Timetabled {
-		t.Error("line 2 publishes no timetable, so the schedule cannot claim to be timetabled")
+	if !sched.Timetabled {
+		t.Fatalf("both lines publish a weekday timetable; got %+v", sched)
+	}
+	last := sched.Steps[len(sched.Steps)-1]
+	if last.Line != "line2" || !last.Timetabled {
+		t.Fatalf("expected a timetabled line 2 leg, got %+v", last)
+	}
+	// Imam Hossein departs toward Ghahremanan at 06:20 + n×40, so the board
+	// time must sit on that grid.
+	dep, err := time.Parse(clockLayout, last.Board)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, _ := time.Parse(clockLayout, "06:20")
+	if gap := int(dep.Sub(first).Minutes()); gap < 0 || gap%40 != 0 {
+		t.Errorf("line 2 board time %s is not on the 06:20 + 40n grid", last.Board)
+	}
+}
+
+// Line 2 does not run on public holidays, so a holiday journey that needs it
+// must say so instead of inventing a departure.
+func TestScheduleTripRefusesClosedLine(t *testing.T) {
+	plan, err := PlanTrip("L1-01", "L2-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sched, err := ScheduleTrip(plan, "08:00", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sched.Timetabled || sched.Note == "" {
+		t.Errorf("expected a closed-line answer, got %+v", sched)
+	}
+	if sched.ArriveAt != "" {
+		t.Errorf("no line 2 train runs on a holiday, so there is no arrival; got %q", sched.ArriveAt)
 	}
 }
 
@@ -270,18 +306,42 @@ func TestGTFSFeedIsInternallyConsistent(t *testing.T) {
 	}
 }
 
-// A GTFS feed asserts that service runs. Line 2 is under construction, so
-// exporting it would route riders onto trains that do not exist.
-func TestGTFSFeedExcludesUnbuiltLines(t *testing.T) {
+// A GTFS feed asserts that service runs. Line 2 runs on weekdays only, so the
+// feed must carry its weekday trips and no holiday trips — a holiday trip would
+// route riders onto a train that does not exist.
+func TestGTFSFeedLineTwoIsWeekdayOnly(t *testing.T) {
 	feed := GTFSFeed()
 	z, err := zip.NewReader(bytes.NewReader(feed), int64(len(feed)))
 	if err != nil {
 		t.Fatal(err)
 	}
+	stops := 0
 	for _, r := range gtfsTable(t, z, "stops.txt") {
 		if strings.HasPrefix(r["stop_id"], "L2-") {
-			t.Errorf("stop %s is on an unbuilt line and must not be in the feed", r["stop_id"])
+			stops++
 		}
+	}
+	if stops == 0 {
+		t.Fatal("line 2 is operational and must be in the feed")
+	}
+	weekday, holiday := 0, 0
+	for _, r := range gtfsTable(t, z, "trips.txt") {
+		if r["route_id"] != "line2" {
+			continue
+		}
+		switch r["service_id"] {
+		case gtfsServiceWeekday:
+			weekday++
+		case gtfsServiceHoliday:
+			holiday++
+		}
+	}
+	// 19 departures from Ghahremanan and 18 from Imam Hossein.
+	if weekday != 37 {
+		t.Errorf("line 2 weekday trips = %d, want 37", weekday)
+	}
+	if holiday != 0 {
+		t.Errorf("line 2 has %d holiday trips but does not run on holidays", holiday)
 	}
 }
 

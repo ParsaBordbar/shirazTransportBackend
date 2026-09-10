@@ -79,9 +79,9 @@ type StepTimes struct {
 	Board       string `json:"board"`
 	Arrive      string `json:"arrive"`
 	WaitMinutes int    `json:"wait_minutes"`
-	// Timetabled is false when the leg's line publishes no timetable — Line 2
-	// is still under construction — in which case Board is the earliest time
-	// the rider could be on the platform, not a scheduled departure.
+	// Timetabled is false when the leg's line publishes no timetable for the
+	// service day, in which case Board is the earliest time the rider could be
+	// on the platform, not a scheduled departure.
 	Timetabled bool   `json:"timetabled"`
 	Note       string `json:"note,omitempty"`
 }

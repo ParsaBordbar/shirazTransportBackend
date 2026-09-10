@@ -10,7 +10,7 @@ import (
 // @Summary      Download the network as a GTFS feed
 // @Description  Returns the whole network as a GTFS static feed (zip): agency, stops, routes, calendar, trips, stop_times, shapes, transfers, fares and English translations. This is the format OpenTripPlanner, Transitland, Navitia and mapping apps consume directly.
 // @Description
-// @Description  Only operational lines are exported — a GTFS feed asserts that service runs, so including a line still under construction would route riders onto trains that do not exist. Stop times come from the same segment costs `/trip` uses, so the feed and the trip planner cannot disagree.
+// @Description  Only operational lines are exported — a GTFS feed asserts that service runs, so including an unbuilt line would route riders onto trains that do not exist. Line 2 carries weekday trips only, since it does not run on public holidays. Stop times come from the same segment costs `/trip` uses, so the feed and the trip planner cannot disagree.
 // @Tags         Geo
 // @Produce      application/zip
 // @Success      200  {file}    binary
