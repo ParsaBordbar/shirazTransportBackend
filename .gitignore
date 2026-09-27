@@ -36,3 +36,7 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Python bytecode from the bus dataset tool (tools_osm_bus_match.py)
+__pycache__/
+*.pyc

@@ -4,30 +4,30 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Shiraz Metro API — a Go REST API serving data for the Shiraz (Iran) metro network: lines, stations, schedules, fares, trip planning, GeoJSON and OpenStreetMap data. The active version is **v2**; `v1/` is an older iteration. All commands below assume you are working inside `v2/`.
+Shiraz Transport API — a Go REST API serving public-transport data for Shiraz (Iran): metro lines, stations, schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and OpenStreetMap data. It started as a metro-only API (the git remote is still `shirazMetroBackend`) and was rebranded when buses were added; more modes can follow. The active code lives in `shiraz-transport-api/` (formerly `v2/`); `v1/` is an older iteration. All commands below assume you are working inside `shiraz-transport-api/`.
 
 ## Commands
 
 ```bash
 # Run the server (the JSON datasets are embedded, so any working directory works)
-cd v2 && go run ./cmd/main.go
+cd shiraz-transport-api && go run ./cmd/main.go
 
 # Build
-cd v2 && go build ./cmd/main.go
+cd shiraz-transport-api && go build ./cmd/main.go
 
 # Run all tests
-cd v2 && go test ./...
+cd shiraz-transport-api && go test ./...
 
 # Run a single package's tests
-cd v2 && go test ./internal/services/...
+cd shiraz-transport-api && go test ./internal/services/...
 
 # Regenerate Swagger docs (requires swag CLI)
-cd v2 && swag init -g cmd/main.go
+cd shiraz-transport-api && swag init -g cmd/main.go
 ```
 
 ## Environment
 
-Configuration comes from a `.env` file in `v2/` or from real environment variables:
+Configuration comes from a `.env` file in `shiraz-transport-api/` or from real environment variables:
 
 | Variable        | Required | Default | Description |
 |-----------------|----------|---------|-------------|
@@ -41,7 +41,10 @@ Configuration comes from a `.env` file in `v2/` or from real environment variabl
 | `MAX_QUERY_BYTES` | No    | `1024`  | Longest accepted query string; longer gets `414` before any handler parses it. `0` disables it. |
 | `TRUSTED_PROXIES` | No    | —       | Comma-separated IPs/CIDRs whose `X-Forwarded-For` may be believed; `*` trusts any peer. **Unset means the header is ignored** and rate limiting keys on the socket peer. See below. |
 | `CALANDER_API`  | No       | —       | Base URL of the Iranian public-holiday calendar (pipe2time.ir). Unset means every day runs the weekday timetable. Spelling matches the deployed `.env`. |
-| `REDIS_URL`     | No       | —       | Reserved; not used by any code path yet. |
+| `REDIS_URL`     | No       | —       | Switches on route history (`redis://[:password@]host:6379/0`). Unset means the feature is off and the API is fully stateless. Redis is the only thing the process ever writes to. |
+| `HISTORY_SECRET` | No      | auto    | HMAC key for history tokens. Unset means one is generated on first start and kept in Redis under `hist:secret`, so tokens survive restarts and redeploys. Set it only when several instances share a Redis they do not all initialise. |
+| `HISTORY_MAX_ENTRIES` | No | `50`   | Trips kept per token, newest first. |
+| `HISTORY_TTL_DAYS` | No    | `90`    | Days a token's history survives without a read or write. Every access resets the clock. |
 
 The server fails to start if `OSM_URL` is not set.
 
@@ -54,23 +57,25 @@ The decision lives in `fiber.Config` (`ProxyHeader` + `EnableTrustedProxyCheck` 
 
 ## Architecture
 
-### Startup sequence (`v2/cmd/main.go`)
+### Startup sequence (`shiraz-transport-api/cmd/main.go`)
 1. `configs.LoadEnv()` — env/`.env`, fails fast on missing `OSM_URL`.
 2. `configs.LoadAll()` — decodes every embedded JSON dataset into the `configs.*` globals.
 3. `store.Build()` — builds the immutable indexes and the weighted station graph, and **validates dataset invariants**. A bad dataset aborts startup instead of producing a silently unroutable network.
 4. `services.StartNominatimCache()` — non-blocking; the listener binds immediately and the cache warms in the background.
+4b. `services.StartHistory()` — no-op without `REDIS_URL`. With it, connects and resolves the signing secret in a background goroutine; only a malformed URL fails startup. Until Redis answers, the history routes return `503` and `/health` reports `"history":"connecting"`.
 5. Middleware → `/` banner → `/swagger/*` → `routes.Register` → JSON 404 fallback.
 6. Listen in a goroutine, then block on SIGTERM/SIGINT for a 10s graceful drain.
 
 ### Data layer (no database)
-All metro data is static JSON in `v2/internal/configs/`, compiled into the binary with `//go:embed *.json`:
+All metro data is static JSON in `shiraz-transport-api/internal/configs/`, compiled into the binary with `//go:embed *.json`:
 - `lineOneStations.json` / `lineTwoStations.json` → `configs.LineOneStations` / `configs.LineTwoStations`
 - `lines.json` → `configs.MetroLines`
 - `fares.json` → `configs.MetroFares`
 - `metroSchedule.json` / `lineTwoSchedule.json` → `configs.MetroSchedules` / `configs.LineTwoSchedules`, reached through `configs.ScheduleFor(lineID)`
 - `networkInfo.json` → `configs.MetroNetworkInfo`
-- `busStops.json` → `configs.BusStops` — one record per physical bus stop (`BS-nnn`), spelling variants as `aliases`, a hand-verified `metro_station_id` where the stop stands at a metro station. No coordinates exist upstream yet; `lat`/`lon` are reserved for an OpenStreetMap match.
-- `busRoutes.json` → `configs.BusRoutes` — routes as ordered `stop_id` references, each under the spelling that route's published listing used. No timetables exist upstream.
+- `busStops.json` → `configs.BusStops` — one record per physical bus stop (`BS-nnn`), spelling variants as `aliases`, a hand-verified `metro_station_id` where the stop stands at a metro station. `lat`/`lon` come from OpenStreetMap for ~60% of stops; `coord_match` is `name` (an OSM stop of the same name on the route, `osm_node_id` set) or `order` (placed by position between two named matches, approximate). A stop without them is unlocated and absent from nearby/GeoJSON.
+- `busRoutes.json` → `configs.BusRoutes` — routes as ordered `stop_id` references, each under the spelling that route's published listing used. `source` is `operator` (66 routes from the published table) or `osm` (9 routes known only from OpenStreetMap). No timetables exist upstream.
+- `busGeometry.json` → `configs.BusGeometry` — one polyline per route direction from the OSM `route=bus` relations (Douglas-Peucker simplified, `[lon, lat]`). All three bus files are regenerated by `tools_osm_bus_match.py` (in the same directory) from an Overpass download: it aligns each operator stop sequence to the OSM relation's platforms (weighted monotonic name matching, then proportional fill) and rejects any placement more than 150 m off the route polyline.
 
 To add a station or change data, edit the JSON — no migration. Because the files are embedded, a data change requires a rebuild, not just a restart.
 
@@ -82,10 +87,10 @@ Built once at startup, read-only afterwards, so handlers never rescan slices:
 - `IndexOnLine`, `LineByID`, `FareByID`, `PartnersOf`
 - `Neighbors(id) []Edge` — the weighted graph: `EdgeRide` edges between consecutive stations, `EdgeTransfer` edges (`TransferMinutes = 5`) between interchange pairs
 - `TravelMinutes(lineID, startIdx, destIdx)` — the single source of truth for segment durations, shared by the trip planner and the timetable calculator. Line 1 hops are measured values from v1; Line 2 hops are fitted to the published poster (قهرمانان 06:00 → شهدای عادل‌آباد 06:03 → بسیج 06:08 → امام حسین 06:12, and 06:20 → 06:24 → 06:29 back), with only the split across دولت/رحمت interpolated
-- `BusRoutes` / `BusRouteByID` / `BusStops` / `BusStopByID` / `BusStopByName` / `BusRouteStopIDs` / `BusStopsAtMetro` / `BusRoutesAtMetro` — the bus index (`store/bus.go`). Every spelling of a stop is folded by `BusStopKey` (`busStopFixes` collapses بولوار/بلوار, چهار راه/چهارراه, the (ع) honorific and recurring typos on top of `utils.FoldPersian`, then strips spaces) and mapped to the stop's ID, so a rider's input finds the stop however it is written. Bus inputs are always bus stops; metro station IDs are outputs only.
+- `BusRoutes` / `BusRouteByID` / `BusStops` / `BusStopByID` / `BusStopByName` / `BusRouteStopIDs` / `BusShapes` / `BusStopsAtMetro` / `BusRoutesAtMetro` — the bus index (`store/bus.go`). Every spelling of a stop is folded by `BusStopKey` (`busStopFixes` collapses بولوار/بلوار, چهار راه/چهارراه, the (ع) honorific and recurring typos on top of `utils.FoldPersian`, then strips spaces) and mapped to the stop's ID, so a rider's input finds the stop however it is written. Bus inputs are always bus stops; metro station IDs are outputs only.
 - `Generation()` — a counter bumped at the end of each successful `Build()`. Everything the store exposes is immutable between generations, which is what lets `services` cache values derived from it and know when to recompute
 
-`Build()` rejects: empty or duplicate station IDs, a `line_id` that disagrees with the file it came from, non-contiguous `order` values, and interchange references that cannot be resolved. For buses it rejects a duplicate stop or route ID, two stops whose spellings fold to the same key, a route with fewer than two stops or non-contiguous orders, a call referencing an unknown `stop_id` or a spelling that stop does not answer to, and a `metro_station_id` naming an unknown station.
+`Build()` rejects: empty or duplicate station IDs, a `line_id` that disagrees with the file it came from, non-contiguous `order` values, and interchange references that cannot be resolved. For buses it rejects a duplicate stop or route ID, two stops whose spellings fold to the same key, a route with fewer than two stops or non-contiguous orders, a call referencing an unknown `stop_id` or a spelling that stop does not answer to, a `metro_station_id` naming an unknown station, a stop with one coordinate but not the other or coordinates outside the Shiraz bounding box or without a `coord_match`, a route whose `source` is neither `operator` nor `osm`, and a shape naming an unknown route, an unknown direction, or a second shape for the same direction.
 
 ### Request flow
 ```
@@ -105,7 +110,7 @@ The per-IP limiter alone is not sufficient, so three other controls sit alongsid
 
 - **Concurrency guard** — a process-wide in-flight ceiling (`MAX_CONCURRENT`). It rejects rather than queues: queued requests still hold connections and buffers, so under a flood the footprint grows until the container is OOM-killed. Bounding the working set keeps accepted requests fast.
 - **Heavy-path budget** — `/health` is a map lookup, `/trip` runs Dijkstra and `/geojson` serialises the network. Billing both against one budget makes the cheap ceiling the expensive ceiling, so `isHeavyPath` routes the costly endpoints to a second, tighter limiter.
-- **Request guard** — the API is read-only, so anything that is not `GET`/`HEAD`/`OPTIONS` gets `405` and an oversized query string gets `414`, both before a handler parses anything.
+- **Request guard** — the API is read-only apart from `/history`, so anywhere else anything that is not `GET`/`HEAD`/`OPTIONS` gets `405`, and an oversized query string gets `414`, both before a handler parses anything. `isWritablePath` admits `POST`/`DELETE` on exactly the `/api/v2/history` subtree (a path that merely starts with those letters does not count). CORS advertises `POST,DELETE` for the same reason, or a browser preflight for a history write would fail.
 
 Both limiters use a **sliding** window, not Fiber's default fixed one: a fixed window resets on a wall-clock boundary, so a client that spends its budget just before the reset and again just after pushes 2× the nominal rate through in an instant.
 
@@ -142,7 +147,9 @@ These are exactly the endpoints the heavy rate limiter guards, so the win compou
 - **`schedule.service.go`** — `CalculateSchedule` (timetable between two stations on one line) and `NextTrains`. Uses `Asia/Tehran`, falling back to a fixed `+03:30` zone when zoneinfo is absent from the container. The `*On` variants take a `*bool` holiday override: **nil means "ask the calendar"**, which is what moved the holiday decision off the client. Every timetable read goes through `lineTimetable(lineID, forward, holiday)`, which returns the per-station table **and the line's headway**: Line 1 runs every 5 minutes with a reduced holiday table, Line 2 every 40 minutes with **empty holiday tables, because it does not run on public holidays**. That distinction is typed: `errNoTimetable` (the line publishes nothing) versus `errLineClosed` (published, but not today), and a closed line is an *answer* — an empty schedule with a `note` — not a 400. The lookup is scoped to the station's own line because the tables are keyed by station *name* and the interchange carries the same name on both lines; `ServiceDay.closed_lines` lists the lines shut on a given day while `closed` stays network-wide.
 - **`calendar.service.go`** — Iranian public-holiday calendar, cached ~6 months. Two upstream traps are handled: `/api/:year/events.json` covers Farvardin only (the full year is `/api/:year/index.json`), and the cache holds three Jalali years because a Jalali year runs March to March, so "this year" alone leaves a gap either side of Nowruz. Holidays are indexed by the event's own Gregorian `mDate`, so a lookup never depends on a conversion. **Fridays are ordinary service days** — only dates the calendar marks switch the timetable. A cold or unconfigured cache answers "weekday", which is the safe failure: it never tells a rider a train is not running when it is.
 - **`search.service.go`** — ranked bilingual search with Persian/Arabic character folding (ی/ي, ک/ك, diacritics, ZWNJ). The folding itself is `utils.FoldPersian`, shared with the bus stop index.
-- **`bus.service.go`** — the bus network. `ResolveBusStop` turns input into one stop: an ID, an exact spelling, or a partial that matches exactly one stop; an ambiguous name is a typed error carrying candidates, which the handler turns into a 400 rather than a guess. `PlanBusTrip` is Dijkstra over (route, position) states: riding to the adjacent stop costs 1, changing route at the same stop costs `busTransferCost` (1000), so the answer has the fewest changes first and the fewest stops second — the only defensible ordering when no timetable exists to count minutes. Routes are assumed bidirectional. The trip is not cached — both ends resolve to stop IDs first and the search is a few thousand heap operations — but the stop→positions index is memoized on `store.Generation()`. `BusAtMetroStation` is the one metro→bus bridge, served under `/stations/:id/bus` and `/bus/connections`.
+- **`bus.service.go`** — the bus network. `ResolveBusStop` turns input into one stop: an ID, an exact spelling, or a partial that matches exactly one stop; an ambiguous name is a typed error carrying candidates, which the handler turns into a 400 rather than a guess. `PlanBusTrip` is Dijkstra over (route, position) states: riding to the adjacent stop costs 1, changing route at the same stop costs `busTransferCost` (1000), so the answer has the fewest changes first and the fewest stops second — the only defensible ordering when no timetable exists to count minutes. Routes are assumed bidirectional. The trip is not cached — both ends resolve to stop IDs first and the search is a few thousand heap operations — but the stop→positions index is memoized on `store.Generation()`. `BusAtMetroStation` is the one metro→bus bridge, served under `/stations/:id/bus` and `/bus/connections`. Trip legs carry a straight-line `distance_km` only when every stop on the leg is located, so a partial figure never reads as the whole.
+- **`bus.geo.service.go`** — `NearbyBusStops` (haversine over located stops only) and `BusGeoJSON(routeID)`, a `keyedMemo` keyed by route ID or `""` for the network; the handler resolves the route first so the key space is the route set. LineStrings are the OSM shapes per direction, Points the located stops.
+- **`history.service.go`** — route history, the one stateful feature; off unless `REDIS_URL` is set. There are no accounts: `POST /history/token` mints 16 random bytes plus a 16-byte truncated HMAC-SHA256 tag under the server secret, hex, joined with a dot. **Minting stores nothing** — the tag is what lets the server later tell its own token from a typed string, so a Redis key is created only when a *verified* token first writes. That is what keeps the key space closed (the same rule as `memo.go`): a request presenting a made-up token never allocates. Per token Redis holds one LIST `hist:<id>` of compact entries (`{m,o,d,w,t}`), newest first, `LTRIM`med to `HISTORY_MAX_ENTRIES` and `EXPIRE`d after `HISTORY_TTL_DAYS`; every read or write resets the expiry. Re-recording the newest route `LSET`s its timestamp instead of stacking a duplicate. Entries are validated against the store before anything is written: metro ends must be station IDs, bus ends go through `ResolveBusStop` (an ambiguous name is a 400 with candidates) and only the ID is stored — names are resolved from the current dataset on read, so a renamed station never leaves a stale name behind. Nothing else is stored: no IP, no user agent, no coordinates. `/history/frequent` is computed over the list on each call, at most `HISTORY_MAX_ENTRIES` items. The secret is `SET NX`'d on first start, so two instances racing on one Redis converge on the same key. Every Redis call carries a 2-second timeout, and every history response is `Cache-Control: private, no-store` — the cache-control middleware leaves a handler-set header alone precisely so this survives. `/history` is billed against the heavy rate limit.
 - **`geo.service.go`** — haversine `NearbyStations`, plus GeoJSON `FeatureCollection` output with simplestyle-spec colours.
 - **`network.service.go`** — neighbour lookup and network-wide statistics.
 
@@ -185,9 +192,17 @@ Station IDs follow the pattern `L1-01` (line 1) and `L2-05` (line 2). Line 2's s
 | `GET /bus/routes/:routeId` | One bus route with its ordered stop list; each call carries a `stop_id` |
 | `GET /bus/stops` | Every bus stop with the routes serving it (`?limit=`) |
 | `GET /bus/stops/search?q=` | Ranked stop search, Persian folding (`?limit=`) |
-| `GET /bus/stops/:stopId` | One bus stop (`BS-042`): aliases, routes, metro station if it stands at one |
+| `GET /bus/stops/nearby?lat=&lon=` | Nearest located bus stops (`?radius=` metres, `?limit=`) |
+| `GET /bus/stops/:stopId` | One bus stop (`BS-042`): aliases, routes, coordinates, metro station if it stands at one |
+| `GET /bus/geojson` | Bus network as GeoJSON (OSM polylines per direction + located stops) |
+| `GET /bus/routes/:routeId/geojson` | One bus route's polylines and stops as GeoJSON |
 | `GET /bus/connections` | Every metro station with the bus stops and routes at it |
 | `GET /bus/trip?from=&to=` | Bus itinerary between two bus stops (ID or name): fewest changes, then fewest stops |
+| `POST /history/token` | Mint an anonymous history token (no account; stores nothing until first write). Requires `REDIS_URL` |
+| `GET /history` | The token's trips, newest first (`?limit=`). Token in `X-History-Token` or `Authorization: Bearer` |
+| `POST /history` | Record a trip: `{mode: metro\|bus, origin, dest, wheelchair?}`; bus ends may be names, only IDs are stored |
+| `GET /history/frequent` | Distinct routes ranked by times recorded, then recency (`?limit=`, default 5) |
+| `DELETE /history` | Forget everything stored for the token; the token stays valid |
 | `GET /schedules/calculate` | Timetable between two stations (`?date=`, `?holiday=` forces) |
 | `GET /schedules/next` | Next departures from a station (`?date=`, `?holiday=` forces) |
 | `GET /calendar/month` | One Jalali month, ready to render (`?year=&month=`, defaults to now) |
@@ -201,15 +216,15 @@ Station IDs follow the pattern `L1-01` (line 1) and `L2-05` (line 2). Line 2's s
 | `GET /stations` | **Legacy** live Nominatim lookup |
 | `GET /swagger/*` | Swagger UI |
 
-Route ordering in `routes.go` matters: every literal `/stations/...` path must be registered **before** `/stations/:stationId`, or the wildcard swallows it.
+Route ordering in `routes.go` matters: every literal `/stations/...` path must be registered **before** `/stations/:stationId`, and `/bus/stops/search` and `/bus/stops/nearby` before `/bus/stops/:stopId`, or the wildcard swallows it.
 
 ### Errors
 All handlers return `models.APIError{error, code, details}`. Helpers live in `handlers/common.handler.go`: `badRequest` (400), `notFound` (404), `unavailable` (503), `upstreamFailed` (502).
 
 ### Swagger
-Docs are generated via `swaggo/swag` from godoc annotations on each handler; output lives in `v2/docs/`. Re-run `swag init -g cmd/main.go` after adding or changing annotations. `docs.SwaggerInfo.Host` **and** `.Schemes` are set per request so "Try it out" works on whatever domain the API is deployed to — the scheme is pinned to the one the request arrived on (honouring `X-Forwarded-Proto`), because Swagger UI calls the first scheme in the list and advertising `http` first would make an HTTPS deployment fire blocked mixed-content requests.
+Docs are generated via `swaggo/swag` from godoc annotations on each handler; output lives in `shiraz-transport-api/docs/`. Re-run `swag init -g cmd/main.go` after adding or changing annotations. `docs.SwaggerInfo.Host` **and** `.Schemes` are set per request so "Try it out" works on whatever domain the API is deployed to — the scheme is pinned to the one the request arrived on (honouring `X-Forwarded-Proto`), because Swagger UI calls the first scheme in the list and advertising `http` first would make an HTTPS deployment fire blocked mixed-content requests.
 
-All 44 registered routes carry a `@Router` annotation; a route without one is invisible in the UI even though it serves traffic.
+All 52 registered routes carry a `@Router` annotation; a route without one is invisible in the UI even though it serves traffic.
 
 ## Deployment
 
@@ -217,7 +232,7 @@ All 44 registered routes carry a `@Router` annotation; a route without one is in
 
 The script runs `go test ./...` first on purpose: `store.Build()` aborts startup on a bad dataset, so an unvalidated station JSON would land as a crash loop on the server instead of a failure on the laptop.
 
-`deploy/shiraz-metro.service` reads its environment from `/etc/shiraz-metro/env` (root-owned, 0600) and is heavily sandboxed — the process reads and writes nothing at runtime. Install `tzdata` on the host or `Asia/Tehran` silently degrades to a fixed `+03:30`.
+`deploy/shiraz-transport.service` reads its environment from `/etc/shiraz-transport/env` (root-owned, 0600) and is heavily sandboxed — the process reads and writes nothing at runtime. Install `tzdata` on the host or `Asia/Tehran` silently degrades to a fixed `+03:30`. The unit's `RestrictAddressFamilies=AF_INET AF_INET6` means Redis must be reached over TCP (`redis://127.0.0.1:6379`), not a Unix socket — add `AF_UNIX` there if you want `unix://`.
 
 ## Tests
 
@@ -226,9 +241,11 @@ The script runs `go test ./...` first on purpose: `store.Build()` aborts startup
 - `internal/store` — validates the shipped datasets against every invariant `Build()` enforces, plus graph connectivity, bidirectional transfers, `TravelMinutes` symmetry and the Line 2 segment costs against the published timetable. **This is the test that fails when someone hand-edits the station JSON.**
 - `internal/routes` — boots the real middleware stack and router in-process and asserts every offline route (both lines' schedules included) returns valid JSON `200`, that literal `/stations/...` paths still beat the `:stationId` wildcard, and that errors keep the `APIError` shape.
 - `internal/services` — that every cached answer equals a fresh computation, that the caches invalidate when `store.Build()` advances the generation, that `PlanTrip` rejects unknown station IDs *before* they can become cache keys, and benchmarks for the hot paths. `schedule_test.go` pins the Line 2 timetable to the operator's poster (first/last train per direction, 40-minute headway, both directions at بسیج, empty-with-note on holidays, the two امام حسین records answering only for their own line). `planning_test.go` covers the newer planning modes: a wheelchair route refuses inaccessible ends and caches separately from the unconstrained one, a schedule counts the wait and refuses to invent a departure after the last train, a coordinate journey's parts sum to its door-to-door total, and the GTFS feed's IDs all resolve with monotonic stop times.
-- `internal/services` (bus, `bus_test.go`) — each leg is a contiguous run of its route's stops and legs chain first-stop to last-stop, a direct route beats any transfer, itineraries are symmetric, ID / exact spelling / alias / Arabic-yeh input resolve to the same stop, a metro ID is *not* a bus stop, ambiguous names carry candidates, spelling variants fold to one stop, exact spellings rank first, the route filter agrees with the stop record, and the positions memo follows the store generation.
-- `internal/store` (bus) — every call resolves by ID and by its spelling to the same stop, every stop is served, metro links resolve in both directions, and the published spelling variants fold to one key.
+- `internal/services` (bus, `bus_test.go`) — each leg is a contiguous run of its route's stops and legs chain first-stop to last-stop, a direct route beats any transfer, itineraries are symmetric, ID / exact spelling / alias / Arabic-yeh input resolve to the same stop, a metro ID is *not* a bus stop, ambiguous names carry candidates, spelling variants fold to one stop, exact spellings rank first, the route filter agrees with the stop record, the positions memo follows the store generation, nearby stops come back nearest-first inside the radius and only when located, the bus GeoJSON is cached until the store rebuilds and a single route's collection is a subset of the network's, and a fully located leg reports a plausible straight-line distance.
+- `internal/store` (bus) — every call resolves by ID and by its spelling to the same stop, every stop is served, metro links resolve in both directions, the published spelling variants fold to one key, located stops are consistent (both coordinates, inside Shiraz, a `coord_match`, an `osm_node_id` when matched by name) and more than half the stops are located, route calls carry their stop's coordinates, and every shape belongs to its route, has no jump over 2 km, and keeps the route's located stops within 400 m of it.
+- `internal/services` (history, `history_test.go`) — against an in-process Redis (`miniredis`): everything is `ErrHistoryDisabled` without `REDIS_URL`; the secret is generated once, stored hex in Redis and reused across a restart so old tokens stay valid; minting creates no key; a token with a flipped tag, flipped ID, missing tag, wrong length or foreign signature is rejected for reads and writes; malformed entries (missing end, unknown station, same place, unknown mode, metro ID as a bus stop, ambiguous name) are refused before any key exists; listing is newest first with names resolved and honours `limit`; re-recording the newest route dedupes while the wheelchair variant does not, and the list trims to the cap; frequent ranks by count then recency; clear deletes the key but not the token; the TTL is set on write, refreshed on read and the key vanishes after idle expiry; tokens are unique.
+- `internal/routes` (history) — boots `miniredis` in `TestMain` and drives the routes end to end: mint → record metro and bus → list → frequent → delete, with `private, no-store` on every answer; every route is `401` with `WWW-Authenticate` for a missing, garbage or forged token and accepts `Authorization: Bearer`; bad bodies map to `400`/`404`; two tokens cannot see each other; `POST` outside `/history` is still `405`; `/health` reports `"history":"ok"`.
 - `internal/utils` — the Jalali conversion, round-tripped over every day of 1400–1410 and pinned against dates the calendar API publishes.
-- `internal/middleware` — CORS origin matching, the live-vs-static cache-control split, and the abuse controls: heavy-path classification, the read-only method and query-size guards, concurrency shedding and slot release, the heavy budget draining before the global one, and both halves of the proxy-trust behaviour (a rotating forged `X-Forwarded-For` must not mint fresh rate-limit keys; a genuinely trusted proxy's forwarded address must still be honoured).
+- `internal/middleware` — CORS origin matching (including `POST,DELETE` and `X-History-Token` for the history preflight), the live-vs-static cache-control split, and the abuse controls: heavy-path classification (`/history` included), the read-only method and query-size guards (writes admitted on the `/history` subtree only, `PUT`/`PATCH` refused even there, `/historyx` not inside it), concurrency shedding and slot release, the heavy budget draining before the global one, and both halves of the proxy-trust behaviour (a rotating forged `X-Forwarded-For` must not mint fresh rate-limit keys; a genuinely trusted proxy's forwarded address must still be honoured).
 
-Nothing in the suite touches Nominatim or Overpass, so it runs offline and deterministically.
+Nothing in the suite touches Nominatim, Overpass or a real Redis (history tests use `miniredis`, an in-process Go implementation), so it runs offline and deterministically.

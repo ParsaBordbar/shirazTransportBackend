@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: shiraz-metro-api
+    name: shiraz-transport-api
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
@@ -22,4 +22,25 @@ services:
         value: "*"
       - key: MAX_CONCURRENT
         value: "256"
+      # Public-holiday calendar; without it every day runs the weekday
+      # timetable and Line 2 is never reported closed.
+      - key: CALANDER_API
+        value: https://hmarzban.github.io/pipe2time.ir
+      # Route history. Render's free Key Value instance (25 MB) is plenty:
+      # a token's history is a few KB at most and every key expires.
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: shiraz-transport-history
+          property: connectionString
       # PUBLIC_HOST is optional — leave unset and Swagger uses the request Host.
+
+  - type: keyvalue
+    name: shiraz-transport-history
+    plan: free
+    region: frankfurt
+    # Every key the API writes carries a TTL, so under memory pressure evict
+    # the least recently used of those rather than refusing writes.
+    maxmemoryPolicy: volatile-lru
+    # Internal only: nothing outside Render's network may connect.
+    ipAllowList: []

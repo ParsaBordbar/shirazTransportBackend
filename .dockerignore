@@ -1,0 +1,9 @@
+.git
+.gitignore
+.claude
+v1
+tmp
+shiraz-transport-api/tmp
+**/.env
+**/*.md
+**/__pycache__
