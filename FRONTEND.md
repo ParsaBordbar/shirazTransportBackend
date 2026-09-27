@@ -104,7 +104,7 @@ Bus trips have **no times** (the operator publishes no timetable). The planner m
 
 Only about 60% of stops have coordinates. A stop without `lat`/`lon` is unlocated: skip it on the map, still list it. `distance_km` is present only when every stop on the leg is located.
 
-Metro ↔ bus: `/stations/:stationId/bus` gives the bus stops and routes at a metro station; `/bus/connections` gives that for every station at once.
+Metro ↔ bus: `/stations/:stationId/bus` gives the bus stops serving a metro station and the routes calling there. Each stop has `link`: `verified` (known to stand at the station) or `nearby` (within `radius_meters`, 400 m, with `distance_meters` and `walking_minutes`). `/bus/connections` gives that for every station at once.
 
 ## Map layers
 

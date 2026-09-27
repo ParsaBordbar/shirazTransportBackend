@@ -106,7 +106,7 @@ func GetBusStopByID(c *fiber.Ctx) error {
 
 // GetBusMetroConnections godoc
 // @Summary      Bus stops at each metro station
-// @Description  Every metro station with a bus stop at it, listing those stops and the route numbers calling there. Only stops verified to be at the station are linked; a bare street name is not.
+// @Description  Every metro station with a bus stop serving it, listing those stops and the route numbers calling there. A stop is `link: verified` when the dataset ties it to the station by hand, `link: nearby` when it stands within `radius_meters` (400 m) of the station and carries its walking distance.
 // @Tags         Bus
 // @Produce      json
 // @Success      200  {array}  models.BusMetroConnection
@@ -117,7 +117,7 @@ func GetBusMetroConnections(c *fiber.Ctx) error {
 
 // GetStationBus godoc
 // @Summary      Bus stops at a metro station
-// @Description  The bus stops standing at this metro station and the routes calling there, so a client can hand a `stop_id` straight to /bus/trip for the last mile.
+// @Description  The bus stops serving this metro station and the routes calling there, so a client can hand a `stop_id` straight to /bus/trip for the last mile. Hand-verified stops come first (`link: verified`), then located stops within 400 m nearest first (`link: nearby`, with `distance_meters` and `walking_minutes`).
 // @Tags         Stations
 // @Produce      json
 // @Param        stationId  path  string  true  "Station ID (e.g. L1-13)"

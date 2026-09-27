@@ -132,10 +132,21 @@ type BusStopsResponse struct {
 	Stops []BusStopInfo `json:"stops"`
 }
 
+// BusMetroStop is a bus stop serving a metro station. Link is "verified" when
+// the dataset ties the stop to the station by hand, "nearby" when it was found
+// within walking distance of the station's coordinates.
+type BusMetroStop struct {
+	BusStopInfo
+	Link           string `json:"link"`
+	DistanceMeters int    `json:"distance_meters,omitempty"`
+	WalkingMinutes int    `json:"walking_minutes,omitempty"`
+}
+
 type BusMetroConnection struct {
-	Station RichStation   `json:"station"`
-	Stops   []BusStopInfo `json:"stops"`
-	Routes  []string      `json:"routes"`
+	Station      RichStation    `json:"station"`
+	RadiusMeters int            `json:"radius_meters"`
+	Stops        []BusMetroStop `json:"stops"`
+	Routes       []string       `json:"routes"`
 }
 
 type BusStopRef struct {

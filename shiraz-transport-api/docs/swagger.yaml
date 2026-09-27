@@ -11,6 +11,8 @@ definitions:
     type: object
   models.BusMetroConnection:
     properties:
+      radius_meters:
+        type: integer
       routes:
         items:
           type: string
@@ -19,8 +21,45 @@ definitions:
         $ref: '#/definitions/models.RichStation'
       stops:
         items:
-          $ref: '#/definitions/models.BusStopInfo'
+          $ref: '#/definitions/models.BusMetroStop'
         type: array
+    type: object
+  models.BusMetroStop:
+    properties:
+      aliases:
+        items:
+          type: string
+        type: array
+      coord_match:
+        type: string
+      distance_meters:
+        type: integer
+      id:
+        type: string
+      lat:
+        description: |-
+          Lat/Lon come from OpenStreetMap; both are absent when the stop has not
+          been located yet. CoordMatch says how they were found: "name" when an
+          OSM bus stop with the same name sits on the route (OSMNodeID is that
+          node), "order" when the position was inferred from the stop's place in
+          the sequence between two named matches — right road, roughly right spot.
+        type: number
+      link:
+        type: string
+      lon:
+        type: number
+      metro_station_id:
+        type: string
+      name:
+        type: string
+      osm_node_id:
+        type: integer
+      routes:
+        items:
+          type: string
+        type: array
+      walking_minutes:
+        type: integer
     type: object
   models.BusNearbyResponse:
     properties:
@@ -1342,9 +1381,10 @@ info:
 paths:
   /bus/connections:
     get:
-      description: Every metro station with a bus stop at it, listing those stops
-        and the route numbers calling there. Only stops verified to be at the station
-        are linked; a bare street name is not.
+      description: 'Every metro station with a bus stop serving it, listing those
+        stops and the route numbers calling there. A stop is `link: verified` when
+        the dataset ties it to the station by hand, `link: nearby` when it stands
+        within `radius_meters` (400 m) of the station and carries its walking distance.'
       produces:
       - application/json
       responses:
@@ -2349,9 +2389,10 @@ paths:
       - Stations
   /stations/{stationId}/bus:
     get:
-      description: The bus stops standing at this metro station and the routes calling
+      description: 'The bus stops serving this metro station and the routes calling
         there, so a client can hand a `stop_id` straight to /bus/trip for the last
-        mile.
+        mile. Hand-verified stops come first (`link: verified`), then located stops
+        within 400 m nearest first (`link: nearby`, with `distance_meters` and `walking_minutes`).'
       parameters:
       - description: Station ID (e.g. L1-13)
         in: path

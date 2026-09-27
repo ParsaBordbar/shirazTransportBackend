@@ -2,6 +2,7 @@ package services
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"shiraztransport/internal/models"
@@ -219,16 +220,58 @@ func TestBusAtMetroStation(t *testing.T) {
 	if !ok || len(c.Stops) == 0 || len(c.Routes) == 0 {
 		t.Fatalf("Namazi should have bus stops and routes: ok=%v stops=%d routes=%d", ok, len(c.Stops), len(c.Routes))
 	}
+	sawVerified, sawNearby := false, false
+	lastNearby := -1
 	for _, s := range c.Stops {
-		if s.MetroStationID != "L1-13" {
-			t.Errorf("stop %s at L1-13 links to %q", s.ID, s.MetroStationID)
+		switch s.Link {
+		case busLinkVerified:
+			if sawNearby {
+				t.Errorf("verified stop %s listed after a nearby one", s.ID)
+			}
+			if s.MetroStationID != "L1-13" {
+				t.Errorf("verified stop %s links to %q", s.ID, s.MetroStationID)
+			}
+			sawVerified = true
+		case busLinkNearby:
+			if s.DistanceMeters > busLinkRadiusMeters || s.DistanceMeters < lastNearby {
+				t.Errorf("nearby stop %s at %dm is out of radius or out of order", s.ID, s.DistanceMeters)
+			}
+			lastNearby = s.DistanceMeters
+			sawNearby = true
+		default:
+			t.Errorf("stop %s has link %q", s.ID, s.Link)
 		}
+		for _, r := range s.Routes {
+			if !slices.Contains(c.Routes, r) {
+				t.Errorf("route %s serves stop %s but is missing from the station's routes", r, s.ID)
+			}
+		}
+	}
+	if !sawVerified {
+		t.Error("Namazi lost its verified stops")
+	}
+	if c.RadiusMeters != busLinkRadiusMeters {
+		t.Errorf("radius_meters = %d", c.RadiusMeters)
 	}
 	if _, ok := BusAtMetroStation("L9-99"); ok {
 		t.Error("unknown station reported as found")
 	}
+	// Shahid Dowran has no hand-verified stop but a same-named stop 30 m away.
+	if c, ok := BusAtMetroStation("L1-02"); !ok || len(c.Stops) == 0 || c.Stops[0].Link != busLinkNearby || len(c.Routes) == 0 {
+		t.Errorf("L1-02 should pick up the nearby stop: %+v", c)
+	}
+	// The airport station has nothing within reach yet.
 	if c, ok := BusAtMetroStation("L1-01"); !ok || len(c.Stops) != 0 {
-		t.Errorf("the airport station has no verified bus stop, got %d", len(c.Stops))
+		t.Errorf("the airport station has no bus stop within %dm, got %d", busLinkRadiusMeters, len(c.Stops))
+	}
+	all := BusMetroConnections()
+	if len(all) < 20 {
+		t.Errorf("only %d of the stations have any bus stop; expected most of the 26 open ones", len(all))
+	}
+	sorted := []string{"96", "16", "9", "B", "1"}
+	sortRouteIDs(sorted)
+	if want := []string{"1", "9", "16", "96", "B"}; !slices.Equal(sorted, want) {
+		t.Errorf("sortRouteIDs = %v, want %v", sorted, want)
 	}
 }
 

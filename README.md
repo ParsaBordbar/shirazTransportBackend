@@ -220,8 +220,7 @@ Base path `/api/v2`.
 | `GET /stations/osm/status` | Cache metadata (count, age) |
 | `GET /stations/:stationId` | Single station detail |
 | `GET /stations/:stationId/neighbors` | Adjacent stations and transfer edges |
-| `GET /stations/:stationId/bus` | Bus stops and routes at a metro station |
-| `GET /stations/:stationId/bus` | Bus stops and routes at a metro station |
+| `GET /stations/:stationId/bus` | Bus stops serving a metro station: hand-verified ones, then located stops within 400 m with walking distance, plus the routes calling there |
 | `GET /interchanges` | All interchange stations |
 | `GET /fares` | Fare types and prices |
 | `GET /fares/:fareId` | Single fare |

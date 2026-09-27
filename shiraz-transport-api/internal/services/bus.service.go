@@ -4,11 +4,14 @@ import (
 	"container/heap"
 	"errors"
 	"fmt"
+	"sort"
+	"strconv"
 	"strings"
 
 	"shiraztransport/internal/configs"
 	"shiraztransport/internal/models"
 	"shiraztransport/internal/store"
+	"shiraztransport/internal/utils"
 )
 
 func BusRoutesIndex(stop string) (models.BusRoutesResponse, error) {
@@ -96,23 +99,101 @@ func BusMetroConnections() []models.BusMetroConnection {
 	return out
 }
 
+// busLinkRadiusMeters is how far from a metro station a located bus stop may
+// stand and still count as serving it.
+const busLinkRadiusMeters = 400
+
+const (
+	busLinkVerified = "verified"
+	busLinkNearby   = "nearby"
+)
+
+var busAtMetro keyedMemo[models.BusMetroConnection]
+
+func stationLocated(s models.RichStation) bool { return s.Lat != 0 || s.Lon != 0 }
+
+// BusAtMetroStation lists the bus stops serving a metro station: the
+// hand-verified ones first, then every located stop within
+// busLinkRadiusMeters, nearest first. The result is shared; treat as read-only.
 func BusAtMetroStation(stationID string) (models.BusMetroConnection, bool) {
-	st, ok := store.StationByID(stationID)
-	if !ok {
+	if _, ok := store.StationByID(stationID); !ok {
 		return models.BusMetroConnection{}, false
 	}
-	ids := store.BusStopsAtMetro(stationID)
-	stops := make([]models.BusStopInfo, 0, len(ids))
-	for _, id := range ids {
-		if s, ok := store.BusStopByID(id); ok {
-			stops = append(stops, s)
+	return busAtMetro.get(stationID, computeBusAtMetro), true
+}
+
+func computeBusAtMetro(stationID string) models.BusMetroConnection {
+	st, _ := store.StationByID(stationID)
+	out := models.BusMetroConnection{Station: st, RadiusMeters: busLinkRadiusMeters, Stops: []models.BusMetroStop{}, Routes: []string{}}
+	seen := map[string]bool{}
+	routes := map[string]bool{}
+
+	add := func(s models.BusStopInfo, link string, d float64) {
+		seen[s.ID] = true
+		m := models.BusMetroStop{BusStopInfo: s, Link: link}
+		if d >= 0 {
+			m.DistanceMeters = int(d + 0.5)
+			m.WalkingMinutes = int(d/walkingMetersPerMinute + 0.5)
+		}
+		out.Stops = append(out.Stops, m)
+		for _, r := range s.Routes {
+			routes[r] = true
 		}
 	}
-	routes := store.BusRoutesAtMetro(stationID)
-	if routes == nil {
-		routes = []string{}
+
+	for _, id := range store.BusStopsAtMetro(stationID) {
+		s, ok := store.BusStopByID(id)
+		if !ok {
+			continue
+		}
+		d := -1.0
+		if s.Located() && stationLocated(st) {
+			d = utils.HaversineMeters(st.Lat, st.Lon, s.Lat, s.Lon)
+		}
+		add(s, busLinkVerified, d)
 	}
-	return models.BusMetroConnection{Station: st, Stops: stops, Routes: routes}, true
+
+	if stationLocated(st) {
+		type near struct {
+			s models.BusStopInfo
+			d float64
+		}
+		var found []near
+		for _, s := range store.BusStops() {
+			if seen[s.ID] || !s.Located() {
+				continue
+			}
+			if d := utils.HaversineMeters(st.Lat, st.Lon, s.Lat, s.Lon); d <= busLinkRadiusMeters {
+				found = append(found, near{s, d})
+			}
+		}
+		sort.SliceStable(found, func(i, j int) bool { return found[i].d < found[j].d })
+		for _, n := range found {
+			add(n.s, busLinkNearby, n.d)
+		}
+	}
+
+	for r := range routes {
+		out.Routes = append(out.Routes, r)
+	}
+	sortRouteIDs(out.Routes)
+	return out
+}
+
+// sortRouteIDs orders route numbers numerically where they parse, so "9" comes
+// before "16" and "96".
+func sortRouteIDs(ids []string) {
+	sort.SliceStable(ids, func(i, j int) bool {
+		a, errA := strconv.Atoi(ids[i])
+		b, errB := strconv.Atoi(ids[j])
+		if errA == nil && errB == nil {
+			return a < b
+		}
+		if (errA == nil) != (errB == nil) {
+			return errA == nil
+		}
+		return ids[i] < ids[j]
+	})
 }
 
 var (
