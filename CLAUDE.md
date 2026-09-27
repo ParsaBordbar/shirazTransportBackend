@@ -68,7 +68,7 @@ The decision lives in `fiber.Config` (`ProxyHeader` + `EnableTrustedProxyCheck` 
 
 ### Data layer (no database)
 All metro data is static JSON in `shiraz-transport-api/internal/configs/`, compiled into the binary with `//go:embed *.json`:
-- `lineOneStations.json` / `lineTwoStations.json` → `configs.LineOneStations` / `configs.LineTwoStations`
+- `lineOneStations.json` / `lineTwoStations.json` / `lineThreeStations.json` / `lineFourStations.json` → `configs.LineOneStations` … `configs.LineFourStations`, reached together through `configs.StationLists()`. Lines 3 and 4 are `under_construction`: their stations are indexed and searchable but carry no graph edges (see below).
 - `lines.json` → `configs.MetroLines`
 - `fares.json` → `configs.MetroFares`
 - `metroSchedule.json` / `lineTwoSchedule.json` → `configs.MetroSchedules` / `configs.LineTwoSchedules`, reached through `configs.ScheduleFor(lineID)`
@@ -159,8 +159,11 @@ Conversion uses the breaks-table algorithm, not the naive 33-year cycle: the Jal
 ### Fare products
 `fares.json` prices several kinds of product. `trips` (a fixed number of journeys) and `period` (valid for a span of time) both mean the price is **not** the cost of one ride, and `requires_id` means it is not available to every rider. `isSingleJourneyFare` is the one predicate that decides this, shared by the trip planner's "cheapest covering fare" and the GTFS `fare_attributes` table — without it a monthly pass gets quoted as the price of a single journey.
 
+### Line status
+`lines.json` gives every line a `status`; a station inherits it unless its record says otherwise. Only `operational` stations enter the routing graph, `OperationalStations()`, `Interchanges()`, nearby search, coordinate journeys and the GTFS feed. Stations of a line under construction are still served by `/lines/:id`, `/lines/:id/stations`, `/stations/:id`, `/stations/all` and `/stations/search`, each carrying `status: under_construction`; `/trip` refuses them with "not open yet". An unopened station may lack coordinates (`lat`/`lon` omitted), so GeoJSON emits only located points and a LineString only when two or more are located. An unopened interchange (L3-01 at میرزای شیرازی, L4-01 at رازی) declares its open partner one-way: the unopened line advertises the connection, the open line does not. `Build()` also rejects an operational station without coordinates and any located station outside the Shiraz bounding box.
+
 ### Station ID format
-Station IDs follow the pattern `L1-01` (line 1) and `L2-05` (line 2). Line 2's six stations are the operational ones (قهرمانان، شهدای عادل‌آباد، دولت، رحمت، بسیج، امام حسین); استقلال, opened between بسیج and امام حسین in 2026, is not in the dataset yet, and the remaining stations toward میانرود are unbuilt. Coordinates are the matching OpenStreetMap station node, recorded per station in `osm_node_id` so a later edit can be re-checked against the source instead of re-guessed. Interchange stations declare each other via `interchange_with`, which accepts either a station ID or a line ID; `store` resolves a line ID to the geographically nearest reciprocal interchange and records the edge in both directions.
+Station IDs follow the pattern `L1-01` (line 1), `L2-05` (line 2), `L3-08` (line 3) and `L4-08` (line 4). Line 2's six stations are the operational ones (قهرمانان، شهدای عادل‌آباد، دولت، رحمت، بسیج، امام حسین); استقلال, opened between بسیج and امام حسین in 2026, is not in the dataset yet, and the remaining stations toward میانرود are unbuilt. Coordinates are the matching OpenStreetMap station node, recorded per station in `osm_node_id` so a later edit can be re-checked against the source instead of re-guessed. Interchange stations declare each other via `interchange_with`, which accepts either a station ID or a line ID; `store` resolves a line ID to the geographically nearest reciprocal interchange and records the edge in both directions.
 
 ### API surface (`/api/v2`)
 
@@ -170,7 +173,7 @@ Station IDs follow the pattern `L1-01` (line 1) and `L2-05` (line 2). Line 2's s
 | `GET /info` | Network-wide metadata |
 | `GET /stats` | Counts, per-line stats, bounding box |
 | `GET /lines` | All lines |
-| `GET /lines/:lineId` | Single line (`line1`, `line2`) |
+| `GET /lines/:lineId` | Single line (`line1` … `line4`) |
 | `GET /lines/:lineId/stations` | Ordered station list |
 | `GET /lines/:lineId/schedule` | Schedule (weekday/holiday, forward/backward) |
 | `GET /lines/:lineId/geojson` | Line as a GeoJSON FeatureCollection |

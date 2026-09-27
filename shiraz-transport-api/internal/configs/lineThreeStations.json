@@ -1,0 +1,195 @@
+{
+  "stationsList": [
+    {
+      "id": "L3-01",
+      "line_id": "line3",
+      "order": 1,
+      "name": "میرزای شیرازی",
+      "name_en": "Mirzay-e Shirazi",
+      "status": "under_construction",
+      "lat": 29.68657,
+      "lon": 52.47368,
+      "wheelchair": "planned",
+      "interchange": true,
+      "interchange_with": [
+        "L1-18"
+      ],
+      "landmarks": [
+        "ایستگاه میرزای شیرازی خط ۱",
+        "پارک میرزای شیرازی"
+      ],
+      "street_access": [
+        "بلوار دکتر شریعتی (بلوار معالی آباد)",
+        "بلوار میرزای شیرازی"
+      ],
+      "neighborhoods": [
+        "معالی آباد",
+        "تاچارا"
+      ],
+      "osm_node_id": 5161029883
+    },
+    {
+      "id": "L3-02",
+      "line_id": "line3",
+      "order": 2,
+      "name": "میلاد",
+      "name_en": "Milad",
+      "status": "under_construction",
+      "lat": 29.694074,
+      "lon": 52.467008,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "بلوار دکتر حسابی",
+        "ایستگاه اتوبوس میلاد (مختصات تقریبی)"
+      ],
+      "street_access": [
+        "بلوار دکتر حسابی"
+      ],
+      "neighborhoods": [
+        "میلاد"
+      ]
+    },
+    {
+      "id": "L3-03",
+      "line_id": "line3",
+      "order": 3,
+      "name": "صنایع",
+      "name_en": "Sanaye",
+      "status": "under_construction",
+      "lat": 29.702295,
+      "lon": 52.458493,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "میدان صنایع",
+        "دانشگاه صنعتی شیراز"
+      ],
+      "street_access": [
+        "بلوار دکتر حسابی"
+      ],
+      "neighborhoods": [
+        "صنایع"
+      ],
+      "osm_node_id": 7724682281
+    },
+    {
+      "id": "L3-04",
+      "line_id": "line3",
+      "order": 4,
+      "name": "آرین",
+      "name_en": "Arian",
+      "status": "under_construction",
+      "lat": 29.715161,
+      "lon": 52.450352,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "بلوار دکتر حسابی",
+        "بلوار آرین"
+      ],
+      "street_access": [
+        "بلوار دکتر حسابی",
+        "بلوار آرین"
+      ],
+      "neighborhoods": [
+        "آرین",
+        "دکتر حسابی"
+      ],
+      "osm_node_id": 7724682270
+    },
+    {
+      "id": "L3-05",
+      "line_id": "line3",
+      "order": 5,
+      "name": "شهید بهشتی",
+      "name_en": "Shahid Beheshti",
+      "status": "under_construction",
+      "lat": 29.726023,
+      "lon": 52.442655,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "شهرک شهید بهشتی"
+      ],
+      "street_access": [
+        "بلوار دکتر حسابی"
+      ],
+      "neighborhoods": [
+        "شهرک شهید بهشتی"
+      ],
+      "osm_node_id": 7724682282
+    },
+    {
+      "id": "L3-06",
+      "line_id": "line3",
+      "order": 6,
+      "name": "آفرینش",
+      "name_en": "Afarinesh",
+      "status": "under_construction",
+      "lat": 29.741945,
+      "lon": 52.433698,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "شهرک آفرینش",
+        "شهرک بزین",
+        "پایانه بزین"
+      ],
+      "street_access": [
+        "بلوار دکتر حسابی"
+      ],
+      "neighborhoods": [
+        "آفرینش",
+        "بزین"
+      ],
+      "osm_node_id": 7724682283
+    },
+    {
+      "id": "L3-07",
+      "line_id": "line3",
+      "order": 7,
+      "name": "شهرک گلستان",
+      "name_en": "Shahrak-e Golestan",
+      "status": "under_construction",
+      "lat": 29.755208,
+      "lon": 52.428479,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "شهرک گلستان",
+        "پایانه شهرک گلستان"
+      ],
+      "street_access": [
+        "بلوار دکتر حسابی"
+      ],
+      "neighborhoods": [
+        "شهرک گلستان"
+      ],
+      "osm_node_id": 7724682284
+    },
+    {
+      "id": "L3-08",
+      "line_id": "line3",
+      "order": 8,
+      "name": "راه‌آهن",
+      "name_en": "Rah Ahan (Railway Station)",
+      "status": "under_construction",
+      "lat": 29.764703,
+      "lon": 52.428415,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "ایستگاه راه‌آهن شیراز"
+      ],
+      "street_access": [
+        "بلوار راه‌آهن"
+      ],
+      "neighborhoods": [
+        "شهرک گلستان",
+        "راه‌آهن"
+      ],
+      "osm_node_id": 3896356866
+    }
+  ]
+}

@@ -141,9 +141,9 @@ type candidate struct {
 // exactly one for a station ID, or the nearest few for a coordinate.
 func candidateStations(e Endpoint, opts TripOptions, maxWalkMeters int, label string) ([]candidate, error) {
 	if !e.HasCoords {
-		s, ok := stationByID(e.StationID)
-		if !ok {
-			return nil, fmt.Errorf("station not found: %s", e.StationID)
+		s, err := openStation(e.StationID)
+		if err != nil {
+			return nil, err
 		}
 		if opts.Wheelchair && !stepFree(s.ID) {
 			return nil, fmt.Errorf("%s %s (%s) is not step-free: wheelchair access is %q", label, s.ID, s.NameEn, s.Wheelchair)
@@ -160,7 +160,7 @@ func candidateStations(e Endpoint, opts TripOptions, maxWalkMeters int, label st
 		d float64
 	}
 	var near []scored
-	for _, s := range store.AllStations() {
+	for _, s := range store.OperationalStations() {
 		if opts.Wheelchair && s.Wheelchair != "yes" {
 			continue
 		}

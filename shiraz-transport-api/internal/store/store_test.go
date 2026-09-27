@@ -100,7 +100,7 @@ func TestEveryEdgeTargetResolves(t *testing.T) {
 }
 
 func TestGraphIsConnected(t *testing.T) {
-	all := AllStations()
+	all := OperationalStations()
 	if len(all) == 0 {
 		t.Skip("no stations")
 	}
@@ -121,6 +121,72 @@ func TestGraphIsConnected(t *testing.T) {
 	for _, s := range all {
 		if !seen[s.ID] {
 			t.Errorf("station %s is unreachable from %s", s.ID, all[0].ID)
+		}
+	}
+}
+
+func TestLinesUnderConstructionStayOffTheGraph(t *testing.T) {
+	for _, lineID := range []string{"line3", "line4"} {
+		if IsOperational(lineID) {
+			t.Fatalf("%s reported operational", lineID)
+		}
+		if len(StationsOnLine(lineID)) == 0 {
+			t.Fatalf("%s has no stations", lineID)
+		}
+		for _, s := range StationsOnLine(lineID) {
+			if s.Status == StatusOperational {
+				t.Errorf("%s inherits status %q, want the line's", s.ID, s.Status)
+			}
+			if len(Neighbors(s.ID)) != 0 {
+				t.Errorf("%s has %d edges; an unopened station must have none", s.ID, len(Neighbors(s.ID)))
+			}
+		}
+	}
+	for _, s := range OperationalStations() {
+		if s.Status != StatusOperational {
+			t.Errorf("%s in OperationalStations with status %q", s.ID, s.Status)
+		}
+		for _, e := range Neighbors(s.ID) {
+			if to, _ := StationByID(e.To); to.Status != StatusOperational {
+				t.Errorf("edge %s -> %s leads onto an unopened station", s.ID, e.To)
+			}
+		}
+	}
+	if got, want := len(AllStations()), len(OperationalStations())+16; got != want {
+		t.Errorf("AllStations = %d, want %d", got, want)
+	}
+}
+
+func TestOperationalStationsAreLocated(t *testing.T) {
+	for _, s := range AllStations() {
+		if s.Status == StatusOperational && !Located(s) {
+			t.Errorf("%s is open but unlocated", s.ID)
+		}
+		if Located(s) && (s.Lat < shirazMinLat || s.Lat > shirazMaxLat || s.Lon < shirazMinLon || s.Lon > shirazMaxLon) {
+			t.Errorf("%s lies outside Shiraz", s.ID)
+		}
+	}
+}
+
+func TestPlannedInterchangesAreAdvertisedOneWay(t *testing.T) {
+	for _, tc := range []struct{ planned, open, line string }{{"L3-01", "L1-18", "line3"}, {"L4-01", "L1-06", "line4"}} {
+		if got := PartnersOf(tc.planned); len(got) != 1 || got[0] != tc.open {
+			t.Errorf("PartnersOf(%s) = %v, want [%s]", tc.planned, got, tc.open)
+		}
+		l, _ := LineByID(tc.line)
+		if len(l.Connections) != 1 || l.Connections[0].ToStationID != tc.open {
+			t.Errorf("%s connections = %+v, want one to %s", tc.line, l.Connections, tc.open)
+		}
+		l1, _ := LineByID("line1")
+		for _, c := range l1.Connections {
+			if c.LineID == tc.line {
+				t.Errorf("line1 advertises a connection to unopened %s", tc.line)
+			}
+		}
+		for _, i := range Interchanges() {
+			if i.ID == tc.planned {
+				t.Errorf("Interchanges() lists unopened %s", tc.planned)
+			}
 		}
 	}
 }

@@ -61,7 +61,7 @@ func computeNetworkStatistics() models.NetworkStats {
 		Interchanges: len(store.Interchanges()),
 		Lines:        len(configs.MetroLines.Lines),
 		FareProducts: len(configs.MetroFares.Fares),
-		BoundingBox:  boundingBox(all),
+		BoundingBox:  boundingBox(store.OperationalStations()),
 	}
 
 	landmarks := map[string]bool{}
@@ -115,6 +115,11 @@ func computeNetworkStatistics() models.NetworkStats {
 			}
 		}
 
+		stats.TotalLengthKm += ls.LengthKm
+		if !store.IsOperational(lineID) {
+			stats.PerLine = append(stats.PerLine, ls)
+			continue
+		}
 		ls.EndToEndMinutes = store.TravelMinutes(lineID, 0, len(stations)-1)
 		hops := len(stations) - 1
 		if hops > 0 {
@@ -130,7 +135,6 @@ func computeNetworkStatistics() models.NetworkStats {
 			ls.AvgStationSpacingM = int(meters/float64(hops) + 0.5)
 		}
 
-		stats.TotalLengthKm += ls.LengthKm
 		stats.PerLine = append(stats.PerLine, ls)
 	}
 

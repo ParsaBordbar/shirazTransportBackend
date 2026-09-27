@@ -1,0 +1,137 @@
+{
+  "stationsList": [
+    {
+      "id": "L4-01",
+      "line_id": "line4",
+      "order": 1,
+      "name": "رازی",
+      "name_en": "Razi",
+      "status": "under_construction",
+      "lat": 29.58746,
+      "lon": 52.57422,
+      "wheelchair": "planned",
+      "interchange": true,
+      "interchange_with": [
+        "L1-06"
+      ],
+      "landmarks": [
+        "ایستگاه رازی خط ۱",
+        "بیمارستان رازی"
+      ],
+      "street_access": [
+        "بلوار مدرس",
+        "بلوار رازی"
+      ],
+      "neighborhoods": [
+        "کوی زهرا",
+        "کیان شهر"
+      ],
+      "osm_node_id": 6678130962
+    },
+    {
+      "id": "L4-02",
+      "line_id": "line4",
+      "order": 2,
+      "name": "ایثار",
+      "name_en": "Isar",
+      "status": "under_construction",
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": []
+    },
+    {
+      "id": "L4-03",
+      "line_id": "line4",
+      "order": 3,
+      "name": "شهرداری",
+      "name_en": "Shahrdari",
+      "status": "under_construction",
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": []
+    },
+    {
+      "id": "L4-04",
+      "line_id": "line4",
+      "order": 4,
+      "name": "زینبیه",
+      "name_en": "Zeynabieh",
+      "status": "under_construction",
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": []
+    },
+    {
+      "id": "L4-05",
+      "line_id": "line4",
+      "order": 5,
+      "name": "آستانه",
+      "name_en": "Astaneh",
+      "status": "under_construction",
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "آستانه سید علاءالدین حسین"
+      ]
+    },
+    {
+      "id": "L4-06",
+      "line_id": "line4",
+      "order": 6,
+      "name": "شاهزاده قاسم",
+      "name_en": "Shahzadeh Ghasem",
+      "status": "under_construction",
+      "lat": 29.603653,
+      "lon": 52.539193,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "امامزاده شاهزاده قاسم",
+        "ایستگاه اتوبوس شاهزاده قاسم (مختصات تقریبی)"
+      ],
+      "street_access": [
+        "خیابان لطفعلی خان زند"
+      ]
+    },
+    {
+      "id": "L4-07",
+      "line_id": "line4",
+      "order": 7,
+      "name": "دروازه کازرون",
+      "name_en": "Darvazeh Kazerun",
+      "status": "under_construction",
+      "lat": 29.608883,
+      "lon": 52.531944,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "دروازه کازرون",
+        "ایستگاه اتوبوس دروازه کازرون (مختصات تقریبی)"
+      ],
+      "street_access": [
+        "خیابان انقلاب (نادر)"
+      ]
+    },
+    {
+      "id": "L4-08",
+      "line_id": "line4",
+      "order": 8,
+      "name": "استقلال",
+      "name_en": "Esteghlal",
+      "status": "under_construction",
+      "lat": 29.613931,
+      "lon": 52.523725,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "ایستگاه استقلال خط ۲ (تقاطع آینده)",
+        "پایانه استقلال"
+      ],
+      "street_access": [
+        "خیابان انقلاب (نادر)",
+        "بلوار استقلال"
+      ],
+      "osm_node_id": 13735049175
+    }
+  ]
+}

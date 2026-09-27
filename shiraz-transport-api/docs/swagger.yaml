@@ -589,6 +589,11 @@ definitions:
           map client can link back to the source and a later edit can be re-checked
           against it rather than re-guessed.
         type: integer
+      status:
+        description: |-
+          Status is "operational", "under_construction" or "planned"; empty in the
+          dataset means the line's own status.
+        type: string
       street_access:
         items:
           type: string
@@ -934,6 +939,11 @@ definitions:
           map client can link back to the source and a later edit can be re-checked
           against it rather than re-guessed.
         type: integer
+      status:
+        description: |-
+          Status is "operational", "under_construction" or "planned"; empty in the
+          dataset means the line's own status.
+        type: string
       street_access:
         items:
           type: string
@@ -1829,7 +1839,7 @@ paths:
         from the line metadata. Drop the response straight into Leaflet, Mapbox GL,
         OpenLayers, QGIS or geojson.io.
       parameters:
-      - description: Restrict to a single line (line1, line2)
+      - description: Restrict to a single line (line1 … line4)
         in: query
         name: line
         type: string
@@ -2051,8 +2061,9 @@ paths:
       - Stations
   /lines:
     get:
-      description: Returns metadata for all metro lines, including service hours and
-        headway.
+      description: 'Returns metadata for all metro lines, including service hours
+        and headway. Lines under construction carry `status: under_construction` and
+        null service hours.'
       produces:
       - application/json
       responses:
@@ -2067,8 +2078,8 @@ paths:
       - Lines
   /lines/{lineId}:
     get:
-      description: Returns metadata for a single line. Use "line1" or "line2" as the
-        ID.
+      description: 'Returns metadata for a single line: line1 and line2 are operational,
+        line3 and line4 are under construction (`status`).'
       parameters:
       - description: Line ID (e.g. line1)
         in: path
@@ -2477,7 +2488,7 @@ paths:
       description: Returns a GeoJSON FeatureCollection of station Points only — no
         line geometry. Handy for marker layers and clustering.
       parameters:
-      - description: Restrict to a single line (line1, line2)
+      - description: Restrict to a single line (line1 … line4)
         in: query
         name: line
         type: string

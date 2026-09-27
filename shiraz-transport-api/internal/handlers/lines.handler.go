@@ -10,7 +10,7 @@ import (
 
 // GetLines godoc
 // @Summary      List all lines
-// @Description  Returns metadata for all metro lines, including service hours and headway.
+// @Description  Returns metadata for all metro lines, including service hours and headway. Lines under construction carry `status: under_construction` and null service hours.
 // @Tags         Lines
 // @Produce      json
 // @Success      200  {array}   models.MetroLineInfo
@@ -21,7 +21,7 @@ func GetLines(c *fiber.Ctx) error {
 
 // GetLineByID godoc
 // @Summary      Get a line by ID
-// @Description  Returns metadata for a single line. Use "line1" or "line2" as the ID.
+// @Description  Returns metadata for a single line: line1 and line2 are operational, line3 and line4 are under construction (`status`).
 // @Tags         Lines
 // @Produce      json
 // @Param        lineId  path      string  true  "Line ID (e.g. line1)"

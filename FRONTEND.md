@@ -74,7 +74,7 @@ Key fields on the plan:
 }
 ```
 
-Station IDs look like `L1-01`, `L2-05`. Timetables: `/lines/:lineId/schedule`, `/schedules/next?station=L1-01`, `/schedules/calculate?origin=L1-01&dest=L1-10`. Holidays are resolved server-side; `/calendar/service?date=YYYY-MM-DD` tells you which timetable runs and whether a line is closed that day.
+Station IDs look like `L1-01`, `L2-05`, `L3-08`, `L4-08`. Every station and line carries `status`: `operational` or `under_construction`. Lines 3 and 4 are unbuilt: list them, draw them, but do not offer them in trip planning; `/trip` refuses their IDs with a `400` saying `not open yet`, and they never appear in nearby results. An unopened station may have no `lat`/`lon` yet. Timetables: `/lines/:lineId/schedule`, `/schedules/next?station=L1-01`, `/schedules/calculate?origin=L1-01&dest=L1-10`. Holidays are resolved server-side; `/calendar/service?date=YYYY-MM-DD` tells you which timetable runs and whether a line is closed that day.
 
 ## Bus
 

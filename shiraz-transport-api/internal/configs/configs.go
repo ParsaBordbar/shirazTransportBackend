@@ -44,6 +44,18 @@ func TimetabledLines() []string { return []string{"line1", "line2"} }
 // Station lists, per line.
 var LineOneStations models.RichStationsList
 var LineTwoStations models.RichStationsList
+var LineThreeStations models.RichStationsList
+var LineFourStations models.RichStationsList
+
+// StationLists maps every line ID to its embedded station list.
+func StationLists() map[string][]models.RichStation {
+	return map[string][]models.RichStation{
+		"line1": LineOneStations.StationsList,
+		"line2": LineTwoStations.StationsList,
+		"line3": LineThreeStations.StationsList,
+		"line4": LineFourStations.StationsList,
+	}
+}
 
 // Lines metadata
 var MetroLines models.MetroLinesList
@@ -72,6 +84,8 @@ func datasets() []dataset {
 		{"lineTwoSchedule.json", "line 2 schedule", &LineTwoSchedules},
 		{"lineOneStations.json", "line 1 stations", &LineOneStations},
 		{"lineTwoStations.json", "line 2 stations", &LineTwoStations},
+		{"lineThreeStations.json", "line 3 stations", &LineThreeStations},
+		{"lineFourStations.json", "line 4 stations", &LineFourStations},
 		{"lines.json", "lines", &MetroLines},
 		{"fares.json", "fares", &MetroFares},
 		{"networkInfo.json", "network info", &MetroNetworkInfo},

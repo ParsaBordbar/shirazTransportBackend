@@ -198,6 +198,10 @@ Read from `shiraz-transport-api/.env` or real environment variables.
 
 ---
 
+## Lines 3 and 4
+
+Both are under construction and shipped with `status: under_construction`. Line 3 (8 stations, میرزای شیرازی → راه‌آهن along بلوار دکتر حسابی, expected 2028) and Line 4 phase 1 (8 stations, رازی → استقلال, construction started October 2025) appear in `/lines`, `/lines/:id/stations`, `/stations/all`, `/stations/:id` and search, so a client can show them on a map or as "coming soon". They are excluded from `/trip`, nearby search, coordinate journeys and the GTFS feed, and a station that has no published coordinates yet omits `lat`/`lon`. Station names follow the Persian Wikipedia line articles, coordinates come from OpenStreetMap construction nodes where they exist (`osm_node_id`) and from the matching bus stop otherwise (marked approximate in `landmarks`).
+
 ## Endpoints
 
 Base path `/api/v2`.
@@ -208,7 +212,7 @@ Base path `/api/v2`.
 | `GET /info` | Network-wide metadata |
 | `GET /stats` | Counts, per-line stats, bounding box |
 | `GET /lines` | All lines |
-| `GET /lines/:lineId` | Single line (`line1`, `line2`) |
+| `GET /lines/:lineId` | Single line (`line1` … `line4`; `status` tells open from under construction) |
 | `GET /lines/:lineId/stations` | Ordered station list |
 | `GET /lines/:lineId/schedule` | Schedule (weekday/holiday, forward/backward, headway) |
 | `GET /lines/:lineId/geojson` | Line as a GeoJSON FeatureCollection |
