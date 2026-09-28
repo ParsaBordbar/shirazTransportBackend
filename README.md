@@ -1,17 +1,17 @@
-# Shiraz Metro API
+# Shiraz Transport API
 
-Open REST API for the Shiraz (Iran) metro network — lines, stations, schedules, fares, trip planning, GeoJSON and OpenStreetMap data.
+Open REST API for public transport in Shiraz (Iran) — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and OpenStreetMap data.
 
 No API key. No database. No auth. Every endpoint is a public `GET`.
 
-The active version is **v2** (`v2/`). `v1/` is an earlier iteration, kept for reference.
+The active code lives in `shiraz-transport-api/` (formerly `v2/`). `v1/` is an earlier iteration, kept for reference. The original JavaScript backend this project grew out of lives at [ParsaBordbar/ShirazMetro_api](https://github.com/ParsaBordbar/ShirazMetro_api) (legacy, unmaintained).
 
 ---
 
 ## Quick start
 
 ```bash
-cd v2
+cd shiraz-transport-api
 cp .env.example .env      # OSM_URL is required; the defaults cover the rest
 go run ./cmd/main.go
 ```
@@ -29,8 +29,8 @@ not just a restart**.
 ### Docker
 
 ```bash
-docker build -t shiraz-metro-api .
-docker run -p 8080:8080 -e OSM_URL=https://nominatim.openstreetmap.org shiraz-metro-api
+docker build -t shiraz-transport-api .
+docker run -p 8080:8080 -e OSM_URL=https://nominatim.openstreetmap.org shiraz-transport-api
 ```
 
 ---
@@ -44,30 +44,55 @@ on any Linux of the same architecture regardless of libc, and every dataset is
 ### One-time server setup
 
 ```bash
-sudo useradd --system --no-create-home --shell /usr/sbin/nologin shirazmetro
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin shiraztransport
 sudo apt install -y tzdata ca-certificates   # apk add on Alpine
 
 # Secrets: root-owned, service-readable, nothing else.
-sudo mkdir -p /etc/shiraz-metro
-sudo tee /etc/shiraz-metro/env >/dev/null <<'ENV'
+sudo mkdir -p /etc/shiraz-transport
+sudo tee /etc/shiraz-transport/env >/dev/null <<'ENV'
 OSM_URL=https://nominatim.openstreetmap.org
 PORT=8080
 RATE_LIMIT=120
 CORS_ORIGINS=*
 MAX_CONCURRENT=256
+CALANDER_API=https://hmarzban.github.io/pipe2time.ir
+# Route history: point at a local Redis over TCP (the unit forbids Unix sockets).
+# REDIS_URL=redis://127.0.0.1:6379/0
 # Set ONLY if a reverse proxy fronts this app — see the warning below.
 # TRUSTED_PROXIES=127.0.0.1
 ENV
-sudo chmod 600 /etc/shiraz-metro/env
+sudo chmod 600 /etc/shiraz-transport/env
 
-sudo cp deploy/shiraz-metro.service /etc/systemd/system/
+sudo cp deploy/shiraz-transport.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now shiraz-metro
+sudo systemctl enable --now shiraz-transport
 ```
 
 `tzdata` matters: without it `time.LoadLocation("Asia/Tehran")` fails and the
 schedule endpoints fall back to a fixed `+03:30` zone, which is correct today but
 silently wrong the day Iran changes its offset.
+
+### Upgrading a server installed under the old name
+
+Before the rebrand the unit was `shiraz-metro`, the binary
+`/usr/local/bin/shiraz-metro-api`, the user `shirazmetro` and the env file
+`/etc/shiraz-metro/env`. Either keep those and point the script at them:
+
+```bash
+DEPLOY_SERVICE=shiraz-metro DEPLOY_BIN=/usr/local/bin/shiraz-metro-api ./deploy/deploy.sh user@your-server
+```
+
+or migrate once, then deploy normally:
+
+```bash
+sudo systemctl disable --now shiraz-metro
+sudo mv /etc/shiraz-metro /etc/shiraz-transport
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin shiraztransport
+sudo cp deploy/shiraz-transport.service /etc/systemd/system/
+sudo rm /etc/systemd/system/shiraz-metro.service
+sudo systemctl daemon-reload
+./deploy/deploy.sh user@your-server   # installs the binary and starts the new unit
+```
 
 ### Every deploy after that
 
@@ -104,21 +129,23 @@ location / {
 }
 ```
 
-With that in place set `TRUSTED_PROXIES=127.0.0.1` in `/etc/shiraz-metro/env`.
+With that in place set `TRUSTED_PROXIES=127.0.0.1` in `/etc/shiraz-transport/env`.
 `X-Forwarded-Proto` is what pins Swagger's "Try it out" to `https`, so leaving it
 out makes the docs fire blocked mixed-content requests on an HTTPS site.
 
 ### Checking on it
 
 ```bash
-sudo systemctl status shiraz-metro
-sudo journalctl -u shiraz-metro -f
+sudo systemctl status shiraz-transport
+sudo journalctl -u shiraz-transport -f
 curl -s localhost:8080/api/v2/health | jq
 ```
 
 ---
 
 ## Wiring up a frontend
+
+The full client walkthrough, including the route-history token flow, is in [FRONTEND.md](FRONTEND.md).
 
 CORS is open. The default `CORS_ORIGINS=*` allows every origin, and **localhost is
 allowed on any port even when `CORS_ORIGINS` is pinned to a production domain** —
@@ -133,8 +160,8 @@ const plan = await res.json();
 
 Details worth knowing:
 
-- **Allowed methods** — `GET`, `HEAD`, `OPTIONS`. Preflight is cached 12h.
-- **Request headers** — `Origin`, `Content-Type`, `Accept`, `X-Requested-With`, `Authorization` all pass preflight.
+- **Allowed methods** — `GET`, `HEAD`, `OPTIONS` everywhere; `POST` and `DELETE` on `/history` only. Preflight is cached 12h.
+- **Request headers** — `Origin`, `Content-Type`, `Accept`, `X-Requested-With`, `Authorization`, `X-History-Token` all pass preflight.
 - **Readable response headers** — `X-Request-Id`, `Retry-After`, `ETag`, `Content-Length`. Log `X-Request-Id` in the UI and it will match the server log line for the same request.
 - **Rate limit** — 120 req/min per IP by default, `429` with `{"code":"rate_limited"}` when exceeded. A hot-reloading UI that fans out across many endpoints can trip it; set `RATE_LIMIT=0` in `.env` while developing.
 - **Caching** — static datasets carry `Cache-Control: public, max-age=3600` plus an `ETag`, so a repeat fetch returns `304`. Live endpoints (health, OSM, nearby, next departures) use `max-age=300`.
@@ -144,13 +171,13 @@ Details worth knowing:
   { "error": "station not found: NOPE", "code": "not_found", "details": "" }
   ```
 
-  Codes: `bad_request` (400), `not_found` (404), `rate_limited` (429), `upstream_failed` (502), `unavailable` (503).
+  Codes: `bad_request` (400), `unauthorized` (401, history only), `not_found` (404), `method_not_allowed` (405), `rate_limited` (429), `upstream_failed` (502), `unavailable` (503).
 
 ---
 
 ## Environment
 
-Read from `v2/.env` or real environment variables.
+Read from `shiraz-transport-api/.env` or real environment variables.
 
 | Variable       | Required | Default        | Description |
 |----------------|----------|----------------|-------------|
@@ -159,8 +186,15 @@ Read from `v2/.env` or real environment variables.
 | `PUBLIC_HOST`  | No       | request `Host` | Host Swagger "Try it out" targets. Set only behind a proxy that rewrites `Host`. |
 | `RATE_LIMIT`   | No       | `120`          | Requests per minute per client IP. `0` disables. |
 | `CORS_ORIGINS` | No       | `*`            | Comma-separated allow-list. localhost is always allowed on top of it. |
+| `RATE_LIMIT_HEAVY` | No   | `RATE_LIMIT`/4 | Tighter per-IP budget for the costly endpoints (`/trip`, search, nearby, `*/geojson`, `/osm/*`, `/schedules/calculate`, `/history`, `/swagger`). `0` disables. |
+| `MAX_CONCURRENT` | No     | `256`          | Requests in flight process-wide; excess gets `503` instead of queueing. `0` disables. |
+| `MAX_QUERY_BYTES` | No    | `1024`         | Longest accepted query string; longer gets `414`. `0` disables. |
+| `TRUSTED_PROXIES` | No    | —              | IPs/CIDRs whose `X-Forwarded-For` is believed; `*` trusts any peer. Unset ignores the header. See [Reverse proxy](#reverse-proxy-and-trusted_proxies). |
 | `CALANDER_API` | No       | —              | Iranian public-holiday calendar base URL (`https://hmarzban.github.io/pipe2time.ir`). Unset means every day runs the weekday timetable. |
-| `REDIS_URL`    | No       | —              | Reserved; unused by any code path. |
+| `REDIS_URL`    | No       | —              | Turns on [route history](#route-history) (`redis://[:password@]host:6379/0`). Unset means no history and nothing is ever written anywhere. |
+| `HISTORY_SECRET` | No     | auto           | Signing key for history tokens. Unset means one is generated on first start and kept in Redis, so tokens survive restarts. |
+| `HISTORY_MAX_ENTRIES` | No | `50`         | Trips remembered per token. |
+| `HISTORY_TTL_DAYS` | No   | `90`           | Days of silence before a token's history is forgotten. |
 
 ---
 
@@ -186,8 +220,7 @@ Base path `/api/v2`.
 | `GET /stations/osm/status` | Cache metadata (count, age) |
 | `GET /stations/:stationId` | Single station detail |
 | `GET /stations/:stationId/neighbors` | Adjacent stations and transfer edges |
-| `GET /stations/:stationId/bus` | Bus stops and routes at a metro station |
-| `GET /stations/:stationId/bus` | Bus stops and routes at a metro station |
+| `GET /stations/:stationId/bus` | Bus stops serving a metro station: hand-verified ones, then located stops within 400 m with walking distance, plus the routes calling there |
 | `GET /interchanges` | All interchange stations |
 | `GET /fares` | Fare types and prices |
 | `GET /fares/:fareId` | Single fare |
@@ -196,9 +229,17 @@ Base path `/api/v2`.
 | `GET /bus/routes/:routeId` | One bus route with its ordered stop list; each call carries a `stop_id` |
 | `GET /bus/stops` | Every bus stop with the routes serving it (`?limit=`) |
 | `GET /bus/stops/search?q=` | Ranked stop search, Persian folding (`?limit=`) |
-| `GET /bus/stops/:stopId` | One bus stop (`BS-042`): aliases, routes, metro station if it stands at one |
+| `GET /bus/stops/nearby?lat=&lon=` | Nearest located bus stops (`?radius=` metres, `?limit=`) |
+| `GET /bus/stops/:stopId` | One bus stop (`BS-042`): aliases, routes, coordinates, metro station if it stands at one |
+| `GET /bus/geojson` | Bus network as GeoJSON: OSM route polylines + located stops |
+| `GET /bus/routes/:routeId/geojson` | One bus route's polylines and stops as GeoJSON |
 | `GET /bus/connections` | Every metro station with the bus stops and routes at it |
 | `GET /bus/trip?from=&to=` | Bus itinerary between two bus stops (ID or name): fewest changes, then fewest stops |
+| `POST /history/token` | Anonymous history token — no account, no password |
+| `GET /history` | Your remembered trips, newest first (`?limit=`) |
+| `POST /history` | Remember a trip (`{mode, origin, dest, wheelchair?}`) |
+| `GET /history/frequent` | Your most-used routes (`?limit=`) |
+| `DELETE /history` | Forget everything |
 | `GET /schedules` | Full schedule dump |
 | `GET /schedules/calculate?origin=&dest=` | Timetable between two stations |
 | `GET /schedules/next?station=` | Next departures from a station |
@@ -372,10 +413,13 @@ a train is not running when it is. `/calendar/status` shows what is cached.
 
 ### City buses
 
-The bus network ships in the same binary as the metro: 66 routes over 659
-stops, transcribed from the operator's published route table. The source
-publishes stop *sequences* only — no coordinates, no timetable — so the bus
-endpoints answer "which bus, from where, changing where", never "when".
+The bus network ships in the same binary as the metro: 75 routes over ~690
+stops. 66 routes are transcribed from the operator's published route table,
+which lists stop *sequences* only — no coordinates, no timetable — and 9 more
+(10, 28, 51, 97, 111, 114, 117, 124, 199) exist only in OpenStreetMap, where
+Shiraz's bus network has been mapped as `route=bus` relations. Coordinates and
+route geometry come from that OSM data, so the bus endpoints answer "which
+bus, from where, changing where, and where on the map", never "when".
 
 Stops are first-class records with their own IDs (`BS-001` …), and every bus
 endpoint takes a bus stop, by ID or by name. Metro stations never appear as
@@ -426,6 +470,38 @@ route's listing used. Every spelling is folded and indexed, which is what lets
 a rider type either form and what lets a transfer be found between two routes
 that spell a shared stop differently.
 
+#### Where the stops are
+
+The operator's table has no coordinates, so each stop was matched to the
+OpenStreetMap bus stops of the same route. `coord_match` on a stop says how:
+
+- `name` — an OSM stop with the same name (after Persian folding) sits on the
+  route; `osm_node_id` is that node and the position is exact.
+- `order` — no name matched, but the stop sits between two named matches in
+  the sequence, so it was placed at the OSM stop in the corresponding position
+  (or, when OSM has fewer stops there, interpolated along the route's
+  polyline). Right road, roughly the right spot.
+
+Roughly 60% of stops are located; the rest have no `lat`/`lon` and never
+appear in `/bus/stops/nearby` or the GeoJSON. Every located stop was checked
+to lie within 150 m of its route's OSM polyline, which is what rejected the
+table's generic names (ایستگاه اول, درمانگاه, مسجد) — one record in the table
+that is really several different physical stops. Routes carry `length_km` and
+`osm_relation_ids` when OSM maps them; `/bus/trip` legs carry a straight-line
+`distance_km` when every stop on the leg is located.
+
+```bash
+# stops within 400 m of a point, nearest first
+curl 'http://localhost:8080/api/v2/bus/stops/nearby?lat=29.6183&lon=52.5152&radius=400'
+
+# the whole bus network for a map, or one route
+curl 'http://localhost:8080/api/v2/bus/geojson'
+curl 'http://localhost:8080/api/v2/bus/routes/70/geojson'
+```
+
+The matcher is `shiraz-transport-api/internal/configs/tools_osm_bus_match.py`; rerun it against
+a fresh Overpass download to pick up OSM edits.
+
 Which stops stand at a metro station is a hand-verified `metro_station_id` on
 the stop record, not a name match: the downtown terminal پایانه شهید دستغیب is
 near Shahcheragh, nowhere near the airport station of the same name, and a bare
@@ -433,6 +509,58 @@ street name like بلوار رحمت says nothing about where on the boulevard t
 is. `store.Build()` refuses a route that references an unknown `stop_id` or a
 spelling the stop does not answer to, two stops whose names fold together, and
 a link to an unknown metro station.
+
+### Route history
+
+Riders can keep a "recent trips" list without creating an account. There is
+no username, password, email or phone: the client asks for a **token** once,
+stores it (localStorage, the app's keychain) and sends it with every history
+call. The token *is* the identity. Lose it and the history is gone; ask for a
+new one and you start empty. This needs `REDIS_URL`; without it every history
+route answers `503` and the rest of the API is unaffected.
+
+```bash
+# 1. once per device
+TOKEN=$(curl -s -X POST http://localhost:8080/api/v2/history/token | jq -r .token)
+
+# 2. after planning a trip, remember it (metro: station IDs; bus: stop IDs or names)
+curl -s -X POST http://localhost:8080/api/v2/history \
+  -H "X-History-Token: $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"mode":"metro","origin":"L1-01","dest":"L2-05"}'
+curl -s -X POST http://localhost:8080/api/v2/history \
+  -H "X-History-Token: $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"mode":"bus","origin":"BS-001","dest":"شهرک گلستان"}'
+
+# 3. show "recent" and "usual" trips
+curl -s http://localhost:8080/api/v2/history -H "X-History-Token: $TOKEN"
+curl -s http://localhost:8080/api/v2/history/frequent -H "X-History-Token: $TOKEN"
+
+# 4. the privacy button
+curl -s -X DELETE http://localhost:8080/api/v2/history -H "X-History-Token: $TOKEN"
+```
+
+`Authorization: Bearer <token>` works too. Names in the responses are looked
+up from the current dataset each time, so only IDs are ever stored.
+
+What the server keeps, per token: up to `HISTORY_MAX_ENTRIES` records of
+`{mode, origin id, destination id, wheelchair, timestamp}`, dropped after
+`HISTORY_TTL_DAYS` without a read or a write. No IP address, no user agent, no
+coordinates. Re-recording the same trip refreshes its timestamp rather than
+adding a copy, so a daily commute takes one slot, not fifty.
+
+How the token works: 16 random bytes plus an HMAC-SHA256 tag under a server
+secret. The server stores nothing when it issues one — the tag is how it
+later recognises its own tokens — so a Redis key exists only for tokens that
+actually recorded something, and a made-up token can never allocate one. The
+secret is generated on first start and kept in Redis, so restarts and
+redeploys keep every issued token valid; set `HISTORY_SECRET` if you would
+rather manage it yourself.
+
+Redis needs nothing special. Any Redis 6+ (or a compatible server such as
+Valkey or KeyDB) with the default configuration works; every key carries a
+TTL, so `maxmemory-policy volatile-lru` is the sensible eviction policy if
+you cap its memory. The systemd unit only permits TCP, so use
+`redis://127.0.0.1:6379` rather than a Unix socket.
 
 ### GTFS feed
 
@@ -461,7 +589,7 @@ only, since it does not run on public holidays. Persian names are the feed's own
 ## Development
 
 ```bash
-cd v2
+cd shiraz-transport-api
 go build ./...            # compile
 go vet ./...              # vet
 go test ./...             # tests
@@ -472,7 +600,10 @@ swag init -g cmd/main.go  # regenerate Swagger after changing handler annotation
 
 ### Changing metro or bus data
 
-All data is static JSON in `v2/internal/configs/` — edit the file, no migration.
+All data is static JSON in `shiraz-transport-api/internal/configs/` — edit the file, no migration.
+Bus geometry (`busGeometry.json`) and stop coordinates are generated from
+OpenStreetMap by `tools_osm_bus_match.py`; edit the operator data by hand and
+regenerate the rest.
 `store.Build()` validates the datasets at startup and **aborts** on a duplicate or
 empty station ID, a `line_id` that disagrees with its file, non-contiguous `order`
 values, or an unresolvable interchange reference. A bad edit fails loudly at boot
@@ -481,15 +612,17 @@ rather than producing a silently unroutable network.
 ### Layout
 
 ```
-v2/
+shiraz-transport-api/
   cmd/main.go          startup, Swagger host/scheme, graceful shutdown
   internal/
     configs/           embedded JSON datasets + env loading
     store/             immutable indexes and the weighted station graph
     services/          trip planning (Dijkstra), schedules, search, geo, OSM, Overpass
     handlers/          request validation, error shapes
+    models/            response and dataset types
     routes/            route table
     middleware/        recover, request id, CORS, logging, compression, cache, rate limit
+    utils/             Persian folding, Jalali calendar, haversine
   docs/                generated Swagger output — do not edit by hand
 ```
 
@@ -497,5 +630,16 @@ v2/
 
 ## Licence
 
-Station geometry and OSM-derived fields are open data under
+Code: [GNU GPL v3](LICENSE) with one additional term under GPL section 7(b):
+anything built on this code, including a service that runs it, must keep a
+visible attribution to **Shiraz Transport API**, credit its
+[contributors](https://github.com/ParsaBordbar/shirazMetroBackend/graphs/contributors)
+and link to this repository in its documentation or about page, and must keep
+the copyright and author notices in the source intact. Otherwise it is plain
+GPL-3.0: you may use, change and redistribute it, and redistributed changes
+must be released under the same licence with source.
+
+Data: station geometry and OSM-derived fields are open data under
 [ODbL](https://opendatacommons.org/licenses/odbl/) via OpenStreetMap.
+Timetables, fares and bus route listings are transcribed from the operators'
+public publications.
