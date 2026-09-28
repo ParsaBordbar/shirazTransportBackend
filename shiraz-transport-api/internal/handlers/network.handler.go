@@ -74,7 +74,7 @@ func GetInterchanges(c *fiber.Ctx) error {
 // @Description  Returns a GeoJSON FeatureCollection containing one LineString per metro line plus one Point per station, with simplestyle-spec colours taken from the line metadata. Drop the response straight into Leaflet, Mapbox GL, OpenLayers, QGIS or geojson.io.
 // @Tags         Geo
 // @Produce      json
-// @Param        line  query  string  false  "Restrict to a single line (line1, line2)"
+// @Param        line  query  string  false  "Restrict to a single line (line1 … line4)"
 // @Success      200  {object}  models.GeoJSONFeatureCollection
 // @Failure      400  {object}  models.APIError
 // @Router       /geojson [get]
@@ -91,7 +91,7 @@ func GetNetworkGeoJSON(c *fiber.Ctx) error {
 // @Description  Returns a GeoJSON FeatureCollection of station Points only — no line geometry. Handy for marker layers and clustering.
 // @Tags         Geo
 // @Produce      json
-// @Param        line  query  string  false  "Restrict to a single line (line1, line2)"
+// @Param        line  query  string  false  "Restrict to a single line (line1 … line4)"
 // @Success      200  {object}  models.GeoJSONFeatureCollection
 // @Failure      400  {object}  models.APIError
 // @Router       /stations/geojson [get]

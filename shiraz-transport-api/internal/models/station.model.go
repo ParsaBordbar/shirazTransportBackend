@@ -1,13 +1,16 @@
 package models
 
 type RichStation struct {
-	ID              string   `json:"id"`
-	LineID          string   `json:"line_id"`
-	Order           int      `json:"order"`
-	Name            string   `json:"name"`
-	NameEn          string   `json:"name_en"`
-	Lat             float64  `json:"lat"`
-	Lon             float64  `json:"lon"`
+	ID     string `json:"id"`
+	LineID string `json:"line_id"`
+	Order  int    `json:"order"`
+	Name   string `json:"name"`
+	NameEn string `json:"name_en"`
+	// Status is "operational", "under_construction" or "planned"; empty in the
+	// dataset means the line's own status.
+	Status          string   `json:"status,omitempty"`
+	Lat             float64  `json:"lat,omitempty"`
+	Lon             float64  `json:"lon,omitempty"`
 	Wheelchair      string   `json:"wheelchair"`
 	Interchange     bool     `json:"interchange"`
 	InterchangeWith []string `json:"interchange_with,omitempty"`

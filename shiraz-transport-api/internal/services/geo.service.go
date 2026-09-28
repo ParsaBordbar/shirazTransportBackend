@@ -28,7 +28,7 @@ func nearbyLimit(limit int) int {
 func NearbyStations(lat, lon float64, radiusMeters, limit int) models.NearbyResponse {
 	limit = nearbyLimit(limit)
 
-	all := store.AllStations()
+	all := store.OperationalStations()
 	resp := models.NearbyResponse{
 		Lat:          lat,
 		Lon:          lon,
@@ -95,13 +95,16 @@ func computeNetworkGeoJSON(lineFilter string) models.GeoJSONFeatureCollection {
 
 		coords := make([][2]float64, 0, len(stations))
 		for _, s := range stations {
-			coords = append(coords, [2]float64{s.Lon, s.Lat}) // GeoJSON is lon,lat
+			if store.Located(s) {
+				coords = append(coords, [2]float64{s.Lon, s.Lat}) // GeoJSON is lon,lat
+			}
 		}
 
 		props := map[string]any{
 			"line_id":  lineID,
 			"kind":     "line",
 			"stations": len(stations),
+			"located":  len(coords),
 		}
 		if l, ok := store.LineByID(lineID); ok {
 			props["name"] = l.Name
@@ -112,15 +115,21 @@ func computeNetworkGeoJSON(lineFilter string) models.GeoJSONFeatureCollection {
 			props["length_km"] = l.LengthKm
 		}
 
-		fc.Features = append(fc.Features, models.GeoJSONFeature{
-			Type:       "Feature",
-			ID:         lineID,
-			Geometry:   models.GeoJSONGeometry{Type: "LineString", Coordinates: coords},
-			Properties: props,
-		})
+		// A LineString needs two points; an unbuilt line with fewer located
+		// stations contributes only its points.
+		if len(coords) >= 2 {
+			fc.Features = append(fc.Features, models.GeoJSONFeature{
+				Type:       "Feature",
+				ID:         lineID,
+				Geometry:   models.GeoJSONGeometry{Type: "LineString", Coordinates: coords},
+				Properties: props,
+			})
+		}
 
 		for _, s := range stations {
-			fc.Features = append(fc.Features, stationFeature(s))
+			if store.Located(s) {
+				fc.Features = append(fc.Features, stationFeature(s))
+			}
 		}
 	}
 
@@ -139,7 +148,7 @@ func computeStationsGeoJSON(lineFilter string) models.GeoJSONFeatureCollection {
 		Features: []models.GeoJSONFeature{},
 	}
 	for _, s := range store.AllStations() {
-		if lineFilter != "" && s.LineID != lineFilter {
+		if (lineFilter != "" && s.LineID != lineFilter) || !store.Located(s) {
 			continue
 		}
 		fc.Features = append(fc.Features, stationFeature(s))
@@ -157,6 +166,7 @@ func stationFeature(s models.RichStation) models.GeoJSONFeature {
 		"name_en":     s.NameEn,
 		"wheelchair":  s.Wheelchair,
 		"interchange": s.Interchange,
+		"status":      s.Status,
 		"landmarks":   s.Landmarks,
 	}
 	if l, ok := store.LineByID(s.LineID); ok {

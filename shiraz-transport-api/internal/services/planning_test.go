@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"shiraztransport/internal/models"
 	"shiraztransport/internal/store"
 )
 
@@ -166,6 +167,54 @@ func TestScheduleTripRefusesClosedLine(t *testing.T) {
 
 // Coordinates must resolve to stations, produce both walking legs, and give a
 // door-to-door total that is the sum of its parts.
+func TestUnopenedStationsAreRefusedEverywhere(t *testing.T) {
+	if _, err := PlanTrip("L3-02", "L1-01"); err == nil || !strings.Contains(err.Error(), "not open yet") {
+		t.Errorf("PlanTrip from an unopened station: err = %v", err)
+	}
+	if _, err := PlanTrip("L1-01", "L4-08"); err == nil || !strings.Contains(err.Error(), "not open yet") {
+		t.Errorf("PlanTrip to an unopened station: err = %v", err)
+	}
+	if _, err := PlanJourney(StationEndpoint("L3-08"), StationEndpoint("L1-01"), TripOptions{}, 1500); err == nil {
+		t.Error("PlanJourney accepted an unopened station")
+	}
+	// Rah Ahan (L3-08) is the only station within walking distance of this point.
+	if _, err := PlanJourney(CoordEndpoint(29.7647, 52.4284), StationEndpoint("L1-01"), TripOptions{}, 1500); err == nil || !strings.Contains(err.Error(), "no station within") {
+		t.Errorf("PlanJourney boarded an unopened station: err = %v", err)
+	}
+	for _, n := range NearbyStations(29.7647, 52.4284, 0, 5).Stations {
+		if n.Station.Status != store.StatusOperational {
+			t.Errorf("NearbyStations returned unopened %s", n.Station.ID)
+		}
+	}
+	for _, r := range SearchStations("گلستان", "", 20).Results {
+		if r.Station.ID == "L3-07" {
+			return
+		}
+	}
+	t.Error("SearchStations does not find the unopened L3-07; unbuilt stations should still be searchable")
+}
+
+func TestGeoJSONSkipsUnlocatedStations(t *testing.T) {
+	for _, fc := range []models.GeoJSONFeatureCollection{NetworkGeoJSON(""), NetworkGeoJSON("line4"), StationsGeoJSON("")} {
+		for _, f := range fc.Features {
+			if f.Properties["kind"] == "station" {
+				if c, ok := f.Geometry.Coordinates.([2]float64); ok && c == [2]float64{0, 0} {
+					t.Errorf("feature %s has zero coordinates", f.ID)
+				}
+			}
+		}
+	}
+	line4 := NetworkGeoJSON("line4")
+	for _, f := range line4.Features {
+		if f.Properties["kind"] == "line" && f.Properties["located"].(int) < 2 {
+			t.Errorf("line4 LineString emitted with %v located stations", f.Properties["located"])
+		}
+	}
+	if got := len(NetworkGeoJSON("line3").Features); got != 9 {
+		t.Errorf("line3 GeoJSON has %d features, want 1 line + 8 stations", got)
+	}
+}
+
 func TestPlanJourneyFromCoordinates(t *testing.T) {
 	origin, _ := store.StationByID("L1-02")
 	dest, _ := store.StationByID("L1-18")

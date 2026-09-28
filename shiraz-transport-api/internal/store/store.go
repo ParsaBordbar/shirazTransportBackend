@@ -26,6 +26,16 @@ const (
 	EdgeTransfer = "transfer"
 )
 
+// StatusOperational is the line/station status that admits a station to the
+// routing graph, nearby search and the GTFS feed.
+const StatusOperational = "operational"
+
+// Shiraz bounding box; a located metro station must fall inside it.
+const (
+	shirazMinLat, shirazMaxLat = 29.40, 29.90
+	shirazMinLon, shirazMaxLon = 52.30, 52.75
+)
+
 // Edge is one weighted move in the station graph.
 type Edge struct {
 	To      string `json:"to"`
@@ -36,6 +46,8 @@ type Edge struct {
 var (
 	byID         map[string]models.RichStation
 	allList      []models.RichStation
+	openList     []models.RichStation // operational stations only
+	lineStatus   map[string]string
 	byLine       map[string][]models.RichStation
 	indexOnLine  map[string]int // station ID -> 0-based position within its line
 	graph        map[string][]Edge
@@ -51,9 +63,11 @@ var (
 // Build indexes the loaded configs and validates the dataset invariants.
 // It must be called after configs.LoadAll and before any route is served.
 func Build() error {
-	lineLists := map[string][]models.RichStation{
-		"line1": configs.LineOneStations.StationsList,
-		"line2": configs.LineTwoStations.StationsList,
+	lineLists := configs.StationLists()
+
+	lineStatus = make(map[string]string, len(configs.MetroLines.Lines))
+	for _, l := range configs.MetroLines.Lines {
+		lineStatus[l.ID] = l.Status
 	}
 
 	total := 0
@@ -68,6 +82,7 @@ func Build() error {
 	// A fresh backing array: never append to the per-line config slices, which
 	// would otherwise scribble into the global dataset via a shared array.
 	allList = make([]models.RichStation, 0, total)
+	openList = make([]models.RichStation, 0, total)
 	byLine = make(map[string][]models.RichStation, len(lineLists))
 	indexOnLine = make(map[string]int, total)
 	stationByName = make(map[string]string, total*2)
@@ -84,7 +99,15 @@ func Build() error {
 		list := append([]models.RichStation(nil), lineLists[lineID]...)
 		sort.SliceStable(list, func(i, j int) bool { return list[i].Order < list[j].Order })
 
+		status, known := lineStatus[lineID]
+		if len(list) > 0 && !known {
+			return fmt.Errorf("%s has stations but no record in lines.json", lineID)
+		}
+
 		for i, s := range list {
+			if s.Status == "" {
+				s.Status = status
+			}
 			if s.ID == "" {
 				return fmt.Errorf("%s: station at order %d has an empty id", lineID, s.Order)
 			}
@@ -98,11 +121,19 @@ func Build() error {
 				return fmt.Errorf("%s: station %s has order %d, expected %d (orders must be contiguous from 1)", lineID, s.ID, s.Order, i+1)
 			}
 
+			if err := validateLocation(s); err != nil {
+				return err
+			}
+
 			byID[s.ID] = s
+			list[i] = s
 			indexOnLine[s.ID] = i
 			allList = append(allList, s)
-			if s.Interchange {
-				interchanges = append(interchanges, s)
+			if s.Status == StatusOperational {
+				openList = append(openList, s)
+				if s.Interchange {
+					interchanges = append(interchanges, s)
+				}
 			}
 			registerName(s.Name, s.ID)
 			registerName(s.NameEn, s.ID)
@@ -164,10 +195,33 @@ func normalizeName(s string) string {
 
 // buildInterchangeGraph resolves every interchange to its partner(s) and then
 // materialises the full weighted adjacency list.
+// Located reports whether a station carries coordinates. A station on a line
+// under construction may legitimately have none yet.
+func Located(s models.RichStation) bool { return s.Lat != 0 || s.Lon != 0 }
+
+func validateLocation(s models.RichStation) error {
+	if !Located(s) {
+		if s.Status == StatusOperational {
+			return fmt.Errorf("station %s is operational but has no coordinates", s.ID)
+		}
+		return nil
+	}
+	if s.Lat == 0 || s.Lon == 0 {
+		return fmt.Errorf("station %s has only one coordinate", s.ID)
+	}
+	if s.Lat < shirazMinLat || s.Lat > shirazMaxLat || s.Lon < shirazMinLon || s.Lon > shirazMaxLon {
+		return fmt.Errorf("station %s is outside Shiraz (%.4f, %.4f)", s.ID, s.Lat, s.Lon)
+	}
+	return nil
+}
+
 func buildInterchangeGraph() error {
 	partnerOf = make(map[string][]string, len(interchanges)*2)
 
-	for _, s := range interchanges {
+	for _, s := range allList {
+		if !s.Interchange {
+			continue
+		}
 		if len(s.InterchangeWith) == 0 {
 			return fmt.Errorf("station %s is flagged as an interchange but interchange_with is empty", s.ID)
 		}
@@ -184,8 +238,10 @@ func buildInterchangeGraph() error {
 		}
 	}
 
-	graph = make(map[string][]Edge, len(allList))
-	for _, s := range allList {
+	// Only operational stations get edges: a rider cannot board a line that
+	// is still being built, so it must not appear in any route.
+	graph = make(map[string][]Edge, len(openList))
+	for _, s := range openList {
 		line := byLine[s.LineID]
 		idx := indexOnLine[s.ID]
 
@@ -199,6 +255,9 @@ func buildInterchangeGraph() error {
 			edges = append(edges, Edge{To: next.ID, Kind: EdgeRide, Minutes: TravelMinutes(s.LineID, idx, idx+1)})
 		}
 		for _, p := range partnerOf[s.ID] {
+			if byID[p].Status != StatusOperational {
+				continue
+			}
 			edges = append(edges, Edge{To: p, Kind: EdgeTransfer, Minutes: TransferMinutes})
 		}
 		graph[s.ID] = edges
@@ -217,11 +276,16 @@ func buildLineConnections() {
 		lineNames[l.ID] = l
 	}
 
+	// An open line advertises only open connections; a line under construction
+	// may advertise where it will meet an open one.
 	byLineID := make(map[string][]models.LineConnection, len(configs.MetroLines.Lines))
-	for _, s := range interchanges {
+	for _, s := range allList {
+		if !s.Interchange {
+			continue
+		}
 		for _, partnerID := range partnerOf[s.ID] {
 			partner, ok := byID[partnerID]
-			if !ok || partner.LineID == s.LineID {
+			if !ok || partner.LineID == s.LineID || partner.Status != StatusOperational {
 				continue
 			}
 			other := lineNames[partner.LineID]
@@ -417,6 +481,16 @@ func StationByName(name string) (models.RichStation, bool) {
 // The slice is shared and must be treated as read-only.
 func AllStations() []models.RichStation { return allList }
 
+// OperationalStations returns only the stations a rider can use today.
+// The slice is shared and must be treated as read-only.
+func OperationalStations() []models.RichStation { return openList }
+
+// LineStatus returns a line's status from lines.json ("" for an unknown line).
+func LineStatus(lineID string) string { return lineStatus[lineID] }
+
+// IsOperational reports whether a line carries passengers today.
+func IsOperational(lineID string) bool { return lineStatus[lineID] == StatusOperational }
+
 // StationsOnLine returns the stations of a line ordered by station order.
 // The slice is shared and must be treated as read-only.
 func StationsOnLine(lineID string) []models.RichStation { return byLine[lineID] }
@@ -452,7 +526,7 @@ func IndexOnLine(id string) (int, bool) {
 	return i, ok
 }
 
-// Interchanges returns every station flagged as an interchange.
+// Interchanges returns every operational station flagged as an interchange.
 func Interchanges() []models.RichStation { return interchanges }
 
 // PartnersOf returns the station IDs reachable from id by walking across an

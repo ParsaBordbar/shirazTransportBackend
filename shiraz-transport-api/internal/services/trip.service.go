@@ -14,6 +14,18 @@ import (
 // stationByID is an O(1) index lookup.
 func stationByID(id string) (models.RichStation, bool) { return store.StationByID(id) }
 
+// openStation resolves a station ID and refuses one that is not in service yet.
+func openStation(id string) (models.RichStation, error) {
+	s, ok := stationByID(id)
+	if !ok {
+		return s, fmt.Errorf("station not found: %s", id)
+	}
+	if s.Status != store.StatusOperational {
+		return s, fmt.Errorf("station %s (%s) is not open yet: %s", id, s.NameEn, s.Status)
+	}
+	return s, nil
+}
+
 // stationsOnLine returns all stations for a given lineID ordered by Order.
 func stationsOnLine(lineID string) []models.RichStation { return store.StationsOnLine(lineID) }
 
@@ -166,13 +178,13 @@ func PlanTrip(originID, destID string) (*models.TripPlan, error) {
 // PlanTripWith is PlanTrip under routing constraints. The returned plan is
 // shared and must be treated as read-only.
 func PlanTripWith(originID, destID string, opts TripOptions) (*models.TripPlan, error) {
-	origin, ok := stationByID(originID)
-	if !ok {
-		return nil, fmt.Errorf("station not found: %s", originID)
+	origin, err := openStation(originID)
+	if err != nil {
+		return nil, err
 	}
-	dest, ok := stationByID(destID)
-	if !ok {
-		return nil, fmt.Errorf("station not found: %s", destID)
+	dest, err := openStation(destID)
+	if err != nil {
+		return nil, err
 	}
 	if originID == destID {
 		return nil, fmt.Errorf("origin and destination are the same station")

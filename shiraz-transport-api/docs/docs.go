@@ -637,7 +637,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Restrict to a single line (line1, line2)",
+                        "description": "Restrict to a single line (line1 … line4)",
                         "name": "line",
                         "in": "query"
                     }
@@ -955,7 +955,7 @@ const docTemplate = `{
         },
         "/lines": {
             "get": {
-                "description": "Returns metadata for all metro lines, including service hours and headway.",
+                "description": "Returns metadata for all metro lines, including service hours and headway. Lines under construction carry ` + "`" + `status: under_construction` + "`" + ` and null service hours.",
                 "produces": [
                     "application/json"
                 ],
@@ -978,7 +978,7 @@ const docTemplate = `{
         },
         "/lines/{lineId}": {
             "get": {
-                "description": "Returns metadata for a single line. Use \"line1\" or \"line2\" as the ID.",
+                "description": "Returns metadata for a single line: line1 and line2 are operational, line3 and line4 are under construction (` + "`" + `status` + "`" + `).",
                 "produces": [
                     "application/json"
                 ],
@@ -1447,7 +1447,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Restrict to a single line (line1, line2)",
+                        "description": "Restrict to a single line (line1 … line4)",
                         "name": "line",
                         "in": "query"
                     }
@@ -2692,6 +2692,10 @@ const docTemplate = `{
                     "description": "OSMNodeID is the OpenStreetMap node the coordinates were taken from, so a\nmap client can link back to the source and a later edit can be re-checked\nagainst it rather than re-guessed.",
                     "type": "integer"
                 },
+                "status": {
+                    "description": "Status is \"operational\", \"under_construction\" or \"planned\"; empty in the\ndataset means the line's own status.",
+                    "type": "string"
+                },
                 "street_access": {
                     "type": "array",
                     "items": {
@@ -3202,6 +3206,10 @@ const docTemplate = `{
                 "osm_node_id": {
                     "description": "OSMNodeID is the OpenStreetMap node the coordinates were taken from, so a\nmap client can link back to the source and a later edit can be re-checked\nagainst it rather than re-guessed.",
                     "type": "integer"
+                },
+                "status": {
+                    "description": "Status is \"operational\", \"under_construction\" or \"planned\"; empty in the\ndataset means the line's own status.",
+                    "type": "string"
                 },
                 "street_access": {
                     "type": "array",
