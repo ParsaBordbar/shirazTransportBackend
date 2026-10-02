@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#
+# post-rewrite: `git pull --rebase` lands upstream commits through a rebase,
+# which fires this hook instead of post-merge. Hand a rebase to post-merge,
+# which already diffs ORIG_HEAD (the pre-rebase tip) against HEAD. An amend
+# rewrites one local commit and has nothing to deploy.
+
+[[ "${1:-}" == rebase ]] || exit 0
+exec "$(dirname "$0")/post-merge" 0

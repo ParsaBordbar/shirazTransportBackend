@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+#
+# post-merge: redeploy in the background once a merge or pull lands on the
+# deploy branch. Install once per clone:
+#
+#   git config core.hooksPath deploy/hooks
+#   git config deploy.target user@your-server
+#   git config deploy.branch main      # optional, main is the default
+#   git config deploy.arch arm64       # optional, amd64 is the default
+#
+# The deploy runs deploy.sh under nohup from a throwaway worktree of the merged
+# commit, so the pull returns at once, closing the terminal does not kill it,
+# and switching branches or editing files mid-deploy cannot leak into the build.
+# Output goes to .git/deploy/latest.log.
+
+set -euo pipefail
+
+# Git started from an IDE or GUI client inherits a launchd PATH without Go.
+PATH="$PATH:/usr/local/go/bin:/opt/homebrew/bin:/usr/local/bin:$HOME/go/bin"
+
+# A squash merge has not committed anything yet; the commit that follows is
+# not a merge and does not fire this hook, so deploy by hand after it.
+[[ "${1:-0}" == 1 ]] && exit 0
+
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+[[ "$branch" == "$(git config --get deploy.branch || echo main)" ]] || exit 0
+
+target="${DEPLOY_TARGET:-$(git config --get deploy.target || true)}"
+if [[ -z "$target" ]]; then
+  echo "post-merge: no deploy target; run 'git config deploy.target user@host' to enable auto-deploy" >&2
+  exit 0
+fi
+
+# Only the API tree and the deploy script end up in what gets shipped.
+if git rev-parse -q --verify ORIG_HEAD >/dev/null &&
+   git diff --quiet ORIG_HEAD HEAD -- shiraz-transport-api deploy/deploy.sh; then
+  echo "post-merge: nothing under shiraz-transport-api/ changed; not redeploying"
+  exit 0
+fi
+
+# The deploy runs detached with no terminal, so ssh cannot ask for a passphrase
+# or confirm a host key there. Find out now, while the pull can still say so.
+if ! ssh -o BatchMode=yes -o ConnectTimeout=5 "$target" true 2>/dev/null; then
+  echo "post-merge: cannot ssh to $target non-interactively (key in ssh-agent? host in known_hosts?); not deploying" >&2
+  exit 0
+fi
+
+repo="$(git rev-parse --show-toplevel)"
+state="$(cd "$(git rev-parse --git-common-dir)" && pwd)/deploy"
+mkdir -p "$state"
+
+# One deploy at a time. mkdir is atomic; a lock whose process has died is
+# reclaimed so a killed deploy does not block every later one.
+lock="$state/lock"
+if ! mkdir "$lock" 2>/dev/null; then
+  pid="$(cat "$lock/pid" 2>/dev/null || true)"
+  if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+    echo "post-merge: deploy $pid still running; not starting another (tail $state/latest.log)" >&2
+    exit 0
+  fi
+  rm -rf "$lock"
+  mkdir "$lock"
+fi
+# Hold the lock under this pid until the deploy below takes it over, so a
+# concurrent hook never sees a lock with no live owner.
+echo $$ >"$lock/pid"
+
+sha="$(git rev-parse HEAD)"
+log="$state/deploy-$(date +%Y%m%d-%H%M%S)-${sha:0:7}.log"
+ln -sf "$log" "$state/latest.log"
+
+arch="${DEPLOY_ARCH:-$(git config --get deploy.arch || echo amd64)}"
+
+nohup env DEPLOY_ARCH="$arch" bash -c '
+  lock=$1 repo=$2 sha=$3 target=$4 log=$5
+  echo $$ >"$lock/pid"
+  tmp="$(mktemp -d)" wt="$tmp/src"
+  trap "git -C \"$repo\" worktree remove --force \"$wt\" >/dev/null 2>&1; rm -rf \"$tmp\" \"$lock\"" EXIT
+
+  echo "==> $(date "+%F %T") deploying ${sha:0:7} to $target"
+  if git -C "$repo" worktree add --quiet --detach "$wt" "$sha" &&
+     "$wt/deploy/deploy.sh" "$target"; then
+    result="deployed ${sha:0:7}"; status=0
+  else
+    result="deploy of ${sha:0:7} FAILED"; status=1
+  fi
+  echo "==> $(date "+%F %T") $result"
+
+  if command -v osascript >/dev/null; then
+    osascript -e "display notification \"$result — $log\" with title \"shiraz-transport\"" >/dev/null 2>&1
+  fi
+  exit $status
+' _ "$lock" "$repo" "$sha" "$target" "$log" >"$log" 2>&1 </dev/null &
+
+echo "post-merge: deploying ${sha:0:7} to $target in the background (pid $!, log $state/latest.log)"
