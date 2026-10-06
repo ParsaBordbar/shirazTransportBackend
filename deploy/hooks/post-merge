@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 #
-# post-merge: redeploy in the background once a merge or pull lands on the
-# deploy branch. Install once per clone:
+# post-merge: redeploy once a merge or pull lands on the deploy branch.
+# Install once per clone:
 #
 #   git config core.hooksPath deploy/hooks
-#   git config deploy.target user@your-server
+#   git config deploy.target local             # on the server: build and install here
+#   git config deploy.target user@your-server  # on a laptop: build here, ship over ssh
 #   git config deploy.branch main      # optional, main is the default
-#   git config deploy.arch arm64       # optional, amd64 is the default
+#   git config deploy.arch arm64       # optional, amd64 is the default (ssh target only)
 #
-# The deploy runs deploy.sh under nohup from a throwaway worktree of the merged
+# With `local` the pull runs deploy-local.sh in the foreground: the pull is the
+# deploy, sudo can ask for a password, and the result is right there.
+#
+# With an ssh target the deploy runs deploy.sh under nohup from a throwaway worktree of the merged
 # commit, so the pull returns at once, closing the terminal does not kill it,
 # and switching branches or editing files mid-deploy cannot leak into the build.
 # Output goes to .git/deploy/latest.log.
@@ -31,10 +35,17 @@ if [[ -z "$target" ]]; then
   exit 0
 fi
 
-# Only the API tree and the deploy script end up in what gets shipped.
+# Only the API tree and the deploy scripts end up in what gets shipped.
 if git rev-parse -q --verify ORIG_HEAD >/dev/null &&
-   git diff --quiet ORIG_HEAD HEAD -- shiraz-transport-api deploy/deploy.sh; then
+   git diff --quiet ORIG_HEAD HEAD -- shiraz-transport-api 'deploy/*.sh'; then
   echo "post-merge: nothing under shiraz-transport-api/ changed; not redeploying"
+  exit 0
+fi
+
+if [[ "$target" == local ]]; then
+  echo "post-merge: deploying $(git rev-parse --short HEAD) on this machine"
+  "$(git rev-parse --show-toplevel)/deploy/deploy-local.sh" ||
+    echo "post-merge: deploy FAILED; the previous binary is still running. Retry with ./deploy/deploy-local.sh" >&2
   exit 0
 fi
 

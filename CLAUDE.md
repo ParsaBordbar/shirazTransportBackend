@@ -21,6 +21,9 @@ cd shiraz-transport-api && go test ./...
 # Run a single package's tests
 cd shiraz-transport-api && go test ./internal/services/...
 
+# After adding/upgrading a dependency (vendor/ is committed)
+cd shiraz-transport-api && go mod tidy && go mod vendor
+
 # Regenerate Swagger docs (requires swag CLI)
 cd shiraz-transport-api && swag init -g cmd/main.go
 ```
@@ -232,6 +235,10 @@ All 52 registered routes carry a `@Router` annotation; a route without one is in
 ## Deployment
 
 `deploy/deploy.sh user@host` cross-compiles a static Linux binary, ships it, restarts the systemd unit and polls `/api/v2/health`, restoring the previous binary if the check fails. The binary is the whole deployment — every dataset is `go:embed`ed — so there is no config or asset directory to sync, and a data change means a rebuild.
+
+**Pull-to-deploy.** `deploy/hooks/post-merge` (plus `post-rewrite` for `pull --rebase`) redeploys after a pull on `main` that touches `shiraz-transport-api/` or `deploy/*.sh`. Enable per clone with `git config core.hooksPath deploy/hooks` and `git config deploy.target …`: `local` on the server runs `deploy/deploy-local.sh` in the foreground (test, native build, install); `user@host` on a laptop runs `deploy.sh` in the background from a throwaway worktree, logging to `.git/deploy/latest.log`. Both modes share `deploy/install.sh` — the binary swap, restart, health poll and rollback — so they cannot drift.
+
+**`vendor/` is committed** so the server builds with no network: `deploy-local.sh` sets `GOFLAGS=-mod=vendor GOTOOLCHAIN=local GOPROXY=off`, so a host that cannot reach `proxy.golang.org` fails fast instead of hanging at `go: downloading`. After changing dependencies run `go mod vendor` and commit the result, or every build fails with "inconsistent vendoring". `shiraz-transport-api/.gitignore` ends with `!/vendor/**` because generic patterns (`logs/`, `dist/`) otherwise drop directories the build needs. The server needs Go at the `go.mod` version or newer.
 
 The script runs `go test ./...` first on purpose: `store.Build()` aborts startup on a bad dataset, so an unvalidated station JSON would land as a crash loop on the server instead of a failure on the laptop.
 

@@ -50,34 +50,8 @@ echo "==> uploading to $TARGET"
 scp -q "$STAGE/shiraz-transport-api" "$TARGET:/tmp/shiraz-transport-api.new"
 
 echo "==> installing and restarting $SERVICE"
-ssh "$TARGET" REMOTE_BIN="$REMOTE_BIN" SERVICE="$SERVICE" HEALTH_URL="$HEALTH_URL" 'bash -euo pipefail -s' <<'REMOTE'
-  # Keep the running binary so a failed health check can roll straight back.
-  if [[ -f "$REMOTE_BIN" ]]; then
-    sudo cp -f "$REMOTE_BIN" "$REMOTE_BIN.prev"
-  fi
-
-  sudo install -m 0755 -o root -g root /tmp/shiraz-transport-api.new "$REMOTE_BIN"
-  rm -f /tmp/shiraz-transport-api.new
-  sudo systemctl restart "$SERVICE"
-
-  # The listener binds before the Nominatim cache warms, so /health answers
-  # within a second or two; 15 tries is generous, not optimistic.
-  for i in $(seq 1 15); do
-    if curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1; then
-      echo "    healthy after ${i}s"
-      exit 0
-    fi
-    sleep 1
-  done
-
-  echo "    health check failed — rolling back" >&2
-  if [[ -f "$REMOTE_BIN.prev" ]]; then
-    sudo install -m 0755 -o root -g root "$REMOTE_BIN.prev" "$REMOTE_BIN"
-    sudo systemctl restart "$SERVICE"
-    echo "    rolled back to previous binary" >&2
-  fi
-  sudo journalctl -u "$SERVICE" -n 30 --no-pager >&2
-  exit 1
-REMOTE
+# install.sh is the same swap/health/rollback deploy-local.sh runs on the box.
+ssh "$TARGET" BIN="$REMOTE_BIN" SERVICE="$SERVICE" HEALTH_URL="$HEALTH_URL" \
+  'bash -euo pipefail -s' <"$REPO_ROOT/deploy/install.sh"
 
 echo "==> deployed $VERSION to $TARGET"
