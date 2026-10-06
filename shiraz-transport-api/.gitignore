@@ -25,7 +25,6 @@ Thumbs.db
 *.sublime-workspace
 
 # Go specific
-vendor/
 *.modcache
 
 # Logs
@@ -47,3 +46,7 @@ tmp/
 # Coverage
 coverage.out
 *.coverprofile
+# vendor/ is committed so the server builds with no network (deploy-local.sh).
+# Generic patterns above (logs/, dist/, bin/, *.log …) match directories inside
+# dependencies too, and dropping those breaks the build — keep all of vendor/.
+!/vendor/**
