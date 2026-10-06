@@ -12,11 +12,17 @@ set -euo pipefail
 
 PATH="$PATH:/usr/local/go/bin:/usr/local/bin:$HOME/go/bin"
 
-SERVICE="${DEPLOY_SERVICE:-shiraz-transport}"
-BIN="${DEPLOY_BIN:-/usr/local/bin/shiraz-transport-api}"
-HEALTH_URL="${DEPLOY_HEALTH_URL:-http://127.0.0.1:8080/api/v2/health}"
-
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Environment first, then this clone's git config, then the defaults that match
+# deploy/shiraz-transport.service. A server whose unit predates the rename sets
+#   git config deploy.service shiraz-metro-api
+#   git config deploy.bin /usr/local/bin/shiraz-metro-api
+setting() { git -C "$REPO_ROOT" config --get "deploy.$1" || echo "$2"; }
+SERVICE="${DEPLOY_SERVICE:-$(setting service shiraz-transport)}"
+BIN="${DEPLOY_BIN:-$(setting bin /usr/local/bin/shiraz-transport-api)}"
+HEALTH_URL="${DEPLOY_HEALTH_URL:-$(setting healthurl http://127.0.0.1:8080/api/v2/health)}"
+
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 

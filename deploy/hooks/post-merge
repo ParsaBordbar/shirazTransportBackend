@@ -8,6 +8,9 @@
 #   git config deploy.target user@your-server  # on a laptop: build here, ship over ssh
 #   git config deploy.branch main      # optional, main is the default
 #   git config deploy.arch arm64       # optional, amd64 is the default (ssh target only)
+#   git config deploy.service NAME     # optional (local only), shiraz-transport is the default
+#   git config deploy.bin PATH         # optional (local only), /usr/local/bin/shiraz-transport-api
+#   git config deploy.healthurl URL    # optional (local only), http://127.0.0.1:8080/api/v2/health
 #
 # With `local` the pull runs deploy-local.sh in the foreground: the pull is the
 # deploy, sudo can ask for a password, and the result is right there.
