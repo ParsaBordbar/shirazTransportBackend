@@ -10,7 +10,9 @@
 
 set -euo pipefail
 
-PATH="$PATH:/usr/local/go/bin:/usr/local/bin:$HOME/go/bin"
+# An official Go in /usr/local/go beats the distro package in /usr/bin, which
+# lags (Ubuntu 24.04 ships 1.22).
+PATH="/usr/local/go/bin:$PATH:/usr/local/bin:$HOME/go/bin"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -31,15 +33,24 @@ if ! command -v go >/dev/null; then
   exit 1
 fi
 
-# Build only from what is on disk. vendor/ holds every module and the toolchain
-# is the installed one, so a server with no route to proxy.golang.org fails
-# fast with a reason instead of hanging at "go: downloading".
-export GOFLAGS=-mod=vendor GOTOOLCHAIN=local GOPROXY=off
+# Build only from what is on disk, so a server with no route to proxy.golang.org
+# fails fast with a reason instead of hanging at "go: downloading". vendor/
+# holds every module. GOPROXY=off still lets an older go switch to a newer
+# toolchain already in the module cache; it only stops it fetching one.
+export GOFLAGS=-mod=vendor GOPROXY=off
+
+need="$(sed -n 's/^go //p' "$REPO_ROOT/shiraz-transport-api/go.mod")"
+if ! goversion="$(cd "$REPO_ROOT/shiraz-transport-api" && go env GOVERSION 2>&1)"; then
+  echo "$goversion" >&2
+  echo "deploy-local: go.mod needs Go $need; $(command -v go) is older and no newer toolchain is cached." >&2
+  echo "deploy-local: install go$need or newer from https://go.dev/dl/ into /usr/local/go" >&2
+  exit 1
+fi
 
 # --- Gate on the test suite ------------------------------------------------
 # store.Build validates the dataset invariants, so a bad station JSON stops
 # here and the running binary is never touched.
-echo "==> go test ./...  ($(go env GOVERSION))"
+echo "==> go test ./...  ($goversion)"
 (cd "$REPO_ROOT/shiraz-transport-api" && go test ./...)
 
 # --- Build -----------------------------------------------------------------
