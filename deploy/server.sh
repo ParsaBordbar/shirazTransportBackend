@@ -31,31 +31,44 @@ PIDFILE="$RUN/app.pid"
 LOG="$RUN/app.log"
 mkdir -p "$RUN"
 
-port="$(sed -n 's/^PORT=//p' "$APP/.env" 2>/dev/null | tail -1)"
+# Not `$(sed … | tail)` on its own: with pipefail a missing .env would fail the
+# assignment and set -e would end the script before it could say why.
+port=""
+if [[ -f "$APP/.env" ]]; then
+  port="$(sed -n 's/^PORT=//p' "$APP/.env" | tail -1 | tr -d "\"' \r")"
+fi
 HEALTH_URL="${DEPLOY_HEALTH_URL:-http://127.0.0.1:${port:-8080}/api/v2/health}"
 
 running() { [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; }
 healthy() { curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1; }
+
+need_env() {
+  if [[ ! -f "$APP/.env" ]]; then
+    echo "server: $APP/.env is missing; cp $APP/.env.example $APP/.env and set OSM_URL" >&2
+    exit 1
+  fi
+}
+
+# Something else answering on the port (an old systemd unit, a stray run)
+# would pass the health check for us while our process dies on bind.
+need_free_port() {
+  if ! running && healthy; then
+    echo "server: something else already answers $HEALTH_URL; stop it first (ss -ltnp | grep ${port:-8080})" >&2
+    exit 1
+  fi
+}
 
 start() {
   if running; then
     echo "already running (pid $(cat "$PIDFILE"))"
     return 0
   fi
-  if [[ ! -f "$APP/.env" ]]; then
-    echo "server: $APP/.env is missing; cp $APP/.env.example $APP/.env and set OSM_URL" >&2
-    exit 1
-  fi
+  need_env
   if [[ ! -x "$BIN" ]]; then
     echo "server: nothing built yet; run ./deploy/server.sh deploy" >&2
     exit 1
   fi
-  # Something else answering on the port (an old systemd unit, a stray run)
-  # would pass the health check for us while our process dies on bind.
-  if healthy; then
-    echo "server: something else already answers $HEALTH_URL; stop it first (ss -ltnp | grep ${port:-8080})" >&2
-    exit 1
-  fi
+  need_free_port
 
   # Keep one previous log; the request logger would otherwise grow it forever.
   if [[ -f "$LOG" ]] && (( $(wc -c <"$LOG") > 50 * 1024 * 1024 )); then
@@ -107,6 +120,11 @@ wait_healthy() {
 }
 
 deploy() {
+  # Refuse before building or stopping anything, so a deploy that cannot start
+  # the new process never takes down the old one.
+  need_env
+  need_free_port
+
   if ! command -v go >/dev/null; then
     echo "server: go not found; install it from https://go.dev/dl/ into /usr/local/go" >&2
     exit 1
