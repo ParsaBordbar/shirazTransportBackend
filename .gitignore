@@ -39,3 +39,6 @@ logs/
 # Python bytecode from the bus dataset tool (tools_osm_bus_match.py)
 __pycache__/
 *.pyc
+
+# deploy/server.sh: built binary, pid file and log on the server
+/run/

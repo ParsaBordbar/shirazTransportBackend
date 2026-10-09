@@ -37,79 +37,68 @@ docker run -p 8080:8080 -e OSM_URL=https://nominatim.openstreetmap.org shiraz-tr
 
 ## Deploying to a VPS
 
-The binary is the entire deployment. `CGO_ENABLED=0` makes it static, so it runs
-on any Linux of the same architecture regardless of libc, and every dataset is
-`go:embed`ed, so there is no config directory, asset folder or database to sync.
+The server deploys itself on `git pull`. A hook in `deploy/hooks/` runs
+`deploy/server.sh deploy`, which tests, builds, restarts the app under `nohup`
+and checks `/api/v2/health`. No systemd, no sudo, nothing outside the clone:
+the binary, pid file and log live in `run/` at the repo root.
 
 ### One-time server setup
 
 ```bash
-sudo useradd --system --no-create-home --shell /usr/sbin/nologin shiraztransport
-sudo apt install -y tzdata ca-certificates   # apk add on Alpine
+sudo apt install -y git curl tzdata ca-certificates
+# Go at the go.mod version or newer, from https://go.dev/dl/ into /usr/local/go
 
-# Secrets: root-owned, service-readable, nothing else.
-sudo mkdir -p /etc/shiraz-transport
-sudo tee /etc/shiraz-transport/env >/dev/null <<'ENV'
-OSM_URL=https://nominatim.openstreetmap.org
-PORT=8080
-RATE_LIMIT=120
-CORS_ORIGINS=*
-MAX_CONCURRENT=256
-CALANDER_API=https://hmarzban.github.io/pipe2time.ir
-# Route history: point at a local Redis over TCP (the unit forbids Unix sockets).
-# REDIS_URL=redis://127.0.0.1:6379/0
-# Set ONLY if a reverse proxy fronts this app — see the warning below.
-# TRUSTED_PROXIES=127.0.0.1
-ENV
-sudo chmod 600 /etc/shiraz-transport/env
+git clone git@github.com:ParsaBordbar/shirazTransportBackend.git ~/apps/shirazMetroBackend
+cd ~/apps/shirazMetroBackend
+cp shiraz-transport-api/.env.example shiraz-transport-api/.env   # set OSM_URL etc.
+chmod 600 shiraz-transport-api/.env
 
-sudo cp deploy/shiraz-transport.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now shiraz-transport
+git config core.hooksPath deploy/hooks
+git config deploy.target local
+./deploy/server.sh deploy        # first build and start
 ```
+
+`vendor/` is committed and the build runs with `GOPROXY=off`, so the server
+needs no route to `proxy.golang.org`; it fails fast instead of hanging at
+`go: downloading`.
 
 `tzdata` matters: without it `time.LoadLocation("Asia/Tehran")` fails and the
 schedule endpoints fall back to a fixed `+03:30` zone, which is correct today but
 silently wrong the day Iran changes its offset.
 
-### Upgrading a server installed under the old name
-
-Before the rebrand the unit was `shiraz-metro`, the binary
-`/usr/local/bin/shiraz-metro-api`, the user `shirazmetro` and the env file
-`/etc/shiraz-metro/env`. Either keep those and point the script at them:
-
-```bash
-DEPLOY_SERVICE=shiraz-metro DEPLOY_BIN=/usr/local/bin/shiraz-metro-api ./deploy/deploy.sh user@your-server
-```
-
-or migrate once, then deploy normally:
-
-```bash
-sudo systemctl disable --now shiraz-metro
-sudo mv /etc/shiraz-metro /etc/shiraz-transport
-sudo useradd --system --no-create-home --shell /usr/sbin/nologin shiraztransport
-sudo cp deploy/shiraz-transport.service /etc/systemd/system/
-sudo rm /etc/systemd/system/shiraz-metro.service
-sudo systemctl daemon-reload
-./deploy/deploy.sh user@your-server   # installs the binary and starts the new unit
-```
-
 ### Every deploy after that
 
 ```bash
-./deploy/deploy.sh user@your-server
-DEPLOY_ARCH=arm64 ./deploy/deploy.sh user@your-server   # Ampere / Graviton / Pi
+cd ~/apps/shirazMetroBackend && git pull
 ```
 
-The script runs `go test ./...`, cross-compiles, uploads to `/tmp`, installs
-atomically over the live path, restarts the unit, and polls `/api/v2/health`.
-**If the health check fails it restores the previous binary and prints the last
-30 journal lines**, so a bad build costs seconds of downtime rather than an
-outage that lasts until you notice.
+A pull that changes `shiraz-transport-api/` (or `deploy/server.sh`) runs
+`go test ./...`, builds, stops the old process (it drains for up to 10s),
+starts the new one and polls `/api/v2/health`. **If the health check fails it
+prints the last log lines and puts the previous binary back**, so a bad build
+costs seconds of downtime rather than an outage that lasts until you notice. A
+pull that touches nothing the app is built from does nothing.
 
 Gating on the tests is not ceremony: `store.Build()` validates the dataset
-invariants and *aborts startup* on a bad station JSON. Catching that locally beats
-catching it as a crash loop on the server.
+invariants and *aborts startup* on a bad station JSON. Catching that before the
+restart beats catching it as a dead process.
+
+### Running it
+
+```bash
+./deploy/server.sh status     # pid and whether /health answers
+./deploy/server.sh logs       # follow run/app.log
+./deploy/server.sh restart    # e.g. after editing .env
+./deploy/server.sh stop
+./deploy/server.sh start
+```
+
+`nohup` does not bring the app back after a reboot or a crash. For reboots add
+one line with `crontab -e`:
+
+```
+@reboot cd ~/apps/shirazMetroBackend && ./deploy/server.sh start
+```
 
 ### Reverse proxy and `TRUSTED_PROXIES`
 
@@ -129,17 +118,10 @@ location / {
 }
 ```
 
-With that in place set `TRUSTED_PROXIES=127.0.0.1` in `/etc/shiraz-transport/env`.
-`X-Forwarded-Proto` is what pins Swagger's "Try it out" to `https`, so leaving it
-out makes the docs fire blocked mixed-content requests on an HTTPS site.
-
-### Checking on it
-
-```bash
-sudo systemctl status shiraz-transport
-sudo journalctl -u shiraz-transport -f
-curl -s localhost:8080/api/v2/health | jq
-```
+With that in place set `TRUSTED_PROXIES=127.0.0.1` in `shiraz-transport-api/.env`
+and run `./deploy/server.sh restart`. `X-Forwarded-Proto` is what pins Swagger's
+"Try it out" to `https`, so leaving it out makes the docs fire blocked
+mixed-content requests on an HTTPS site.
 
 ---
 
@@ -563,8 +545,7 @@ rather manage it yourself.
 Redis needs nothing special. Any Redis 6+ (or a compatible server such as
 Valkey or KeyDB) with the default configuration works; every key carries a
 TTL, so `maxmemory-policy volatile-lru` is the sensible eviction policy if
-you cap its memory. The systemd unit only permits TCP, so use
-`redis://127.0.0.1:6379` rather than a Unix socket.
+you cap its memory.
 
 ### GTFS feed
 
