@@ -1,0 +1,59 @@
+# Shiraz Transport API — nginx site for dev-metro.bbrand.ir
+#
+# Installed on the server as /etc/nginx/sites-available/shiraz-metro-api
+# (symlinked from sites-enabled/). The app itself listens on 127.0.0.1:8080,
+# started by deploy/server.sh.
+#
+# Install:
+#   scp deploy/nginx/shiraz-metro-api bbrand:/etc/nginx/sites-available/shiraz-metro-api
+#   ssh bbrand 'nginx -t && systemctl reload nginx'
+#
+# Cloudflare proxies the domain, so the origin must answer on both ports:
+# port 80 for SSL mode "Flexible", port 443 for "Full". Neither block
+# redirects to HTTPS — Cloudflare decides that, and an origin redirect under
+# "Flexible" loops forever.
+#
+# TODO: the 443 block still borrows the metro.bbrand.ir certificate, which is
+# fine for Cloudflare "Full" but fails "Full (strict)". Issue a matching one:
+#   certbot certonly --nginx -d dev-metro.bbrand.ir --cert-name dev-metro.bbrand.ir
+# then point ssl_certificate* at /etc/letsencrypt/live/dev-metro.bbrand.ir/.
+
+server {
+    listen 80;
+    listen 443 ssl;
+    server_name dev-metro.bbrand.ir;
+
+    ssl_certificate /etc/letsencrypt/live/metro.bbrand.ir/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/metro.bbrand.ir/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # Behind Cloudflare $scheme is the Cloudflare→origin hop, not the
+        # rider's. Prefer Cloudflare's own header so Swagger pins the scheme
+        # the browser actually used (see docs.SwaggerInfo.Schemes).
+        proxy_set_header X-Forwarded-Proto $cf_proto;
+        proxy_read_timeout 30s;
+    }
+}
+
+# Kept from the original Certbot setup for the old hostname.
+server {
+    if ($host = metro.bbrand.ir) {
+        return 301 https://$host$request_uri;
+    }
+
+    listen 80;
+    server_name metro.bbrand.ir;
+    return 404;
+}
+
+map $http_x_forwarded_proto $cf_proto {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}
