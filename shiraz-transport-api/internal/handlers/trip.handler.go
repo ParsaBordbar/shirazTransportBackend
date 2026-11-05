@@ -15,7 +15,7 @@ import (
 // @Description
 // @Description  Each end may be given either as a station ID (`origin`, `dest`) or as coordinates (`from_lat`/`from_lon`, `to_lat`/`to_lon`), and the two forms can be mixed. With coordinates the nearest few stations are tried at each end and the pair with the lowest walk + ride + walk total wins, so the answer can board a station that is not the closest one. Walking legs and a door-to-door total are then included.
 // @Description
-// @Description  `wheelchair=true` routes only through step-free stations, which can pick a different path rather than merely flagging the usual one. `depart_at=HH:MM` adds real boarding and arrival times from the Line 1 timetable, including the wait for the first train — time the plan's own total does not count.
+// @Description  `wheelchair=true` routes only through step-free stations, which can pick a different path rather than merely flagging the usual one. `depart_at=HH:MM` adds real boarding and arrival times from each line's timetable for that service day, including the wait for the first train — time the plan's own total does not count.
 // @Tags         Trip
 // @Produce      json
 // @Param        origin      query  string   false  "Origin station ID (e.g. L1-01)"
@@ -25,8 +25,9 @@ import (
 // @Param        to_lat      query  number   false  "Destination latitude, instead of dest"
 // @Param        to_lon      query  number   false  "Destination longitude, instead of dest"
 // @Param        wheelchair  query  boolean  false  "Route only through step-free stations"
-// @Param        depart_at   query  string   false  "Departure time HH:MM; empty means now in Asia/Tehran"
-// @Param        holiday     query  boolean  false  "Use the holiday timetable"
+// @Param        depart_at   query  string   false  "Departure time HH:MM; empty means now in the city's timezone"
+// @Param        date        query  string   false  "Service date as YYYY-MM-DD for depart_at (default: today)"
+// @Param        holiday     query  boolean  false  "Force the holiday timetable; omit to resolve it from the calendar"
 // @Param        max_walk    query  int      false  "Longest walk to a station in metres (default 2000)"
 // @Success      200  {object}  models.TripResponse
 // @Failure      400  {object}  models.APIError
@@ -57,20 +58,19 @@ func PlanTrip(c *fiber.Ctx) error {
 	// so it must not be stored by a shared cache.
 	departAt, wantSchedule := c.Queries()["depart_at"]
 	if wantSchedule {
-		holiday := queryBool(c, "holiday")
-
-		// The timetable lookup starts when the rider reaches the platform, not
-		// when they leave the house, so the access walk shifts the clock first.
-		boardFrom := departAt
-		if resp.WalkToOrigin != nil {
-			shifted, err := services.ShiftClock(departAt, resp.WalkToOrigin.Minutes)
-			if err != nil {
-				return badRequest(c, err.Error())
-			}
-			boardFrom = shifted
+		on, err := serviceDateParam(c)
+		if err != nil {
+			return badRequest(c, err.Error())
 		}
 
-		sched, err := services.ScheduleTrip(&resp.TripPlan, boardFrom, holiday)
+		// The timetable lookup starts when the rider reaches the platform, not
+		// when they leave the house.
+		accessWalk := 0
+		if resp.WalkToOrigin != nil {
+			accessWalk = resp.WalkToOrigin.Minutes
+		}
+
+		sched, err := services.ScheduleTripOn(&resp.TripPlan, departAt, accessWalk, holidayOverride(c), on)
 		if err != nil {
 			return badRequest(c, err.Error())
 		}
@@ -79,8 +79,7 @@ func PlanTrip(c *fiber.Ctx) error {
 		// Waiting for a train is journey time. Fold it into the door-to-door
 		// figure so the two numbers cannot disagree.
 		if sched.ArriveAt != "" {
-			walk := resp.WalkMinutes
-			resp.DoorToDoorMinutes = walk + sched.TotalMinutes
+			resp.DoorToDoorMinutes = resp.WalkMinutes + sched.TotalMinutes
 		}
 
 		// An answer that depends on the wall clock, or on a timetable window

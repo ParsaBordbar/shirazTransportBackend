@@ -212,7 +212,8 @@ func (h *historyStore) verifyToken(token string) (string, bool) {
 	if !hmac.Equal(tag, h.tag(id)) {
 		return "", false
 	}
-	return idHex, true
+	// Hex decoding accepts either case; re-encode so a token has one key.
+	return hex.EncodeToString(id), true
 }
 
 func historyKey(id string) string { return historyKeyPrefix + id }

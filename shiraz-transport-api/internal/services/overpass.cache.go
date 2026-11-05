@@ -12,6 +12,15 @@ import (
 // not to poll — one fetch a day is plenty.
 const overpassTTL = 24 * time.Hour
 
+// overpassRetryAfter is how long a failed fetch is remembered. Without it every
+// waiting request retried the mirrors in turn, so during an outage the nth caller
+// in the queue waited n times the 25-second budget, each holding a concurrency slot.
+var overpassRetryAfter = 5 * time.Minute
+
+// maxOverpassBody bounds what one mirror can make the process allocate. The
+// amenity query is the largest answer, at a few megabytes.
+const maxOverpassBody = 32 << 20
+
 // OverpassDataset is one cached Overpass result set.
 type OverpassDataset struct {
 	Kind      string    `json:"kind"`
@@ -30,6 +39,9 @@ type overpassEntry struct {
 
 type overpassSlot struct {
 	fetchMu sync.Mutex
+	// failedAt and lastErr remember the last failed fetch. Guarded by fetchMu.
+	failedAt time.Time
+	lastErr  error
 
 	mu    sync.RWMutex
 	entry *overpassEntry
@@ -64,34 +76,48 @@ func (s *overpassSlot) store(e *overpassEntry) {
 }
 
 // fetchOverpass returns a cached dataset, refreshing it only once the TTL has
-// expired. The per-kind fetch lock is held across the upstream call on purpose:
-// it collapses a burst of concurrent requests into a single call instead of
-// stampeding the public mirrors.
+// expired. On a cold cache callers wait on the per-kind fetch lock, which collapses
+// a burst into one upstream call instead of stampeding the public mirrors. Once
+// there is anything to serve, nobody waits: callers get the stale copy while a
+// single request refreshes it, because a read-only endpoint should not stall on an
+// upstream that may be down.
 func fetchOverpass(kind string, fetch func() (any, int, error)) (*OverpassDataset, error) {
 	slot := slotFor(kind)
-
-	if e := slot.load(); e != nil && time.Since(e.fetchedAt) <= overpassTTL {
-		return datasetOf(kind, e), nil
-	}
-
-	slot.fetchMu.Lock()
-	defer slot.fetchMu.Unlock()
 
 	e := slot.load()
 	if e != nil && time.Since(e.fetchedAt) <= overpassTTL {
 		return datasetOf(kind, e), nil
 	}
 
+	if e == nil {
+		slot.fetchMu.Lock()
+	} else if !slot.fetchMu.TryLock() {
+		return datasetOf(kind, e), nil
+	}
+	defer slot.fetchMu.Unlock()
+
+	e = slot.load()
+	if e != nil && time.Since(e.fetchedAt) <= overpassTTL {
+		return datasetOf(kind, e), nil
+	}
+
+	if !slot.failedAt.IsZero() && time.Since(slot.failedAt) < overpassRetryAfter {
+		if e != nil {
+			return datasetOf(kind, e), nil
+		}
+		return nil, slot.lastErr
+	}
+
 	data, count, err := fetch()
 	if err != nil {
-		// Serve stale data rather than an error when we have any: a mirror
-		// outage should not take a read-only endpoint down.
-		if e != nil && e.data != nil {
+		slot.failedAt, slot.lastErr = time.Now(), err
+		if e != nil {
 			return datasetOf(kind, e), nil
 		}
 		return nil, err
 	}
 
+	slot.failedAt, slot.lastErr = time.Time{}, nil
 	e = &overpassEntry{data: data, count: count, fetchedAt: time.Now()}
 	slot.store(e)
 	return datasetOf(kind, e), nil

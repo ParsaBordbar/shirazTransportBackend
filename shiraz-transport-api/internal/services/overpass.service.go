@@ -106,7 +106,7 @@ func (s *OverpassService) postOne(endpoint, body string, timeout time.Duration) 
 		return nil, fmt.Errorf("overpass %s returned %d", endpoint, resp.StatusCode)
 	}
 
-	raw, err := io.ReadAll(resp.Body)
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxOverpassBody))
 	if err != nil {
 		return nil, err
 	}

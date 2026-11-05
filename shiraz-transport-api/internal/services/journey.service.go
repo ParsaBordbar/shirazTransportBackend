@@ -3,7 +3,6 @@ package services
 import (
 	"fmt"
 	"sort"
-	"time"
 
 	"shiraztransport/internal/models"
 	"shiraztransport/internal/store"
@@ -65,7 +64,7 @@ func PlanJourney(from, to Endpoint, opts TripOptions, maxWalkMeters int) (*model
 	// Candidates are nearest-first, so equal heads mean both ends are closest to
 	// the same station: the ride would end where it started and the rider walks
 	// the same distance either way.
-	if origins[0].station.ID == dests[0].station.ID {
+	if sameStation(origins[0].station.ID, dests[0].station.ID) {
 		return nil, fmt.Errorf("both points are closest to %s (%s); walking is the better option",
 			origins[0].station.ID, origins[0].station.NameEn)
 	}
@@ -78,7 +77,7 @@ func PlanJourney(from, to Endpoint, opts TripOptions, maxWalkMeters int) (*model
 
 	for _, o := range origins {
 		for _, d := range dests {
-			if o.station.ID == d.station.ID {
+			if sameStation(o.station.ID, d.station.ID) {
 				// Both ends sit at the same station: there is no ride to plan.
 				sameStop = true
 				continue
@@ -216,15 +215,4 @@ func walkLeg(lat, lon float64, s models.RichStation, toStation bool) models.Walk
 
 func walkMinutes(meters float64) int {
 	return int(meters/walkingMetersPerMinute + 0.5)
-}
-
-// ShiftClock moves an "HH:MM" time forward by minutes. Used to start the
-// timetable lookup at the moment the rider reaches the platform, not the moment
-// they leave the house.
-func ShiftClock(at string, minutes int) (string, error) {
-	t, err := parseClock(at)
-	if err != nil {
-		return "", err
-	}
-	return t.Add(time.Duration(minutes) * time.Minute).Format(clockLayout), nil
 }

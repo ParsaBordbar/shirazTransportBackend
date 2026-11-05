@@ -214,10 +214,12 @@ var livePrefixes = []string{
 	"/api/v2/stations/nearby",
 	"/api/v2/osm/",
 	"/api/v2/schedules/next",
+	"/api/v2/schedules/calculate", // resolves today's timetable from the calendar
 	"/api/v2/calendar/",
 }
 
 func isLivePath(path string) bool {
+	path = strings.ToLower(path) // routing ignores case; see isHeavyPath
 	for _, p := range livePrefixes {
 		if strings.HasPrefix(path, p) {
 			return true
@@ -245,9 +247,14 @@ func seconds(d time.Duration) string {
 // fiber.Config (ProxyHeader + EnableTrustedProxyCheck + TrustedProxies, wired
 // up in cmd/main.go from TRUSTED_PROXIES). c.IP() then returns the forwarded
 // address when the peer is a trusted proxy and the socket peer otherwise.
+//
+// The result is cloned because the limiter keeps it as a map key, and a forwarded
+// address is a substring of a header buffer reused by the next request: left
+// alone, entries would change key underneath the limiter and budgets would land
+// on the wrong client.
 func clientIP(c *fiber.Ctx) string {
 	if ip := c.IP(); ip != "" {
-		return ip
+		return strings.Clone(ip)
 	}
 	// A missing or unparsable address must not collapse every client onto one
 	// shared key; charge it to a single bucket of its own instead.

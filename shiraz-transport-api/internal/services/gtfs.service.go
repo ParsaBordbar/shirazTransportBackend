@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"shiraztransport/internal/configs"
@@ -36,16 +37,28 @@ const (
 	gtfsServiceHoliday  = "holiday"
 )
 
-// gtfsZip caches the built archive. The feed is a pure function of the embedded
-// datasets, and zipping a few thousand rows on every request would make this the
-// most expensive endpoint in the API by a wide margin.
-var gtfsZip keyedMemo[[]byte]
+// gtfsCache holds the one current archive. Zipping a few thousand rows on every
+// request would make this the most expensive endpoint in the API by a wide margin.
+// The feed depends on the datasets, the holiday calendar and today's date (its
+// validity window starts today), so all three form the key. Only the latest is
+// kept: a stale feed is never asked for again.
+var gtfsCache struct {
+	mu   sync.Mutex
+	key  string
+	feed []byte
+}
 
 // GTFSFeed returns the whole feed as a zip archive. The slice is shared and
 // must be treated as read-only.
 func GTFSFeed() []byte {
-	key := strconv.FormatUint(CalendarGeneration(), 10)
-	return gtfsZip.get(key, func(string) []byte { return buildGTFSFeed() })
+	key := fmt.Sprintf("%d/%d/%s", store.Generation(), CalendarGeneration(), dayKey(time.Now().In(Tehran())))
+
+	gtfsCache.mu.Lock()
+	defer gtfsCache.mu.Unlock()
+	if gtfsCache.key != key || gtfsCache.feed == nil {
+		gtfsCache.key, gtfsCache.feed = key, buildGTFSFeed()
+	}
+	return gtfsCache.feed
 }
 
 func buildGTFSFeed() []byte {
@@ -66,7 +79,7 @@ func buildGTFSFeed() []byte {
 			return // header only: omit the file rather than ship an empty table
 		}
 		// A fixed modification time keeps the archive byte-identical across
-		// restarts, so the ETag a client cached stays valid.
+		// restarts on the same day, so the ETag a client cached stays valid.
 		hdr := &zip.FileHeader{Name: name, Method: zip.Deflate}
 		hdr.Modified = time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)
 		w, err := zw.CreateHeader(hdr)
@@ -171,7 +184,7 @@ func gtfsRoutes(lines []models.MetroLineInfo) [][]string {
 }
 
 func gtfsCalendar() [][]string {
-	start := time.Now()
+	start := time.Now().In(Tehran())
 	end := start.AddDate(1, 0, 0)
 	const d = "20060102"
 	return [][]string{
@@ -289,7 +302,7 @@ func gtfsTrips(lines []models.MetroLineInfo) (trips, stopTimes, shapes [][]strin
 					})
 
 					for i, s := range seq {
-						t := depTime.Add(time.Duration(offsets[i]) * time.Minute).Format("15:04:05")
+						t := gtfsClock(depTime.Hour()*60 + depTime.Minute() + offsets[i])
 						stopTimes = append(stopTimes, []string{tripID, t, t, s.ID, strconv.Itoa(i + 1)})
 					}
 				}
@@ -297,6 +310,13 @@ func gtfsTrips(lines []models.MetroLineInfo) (trips, stopTimes, shapes [][]strin
 		}
 	}
 	return trips, stopTimes, shapes
+}
+
+// gtfsClock formats minutes after midnight as a GTFS time. GTFS counts past 24:00
+// for a trip that runs over midnight, because the service day has not changed;
+// wrapping to 00:10 would put the stop before the trip began.
+func gtfsClock(minutes int) string {
+	return fmt.Sprintf("%02d:%02d:00", minutes/60, minutes%60)
 }
 
 // gtfsTransfers publishes the interchange edges, but only where both ends are
@@ -383,7 +403,7 @@ func gtfsTranslations(lines []models.MetroLineInfo, stops map[string]models.Rich
 
 func gtfsFeedInfo() [][]string {
 	n := configs.MetroNetworkInfo.Network
-	start := time.Now()
+	start := time.Now().In(Tehran())
 	const d = "20060102"
 	url := n.Website
 	if url == "" {

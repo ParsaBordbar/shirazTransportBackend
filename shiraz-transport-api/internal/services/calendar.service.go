@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -27,8 +28,11 @@ const (
 func dayKey(t time.Time) string { return t.Format("2006-01-02") }
 
 type calendarCacheState struct {
-	mu         sync.RWMutex
-	holidays   map[string][]string
+	mu       sync.RWMutex
+	holidays map[string][]string
+	// sorted is holidays as date-ordered records, built when the map is replaced,
+	// since /calendar/today and the GTFS feed ask for them on every call.
+	sorted     []models.Holiday
 	years      []int
 	fetchedAt  time.Time
 	lastErr    string
@@ -53,29 +57,13 @@ func StartHolidayCache() {
 		log.Print("holiday calendar: CALANDER_API not set, every day will use the weekday timetable")
 		return
 	}
-
-	go func() {
-		backoff := 5 * time.Second
-		for attempt := 1; attempt <= 4; attempt++ {
-			if err := refreshHolidayCache(); err == nil {
-				break
-			} else {
-				log.Printf("holiday calendar: warm-up attempt %d failed: %v", attempt, err)
-			}
-			time.Sleep(backoff)
-			backoff *= 2
-		}
-
-		ticker := time.NewTicker(calendarTTL)
-		defer ticker.Stop()
-		for range ticker.C {
-			if err := refreshHolidayCache(); err != nil {
-				log.Printf("holiday calendar: refresh failed: %v", err)
-			}
-		}
-	}()
+	keepFresh("holiday calendar", calendarTTL, refreshHolidayCache)
 }
 
+// refreshHolidayCache loads the years around today. It returns an error when any
+// year failed, even though the others are stored, so keepFresh retries: a next year
+// that is not published yet would otherwise leave no holidays after Nowruz until
+// the six-month refresh. Holidays already known for a failed year are kept.
 func refreshHolidayCache() error {
 	now := time.Now().In(Tehran())
 	jy, _, _ := utils.JalaliOf(now)
@@ -107,27 +95,63 @@ func refreshHolidayCache() error {
 		loaded = append(loaded, y)
 	}
 
-	if len(loaded) == 0 {
-		calendarCache.mu.Lock()
-		calendarCache.lastErr = firstErr.Error()
-		calendarCache.mu.Unlock()
-		return firstErr
-	}
-
 	calendarCache.mu.Lock()
-	calendarCache.holidays = merged
-	calendarCache.years = loaded
-	calendarCache.fetchedAt = time.Now()
-	calendarCache.generation++
+	defer calendarCache.mu.Unlock()
+
 	if firstErr != nil {
 		calendarCache.lastErr = firstErr.Error()
 	} else {
 		calendarCache.lastErr = ""
 	}
-	calendarCache.mu.Unlock()
+	if len(loaded) == 0 {
+		return firstErr
+	}
 
+	if firstErr != nil {
+		for date, occasions := range calendarCache.holidays {
+			if _, ok := merged[date]; !ok {
+				merged[date] = occasions
+			}
+		}
+		for _, y := range calendarCache.years {
+			if !slices.Contains(loaded, y) {
+				loaded = append(loaded, y)
+			}
+		}
+		slices.Sort(loaded)
+	}
+
+	calendarCache.replace(merged, loaded, time.Now())
 	log.Printf("holiday calendar: %d holidays across years %v", len(merged), loaded)
-	return nil
+	return firstErr
+}
+
+// replace installs a new holiday index. The caller holds mu.
+func (c *calendarCacheState) replace(holidays map[string][]string, years []int, at time.Time) {
+	c.holidays = holidays
+	c.sorted = sortedHolidays(holidays)
+	c.years = years
+	c.fetchedAt = at
+	c.generation++
+}
+
+func sortedHolidays(holidays map[string][]string) []models.Holiday {
+	out := make([]models.Holiday, 0, len(holidays))
+	for date, occasions := range holidays {
+		t, err := time.ParseInLocation("2006-01-02", date, Tehran())
+		if err != nil {
+			continue
+		}
+		jy, jm, jd := utils.JalaliOf(t)
+		out = append(out, models.Holiday{
+			Date:      date,
+			JalaliDMY: fmt.Sprintf("%04d/%02d/%02d", jy, jm, jd),
+			Occasions: occasions,
+			Weekday:   t.Weekday().String(),
+		})
+	}
+	slices.SortFunc(out, func(a, b models.Holiday) int { return strings.Compare(a.Date, b.Date) })
+	return out
 }
 
 func fetchCalendarYear(jy int) ([]models.CalendarMonth, error) {
@@ -272,33 +296,26 @@ func CalendarGeneration() uint64 {
 	return calendarCache.generation
 }
 
-// Holidays lists the cached holidays in date order; jalaliYear of 0 means every cached year.
+// Holidays lists the cached holidays in date order; jalaliYear of 0 means every
+// cached year. The records are shared and must be treated as read-only.
 func Holidays(jalaliYear int) []models.Holiday {
 	calendarCache.mu.RLock()
-	snapshot := make(map[string][]string, len(calendarCache.holidays))
-	for k, v := range calendarCache.holidays {
-		snapshot[k] = v
-	}
+	sorted := calendarCache.sorted
 	calendarCache.mu.RUnlock()
 
-	out := make([]models.Holiday, 0, len(snapshot))
-	for date, occasions := range snapshot {
-		t, err := time.ParseInLocation("2006-01-02", date, Tehran())
-		if err != nil {
-			continue
+	if jalaliYear == 0 {
+		if sorted == nil {
+			return []models.Holiday{}
 		}
-		jy, jm, jd := utils.JalaliOf(t)
-		if jalaliYear != 0 && jy != jalaliYear {
-			continue
-		}
-		out = append(out, models.Holiday{
-			Date:      date,
-			JalaliDMY: fmt.Sprintf("%04d/%02d/%02d", jy, jm, jd),
-			Occasions: append([]string(nil), occasions...),
-			Weekday:   t.Weekday().String(),
-		})
+		return sorted
 	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Date < out[j].Date })
+	prefix := fmt.Sprintf("%04d/", jalaliYear)
+	out := make([]models.Holiday, 0, 32)
+	for _, h := range sorted {
+		if strings.HasPrefix(h.JalaliDMY, prefix) {
+			out = append(out, h)
+		}
+	}
 	return out
 }
 
@@ -485,20 +502,19 @@ func networkServiceWindow(holiday bool) (first, last time.Time, ok bool) {
 }
 
 func nextHolidayAfter(now time.Time) *models.UpcomingHoliday {
-	today := now.Format("2006-01-02")
-	for _, h := range Holidays(0) {
-		if h.Date <= today {
-			continue
-		}
-		t, err := time.ParseInLocation("2006-01-02", h.Date, now.Location())
-		if err != nil {
-			continue
-		}
-		midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-		return &models.UpcomingHoliday{
-			Holiday:  h,
-			DaysAway: int(t.Sub(midnight).Hours() / 24),
-		}
+	today := dayKey(now)
+	sorted := Holidays(0)
+	i := sort.Search(len(sorted), func(i int) bool { return sorted[i].Date > today })
+	if i == len(sorted) {
+		return nil
 	}
-	return nil
+	h := sorted[i]
+	t, err := time.Parse("2006-01-02", h.Date)
+	if err != nil {
+		return nil
+	}
+	// Counted between UTC midnights, so a daylight-saving change in between
+	// cannot lose a day to a 23-hour difference.
+	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	return &models.UpcomingHoliday{Holiday: h, DaysAway: int(t.Sub(midnight).Hours() / 24)}
 }

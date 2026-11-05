@@ -21,14 +21,34 @@ import (
 // per minute per pair would mint 1440 × stations² entries. The overlay is a few
 // map lookups over an already-cached plan, so there is nothing worth caching.
 
-// ScheduleTrip places a plan on the clock, starting from departAfter ("HH:MM",
-// empty meaning now in Asia/Tehran). The plan is read, never modified — it is
-// the shared cached value.
-func ScheduleTrip(plan *models.TripPlan, departAfter string, holiday bool) (*models.TripSchedule, error) {
+// ScheduleTripOn is ScheduleTrip with the service day resolved from the calendar
+// for the date on, unless holiday forces one. /trip used to take the timetable
+// from the caller alone, so on a public holiday it boarded riders onto a line
+// that /schedules/next correctly reported closed.
+func ScheduleTripOn(plan *models.TripPlan, departAfter string, walkMinutes int, holiday *bool, on time.Time) (*models.TripSchedule, error) {
+	day := resolveServiceDay(on, holiday)
+	sched, err := ScheduleTrip(plan, departAfter, walkMinutes, day.Holiday)
+	if err != nil {
+		return nil, err
+	}
+	sched.Day = &day
+	return sched, nil
+}
+
+// ScheduleTrip places a plan on the clock for a rider leaving at departAfter
+// ("HH:MM", empty meaning now in the city's timezone) with walkMinutes to reach
+// the platform. The plan is read, never modified — it is the shared cached value.
+//
+// The walk is added here, on the clock itself, rather than to the "HH:MM" string:
+// a rider leaving at 23:58 reaches the platform after midnight, past the last
+// train, and formatting that back to "00:10" would wrap it to the start of the
+// same day's timetable and quote a six-hour wait for the first morning train.
+func ScheduleTrip(plan *models.TripPlan, departAfter string, walkMinutes int, holiday bool) (*models.TripSchedule, error) {
 	start, err := parseClock(departAfter)
 	if err != nil {
 		return nil, err
 	}
+	start = start.Add(time.Duration(walkMinutes) * time.Minute)
 
 	sched := &models.TripSchedule{
 		DepartAfter: start.Format(clockLayout),

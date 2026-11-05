@@ -1,6 +1,9 @@
 package middleware
 
 import (
+	"io"
+	"net"
+	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"sync"
@@ -328,5 +331,77 @@ func TestHeavyLimitIsSpentBeforeTheGlobalOne(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != fiber.StatusOK {
 		t.Errorf("GET /api/v2/health = %d, want 200 — the heavy limit must not throttle cheap routes", resp.StatusCode)
+	}
+}
+
+// Fiber routes case-insensitively, so a differently capitalised path reaches the
+// same handler and must be billed and cached the same way.
+func TestPathClassificationIgnoresCase(t *testing.T) {
+	if !isHeavyPath("/API/v2/TRIP") {
+		t.Error("/API/v2/TRIP escaped the heavy budget")
+	}
+	if !isHeavyPath("/api/v2/lines/line1/GEOJSON") {
+		t.Error("/api/v2/lines/line1/GEOJSON escaped the heavy budget")
+	}
+	if !isLivePath("/API/V2/calendar/today") {
+		t.Error("/API/V2/calendar/today was classed as static")
+	}
+	if !isWritablePath("/API/V2/HISTORY") {
+		t.Error("/API/V2/HISTORY reaches the history handler but was refused as read-only")
+	}
+}
+
+// A proxy pools its upstream connections, so one client's requests arrive over
+// different connections, each with its own header buffer. The limiter keeps its key
+// past the request, so a key aliasing one of those buffers stops matching as soon
+// as the client turns up on another: it gets a fresh budget every time.
+func TestForwardedClientKeepsItsBudgetAcrossProxyConnections(t *testing.T) {
+	const maxPerMin = 4
+
+	app := fiber.New(fiber.Config{
+		DisableStartupMessage: true,
+		ProxyHeader:           fiber.HeaderXForwardedFor,
+		EnableIPValidation:    true,
+	})
+	Register(app, Options{CORSOrigins: "*", RateLimitPerMin: maxPerMin, StaticMaxAge: time.Hour})
+	app.Get("/x", func(c *fiber.Ctx) error { return c.SendString("ok") })
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go app.Listener(ln) //nolint:errcheck // ended by Shutdown below
+	defer app.Shutdown()
+
+	clients := []string{"203.0.113.11", "203.0.113.12", "203.0.113.13"}
+	conns := make([]*http.Client, len(clients))
+	for i := range conns {
+		conns[i] = &http.Client{Transport: &http.Transport{MaxConnsPerHost: 1, MaxIdleConnsPerHost: 1}}
+	}
+	send := func(conn *http.Client, ip string) int {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodGet, "http://"+ln.Addr().String()+"/x", nil)
+		req.Header.Set("X-Forwarded-For", ip)
+		resp, err := conn.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		_, _ = io.Copy(io.Discard, resp.Body)
+		return resp.StatusCode
+	}
+
+	// Every round moves each client to a different connection.
+	for round := range maxPerMin {
+		for i, ip := range clients {
+			if got := send(conns[(i+round)%len(conns)], ip); got != fiber.StatusOK {
+				t.Fatalf("round %d, client %s = %d, want 200: budget spent by someone else", round, ip, got)
+			}
+		}
+	}
+	for i, ip := range clients {
+		if got := send(conns[(i+maxPerMin)%len(conns)], ip); got != fiber.StatusTooManyRequests {
+			t.Errorf("client %s past its budget = %d, want 429", ip, got)
+		}
 	}
 }

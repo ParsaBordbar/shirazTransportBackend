@@ -341,3 +341,22 @@ func TestHistoryTokensAreUnique(t *testing.T) {
 		seen[tok] = true
 	}
 }
+
+// Hex decoding accepts either case, but one token must keep one Redis key, or its
+// holder could mint a new key per capitalisation of the same token.
+func TestHistoryTokenCaseDoesNotChangeItsKey(t *testing.T) {
+	startTestHistory(t)
+	tok := mustMint(t)
+
+	_, lower, err := authorize(tok)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, upper, err := authorize(strings.ToUpper(tok))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lower != upper {
+		t.Errorf("keys differ: %q and %q", lower, upper)
+	}
+}

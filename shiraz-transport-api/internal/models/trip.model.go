@@ -101,6 +101,8 @@ type TripSchedule struct {
 	// times are a lower bound rather than a schedule.
 	Timetabled bool   `json:"timetabled"`
 	Note       string `json:"note,omitempty"`
+	// Day is the service day the times were resolved against.
+	Day *ServiceDay `json:"day,omitempty"`
 }
 
 // TripResponse is what /trip returns. It embeds the cached TripPlan, so every

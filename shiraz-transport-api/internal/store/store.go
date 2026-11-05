@@ -306,6 +306,9 @@ func buildLineConnections() {
 
 	for i := range configs.MetroLines.Lines {
 		conns := byLineID[configs.MetroLines.Lines[i].ID]
+		if conns == nil {
+			conns = []models.LineConnection{}
+		}
 		sort.SliceStable(conns, func(a, b int) bool {
 			if conns[a].StationID != conns[b].StationID {
 				return conns[a].StationID < conns[b].StationID

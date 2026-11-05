@@ -109,6 +109,8 @@ func main() {
 		defer swaggerMu.Unlock()
 		docs.SwaggerInfo.Host = swaggerHost(c)
 		docs.SwaggerInfo.Schemes = []string{swaggerScheme(c)}
+		// doc.json reflects the request's Host, so a shared cache must not keep it.
+		c.Set(fiber.HeaderCacheControl, "no-store")
 		return fiberSwagger.HandlerDefault(c)
 	})
 

@@ -45,11 +45,15 @@ var heavyPrefixes = []string{
 const writablePrefix = "/api/v2/history"
 
 func isWritablePath(path string) bool {
+	path = strings.ToLower(path)
 	return path == writablePrefix || strings.HasPrefix(path, writablePrefix+"/")
 }
 
-// isHeavyPath reports whether a path is billed against the heavy budget.
+// isHeavyPath reports whether a path is billed against the heavy budget. Fiber
+// routes case-insensitively, so /api/v2/TRIP reaches the same handler; comparing
+// the raw path would let a client skip this budget by changing a letter's case.
 func isHeavyPath(path string) bool {
+	path = strings.ToLower(path)
 	if strings.HasSuffix(path, "/geojson") {
 		return true
 	}

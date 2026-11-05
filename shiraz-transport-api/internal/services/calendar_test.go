@@ -36,16 +36,12 @@ func loadFixtureCalendar(t *testing.T) {
 
 	calendarCache.mu.Lock()
 	prev, prevYears, prevAt := calendarCache.holidays, calendarCache.years, calendarCache.fetchedAt
-	calendarCache.holidays = merged
-	calendarCache.years = []int{1405}
-	calendarCache.fetchedAt = time.Now()
-	calendarCache.generation++
+	calendarCache.replace(merged, []int{1405}, time.Now())
 	calendarCache.mu.Unlock()
 
 	t.Cleanup(func() {
 		calendarCache.mu.Lock()
-		calendarCache.holidays, calendarCache.years, calendarCache.fetchedAt = prev, prevYears, prevAt
-		calendarCache.generation++
+		calendarCache.replace(prev, prevYears, prevAt)
 		calendarCache.mu.Unlock()
 	})
 }
@@ -140,12 +136,12 @@ func TestServiceOverrideIsMarked(t *testing.T) {
 // A cold cache must answer weekday service, marked as assumed rather than looked up.
 func TestColdCacheFallsBackToWeekday(t *testing.T) {
 	calendarCache.mu.Lock()
-	prev := calendarCache.holidays
-	calendarCache.holidays = nil
+	prev, prevYears, prevAt := calendarCache.holidays, calendarCache.years, calendarCache.fetchedAt
+	calendarCache.replace(nil, nil, time.Time{})
 	calendarCache.mu.Unlock()
 	defer func() {
 		calendarCache.mu.Lock()
-		calendarCache.holidays = prev
+		calendarCache.replace(prev, prevYears, prevAt)
 		calendarCache.mu.Unlock()
 	}()
 
@@ -357,12 +353,12 @@ func TestNextHolidayIsAhead(t *testing.T) {
 // A cold cache has no holiday to look ahead to and must not invent one.
 func TestNextHolidayAbsentOnColdCache(t *testing.T) {
 	calendarCache.mu.Lock()
-	prev := calendarCache.holidays
-	calendarCache.holidays = nil
+	prev, prevYears, prevAt := calendarCache.holidays, calendarCache.years, calendarCache.fetchedAt
+	calendarCache.replace(nil, nil, time.Time{})
 	calendarCache.mu.Unlock()
 	defer func() {
 		calendarCache.mu.Lock()
-		calendarCache.holidays = prev
+		calendarCache.replace(prev, prevYears, prevAt)
 		calendarCache.mu.Unlock()
 	}()
 

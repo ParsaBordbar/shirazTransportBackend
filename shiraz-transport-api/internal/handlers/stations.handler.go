@@ -7,20 +7,17 @@ import (
 )
 
 // GetStations godoc
-// @Summary      Live OSM station lookup (legacy)
-// @Description  Queries the Nominatim (OpenStreetMap) API live on every call and returns matching subway stations in Shiraz. Response is a slim model with name and basic extra tags only. Prefer GET /stations/osm for the full cached dataset.
+// @Summary      OSM station names (legacy)
+// @Description  The cached Nominatim (OpenStreetMap) stations in a slim model with name and basic extra tags only. Prefer GET /stations/osm for the full records.
 // @Tags         Legacy
 // @Produce      json
 // @Success      200  {array}   services.NominatimSubwayEntrance
-// @Failure      502  {object}  models.APIError
+// @Failure      503  {object}  models.APIError
 // @Router       /stations [get]
 func GetStations(c *fiber.Ctx) error {
-	svc := services.NewStationService()
-	stations, err := svc.FetchStations()
-	if err != nil {
-		// The failure is upstream at Nominatim, not in this service — 502 is the
-		// honest status for a caller deciding whether to retry.
-		return upstreamFailed(c, "nominatim lookup failed: "+err.Error())
+	stations := services.SlimCachedStations()
+	if stations == nil {
+		return unavailable(c, "OSM station cache is not ready yet — please retry in a few seconds")
 	}
 	return c.JSON(stations)
 }

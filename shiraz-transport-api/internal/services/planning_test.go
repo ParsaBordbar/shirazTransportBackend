@@ -73,7 +73,7 @@ func TestScheduleTripCountsTheWait(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sched, err := ScheduleTrip(plan, "08:07", false)
+	sched, err := ScheduleTrip(plan, "08:07", 0, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestScheduleTripAfterLastTrain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sched, err := ScheduleTrip(plan, "23:45", false)
+	sched, err := ScheduleTrip(plan, "23:45", 0, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestScheduleTripBoardsLineTwoTimetable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sched, err := ScheduleTrip(plan, "08:00", false)
+	sched, err := ScheduleTrip(plan, "08:00", 0, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestScheduleTripRefusesClosedLine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sched, err := ScheduleTrip(plan, "08:00", true)
+	sched, err := ScheduleTrip(plan, "08:00", 0, true)
 	if err != nil {
 		t.Fatal(err)
 	}

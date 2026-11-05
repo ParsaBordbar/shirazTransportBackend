@@ -66,10 +66,7 @@ func CalculateSchedule(originID, destID string, holiday bool) (*models.ScheduleC
 // CalculateScheduleOn is CalculateSchedule with the service day resolved from the calendar
 // when holiday is nil.
 func CalculateScheduleOn(originID, destID string, holiday *bool, on time.Time) (*models.ScheduleCalcResponse, error) {
-	day := ServiceOn(on)
-	if holiday != nil {
-		day = overrideService(day, *holiday)
-	}
+	day := resolveServiceDay(on, holiday)
 	resp, err := calculateSchedule(originID, destID, day.Holiday)
 	if err != nil {
 		return nil, err
@@ -144,10 +141,7 @@ func NextTrains(stationID, at string, holiday bool, limit int) (*models.NextTrai
 
 // NextTrainsOn is NextTrains with the service day resolved from the calendar when holiday is nil.
 func NextTrainsOn(stationID, at string, holiday *bool, limit int, on time.Time) (*models.NextTrainsResponse, error) {
-	day := ServiceOn(on)
-	if holiday != nil {
-		day = overrideService(day, *holiday)
-	}
+	day := resolveServiceDay(on, holiday)
 	resp, err := nextTrains(stationID, at, day.Holiday, limit)
 	if err != nil {
 		return nil, err
@@ -157,6 +151,15 @@ func NextTrainsOn(stationID, at string, holiday *bool, limit int, on time.Time) 
 		resp.Departures = nil
 	}
 	return resp, nil
+}
+
+// resolveServiceDay is the calendar's answer for a date, unless holiday forces one.
+func resolveServiceDay(on time.Time, holiday *bool) models.ServiceDay {
+	day := ServiceOn(on)
+	if holiday != nil {
+		day = overrideService(day, *holiday)
+	}
+	return day
 }
 
 func overrideService(day models.ServiceDay, holiday bool) models.ServiceDay {

@@ -4,6 +4,7 @@ import (
 	"container/heap"
 	"fmt"
 	"math"
+	"slices"
 
 	"shiraztransport/internal/configs"
 	"shiraztransport/internal/models"
@@ -64,6 +65,10 @@ func (pq *priorityQueue) Pop() any {
 // than checking the finished path is what makes an accessible route possible at
 // all: a route that changes lines at a different interchange is still a valid
 // answer, and only the search can find it.
+//
+// A transfer out of the origin or into the destination costs nothing. Both sides
+// of an interchange are one physical station, so a rider who starts or ends there
+// does not change trains; charging for it would also skew which route wins.
 func shortestPath(originID, destID string, allow func(from string, e store.Edge) bool) ([]string, int, error) {
 	dist := map[string]int{originID: 0}
 	prev := map[string]string{}
@@ -87,7 +92,11 @@ func shortestPath(originID, destID string, allow func(from string, e store.Edge)
 			if done[e.To] || !allow(cur.id, e) {
 				continue
 			}
-			alt := cur.minutes + e.Minutes
+			cost := e.Minutes
+			if e.Kind == store.EdgeTransfer && (cur.id == originID || e.To == destID) {
+				cost = 0
+			}
+			alt := cur.minutes + cost
 			if best, seen := dist[e.To]; !seen || alt < best {
 				dist[e.To] = alt
 				prev[e.To] = cur.id
@@ -186,7 +195,7 @@ func PlanTripWith(originID, destID string, opts TripOptions) (*models.TripPlan, 
 	if err != nil {
 		return nil, err
 	}
-	if originID == destID {
+	if sameStation(originID, destID) {
 		return nil, fmt.Errorf("origin and destination are the same station")
 	}
 
@@ -220,6 +229,31 @@ func PlanTripWith(originID, destID string, opts TripOptions) (*models.TripPlan, 
 	return plan, nil
 }
 
+// sameStation reports whether two records are one place to a rider: the same
+// ID, or the two sides of an interchange.
+func sameStation(a, b string) bool {
+	return a == b || slices.Contains(store.PartnersOf(a), b)
+}
+
+// trimInterchangeEnds drops a transfer edge from either end of a path. The search
+// charges nothing for those (see shortestPath), and no train is involved, so they
+// must not surface as a change of line, or as a zero-stop ride on a line the rider
+// never boards.
+func trimInterchangeEnds(path []string) []string {
+	onSameLine := func(a, b string) bool {
+		sa, _ := stationByID(a)
+		sb, _ := stationByID(b)
+		return sa.LineID == sb.LineID
+	}
+	if len(path) > 2 && !onSameLine(path[0], path[1]) {
+		path = path[1:]
+	}
+	if n := len(path); n > 2 && !onSameLine(path[n-2], path[n-1]) {
+		path = path[:n-1]
+	}
+	return path
+}
+
 func computeTripPlan(originID, destID string, opts TripOptions) (*models.TripPlan, error) {
 	origin, _ := stationByID(originID)
 	dest, _ := stationByID(destID)
@@ -233,6 +267,7 @@ func computeTripPlan(originID, destID string, opts TripOptions) (*models.TripPla
 	if err != nil {
 		return nil, err
 	}
+	path = trimInterchangeEnds(path)
 
 	plan := &models.TripPlan{
 		Origin:          originID,
@@ -261,6 +296,14 @@ func computeTripPlan(originID, destID string, opts TripOptions) (*models.TripPla
 		segEndStation, _ := stationByID(path[j-1])
 
 		stops := j - 1 - i
+		if stops == 0 {
+			// Changed onto this line only to change again: nothing was ridden.
+			if j < len(path) {
+				plan.Transfers++
+			}
+			i = j
+			continue
+		}
 		plan.TotalStops += stops
 
 		startIdx, _ := store.IndexOnLine(segStartStation.ID)
@@ -314,7 +357,7 @@ func computeTripPlan(originID, destID string, opts TripOptions) (*models.TripPla
 	// Step-free means the stations the rider actually uses — board, change,
 	// alight — are step-free. A station the train merely passes through is not
 	// part of that, which is the same rule stepFreeEdge routes by.
-	for _, id := range usedStations(plan) {
+	for _, id := range append(usedStations(plan), originID, destID) {
 		if !stepFree(id) {
 			plan.Accessible = false
 			break

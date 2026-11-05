@@ -82,7 +82,7 @@ func computeNetworkStatistics() models.NetworkStats {
 
 	stats.CheapestFareToman = math.MaxInt32
 	for _, f := range configs.MetroFares.Fares {
-		if f.Trips == nil && !f.RequiresID && f.PriceToman < stats.CheapestFareToman {
+		if isSingleJourneyFare(f) && f.PriceToman < stats.CheapestFareToman {
 			stats.CheapestFareToman = f.PriceToman
 		}
 	}

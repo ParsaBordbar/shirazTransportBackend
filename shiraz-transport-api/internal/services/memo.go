@@ -1,6 +1,7 @@
 package services
 
 import (
+	"strings"
 	"sync"
 
 	"shiraztransport/internal/store"
@@ -47,6 +48,11 @@ func (m *memo[T]) get(build func() T) T {
 // such as the optional ?line= filter on the GeoJSON endpoints. The key space is
 // bounded by the handlers, which reject unknown line IDs before calling in, so
 // this cannot be grown without limit by a caller.
+//
+// A key often comes straight from c.Query or c.Params, and Fiber strings alias a
+// request buffer that is reused for the connection's next request. So the key is
+// cloned before it is stored or handed to build: build's result is cached too,
+// and it routinely embeds the key (a GeoJSON feature's line_id).
 type keyedMemo[T any] struct {
 	mu     sync.Mutex
 	gen    uint64
@@ -65,6 +71,7 @@ func (m *keyedMemo[T]) get(key string, build func(string) T) T {
 	if v, ok := m.values[key]; ok {
 		return v
 	}
+	key = strings.Clone(key)
 	v := build(key)
 	m.values[key] = v
 	return v
