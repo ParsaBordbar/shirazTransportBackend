@@ -1,17 +1,21 @@
 package models
 
 type MetroLineInfo struct {
-	ID                     string  `json:"id"`
-	Number                 int     `json:"number"`
-	Name                   string  `json:"name"`
-	NameEn                 string  `json:"name_en"`
-	Color                  string  `json:"color"`
-	Status                 string  `json:"status"`
-	From                   string  `json:"from"`
-	FromEn                 string  `json:"from_en"`
-	To                     string  `json:"to"`
-	ToEn                   string  `json:"to_en"`
-	StationCount           int     `json:"station_count"`
+	ID           string `json:"id"`
+	Number       int    `json:"number"`
+	Name         string `json:"name"`
+	NameEn       string `json:"name_en"`
+	Color        string `json:"color"`
+	Status       string `json:"status"`
+	From         string `json:"from"`
+	FromEn       string `json:"from_en"`
+	To           string `json:"to"`
+	ToEn         string `json:"to_en"`
+	StationCount int    `json:"station_count"`
+	// SegmentMinutes is the ride time of each hop, in station order, so it has one
+	// entry fewer than the line has stations. Without it every hop costs the city's
+	// default_segment_minutes. store.TravelMinutes is the only reader that matters.
+	SegmentMinutes         []int   `json:"segment_minutes,omitempty"`
 	LengthKm               float64 `json:"length_km"`
 	Direction              string  `json:"direction"`
 	Operator               string  `json:"operator"`

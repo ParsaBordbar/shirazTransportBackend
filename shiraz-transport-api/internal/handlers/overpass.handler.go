@@ -8,7 +8,7 @@ import (
 
 // GetOverpassStations godoc
 // @Summary      OSM subway stations (Overpass)
-// @Description  Subway station nodes inside the Shiraz bounding box, queried from the Overpass API and cached for 24 hours. Three public mirrors are tried in order, and stale data is served if every mirror is down. Includes the raw OSM tag map alongside the parsed fields.
+// @Description  Subway station nodes inside the city's bounding box, queried from the Overpass API and cached for 24 hours. Three public mirrors are tried in order, and stale data is served if every mirror is down. Includes the raw OSM tag map alongside the parsed fields.
 // @Tags         OSM
 // @Produce      json
 // @Success      200  {object}  services.OverpassDataset
@@ -20,7 +20,7 @@ func GetOverpassStations(c *fiber.Ctx) error {
 
 // GetOverpassLines godoc
 // @Summary      OSM subway routes (Overpass)
-// @Description  Subway route relations for Shiraz from the Overpass API, including colour, terminus names and the ordered list of stop node IDs. Cached for 24 hours.
+// @Description  Subway route relations for the city from the Overpass API, including colour, terminus names and the ordered list of stop node IDs. Cached for 24 hours.
 // @Tags         OSM
 // @Produce      json
 // @Success      200  {object}  services.OverpassDataset
@@ -32,7 +32,7 @@ func GetOverpassLines(c *fiber.Ctx) error {
 
 // GetOverpassEntrances godoc
 // @Summary      OSM station entrances (Overpass)
-// @Description  Subway entrance and stop-position nodes for Shiraz, with wheelchair tags where OSM has them. Cached for 24 hours.
+// @Description  Subway entrance and stop-position nodes for the city, with wheelchair tags where OSM has them. Cached for 24 hours.
 // @Tags         OSM
 // @Produce      json
 // @Success      200  {object}  services.OverpassDataset
@@ -44,7 +44,7 @@ func GetOverpassEntrances(c *fiber.Ctx) error {
 
 // GetOverpassAmenities godoc
 // @Summary      OSM amenities near the network (Overpass)
-// @Description  Bus stops, bicycle parking, car parks, ATMs and taxi ranks inside the Shiraz bounding box — the last-mile context around metro stations. Cached for 24 hours.
+// @Description  Bus stops, bicycle parking, car parks, ATMs and taxi ranks inside the city's bounding box — the last-mile context around metro stations. Cached for 24 hours.
 // @Tags         OSM
 // @Produce      json
 // @Success      200  {object}  services.OverpassDataset

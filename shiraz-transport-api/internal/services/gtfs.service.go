@@ -30,12 +30,14 @@ import (
 // already moves holidays off the weekday service.
 
 const (
-	gtfsAgencyID = "shirazmetro"
 	// GTFS route_type 1 is "Subway, Metro".
 	gtfsRouteTypeSubway = "1"
 	gtfsServiceWeekday  = "weekday"
 	gtfsServiceHoliday  = "holiday"
 )
+
+// gtfsAgencyID identifies the operator across the feed's tables.
+func gtfsAgencyID() string { return configs.City.ID + "metro" }
 
 // gtfsCache holds the one current archive. Zipping a few thousand rows on every
 // request would make this the most expensive endpoint in the API by a wide margin.
@@ -51,7 +53,7 @@ var gtfsCache struct {
 // GTFSFeed returns the whole feed as a zip archive. The slice is shared and
 // must be treated as read-only.
 func GTFSFeed() []byte {
-	key := fmt.Sprintf("%d/%d/%s", store.Generation(), CalendarGeneration(), dayKey(time.Now().In(Tehran())))
+	key := fmt.Sprintf("%d/%d/%s", store.Generation(), CalendarGeneration(), dayKey(cityNow()))
 
 	gtfsCache.mu.Lock()
 	defer gtfsCache.mu.Unlock()
@@ -115,7 +117,7 @@ func buildGTFSFeed() []byte {
 func operationalLines() []models.MetroLineInfo {
 	var out []models.MetroLineInfo
 	for _, l := range configs.MetroLines.Lines {
-		if l.Status == "operational" {
+		if l.Status == store.StatusOperational {
 			out = append(out, l)
 		}
 	}
@@ -124,17 +126,9 @@ func operationalLines() []models.MetroLineInfo {
 
 func gtfsAgency() [][]string {
 	n := configs.MetroNetworkInfo.Network
-	tz := n.Timezone
-	if tz == "" {
-		tz = "Asia/Tehran"
-	}
-	url := n.Website
-	if url == "" {
-		url = "https://www.shirazmetro.ir"
-	}
 	return [][]string{
 		{"agency_id", "agency_name", "agency_url", "agency_timezone", "agency_lang", "agency_phone"},
-		{gtfsAgencyID, n.OperatorEn, url, tz, "fa", n.Phone},
+		{gtfsAgencyID(), n.OperatorEn, n.Website, configs.City.Timezone, configs.City.Language, n.Phone},
 	}
 }
 
@@ -143,7 +137,7 @@ func gtfsStops(stops map[string]models.RichStation) [][]string {
 	for _, s := range sortedStops(stops) {
 		rows = append(rows, []string{
 			s.ID,
-			s.Name, // agency_lang is fa; the English name ships in translations.txt
+			s.Name, // in agency_lang; the English name ships in translations.txt
 			strconv.FormatFloat(s.Lat, 'f', 6, 64),
 			strconv.FormatFloat(s.Lon, 'f', 6, 64),
 			"0",
@@ -172,7 +166,7 @@ func gtfsRoutes(lines []models.MetroLineInfo) [][]string {
 	for _, l := range lines {
 		rows = append(rows, []string{
 			l.ID,
-			gtfsAgencyID,
+			gtfsAgencyID(),
 			strconv.Itoa(l.Number),
 			l.NameEn,
 			gtfsRouteTypeSubway,
@@ -184,7 +178,7 @@ func gtfsRoutes(lines []models.MetroLineInfo) [][]string {
 }
 
 func gtfsCalendar() [][]string {
-	start := time.Now().In(Tehran())
+	start := cityNow()
 	end := start.AddDate(1, 0, 0)
 	const d = "20060102"
 	return [][]string{
@@ -197,10 +191,10 @@ func gtfsCalendar() [][]string {
 func gtfsCalendarDates() [][]string {
 	rows := [][]string{{"service_id", "date", "exception_type"}}
 	const d = "20060102"
-	today := time.Now().In(Tehran())
+	today := cityNow()
 
 	for _, h := range Holidays(0) {
-		t, err := time.ParseInLocation("2006-01-02", h.Date, Tehran())
+		t, err := time.ParseInLocation("2006-01-02", h.Date, configs.City.Location())
 		if err != nil || t.Before(today.AddDate(0, 0, -1)) {
 			continue // a past exception is noise in a feed that starts today
 		}
@@ -323,7 +317,7 @@ func gtfsClock(minutes int) string {
 // in the feed — an edge to a station on an unbuilt line would dangle.
 func gtfsTransfers(stops map[string]models.RichStation) [][]string {
 	rows := [][]string{{"from_stop_id", "to_stop_id", "transfer_type", "min_transfer_time"}}
-	secs := strconv.Itoa(store.TransferMinutes * 60)
+	secs := strconv.Itoa(store.TransferMinutes() * 60)
 	for _, s := range sortedStops(stops) {
 		for _, p := range store.PartnersOf(s.ID) {
 			if _, ok := stops[p]; !ok {
@@ -347,8 +341,8 @@ func gtfsFareAttributes(lines []models.MetroLineInfo) [][]string {
 		}
 		rows = append(rows, []string{
 			f.ID,
-			strconv.Itoa(f.PriceIRR),
-			"IRR",
+			strconv.Itoa(f.Price),
+			configs.MetroFares.Currency,
 			"1", // paid before boarding
 			transfers,
 		})
@@ -384,9 +378,9 @@ func singleJourneyFares(lines []models.MetroLineInfo) []models.Fare {
 	return out
 }
 
-// gtfsTranslations carries the English names. The feed's own language is
-// Persian, matching the signage a rider sees, and GTFS-Translations is the
-// spec's way to ship the second language without a second feed.
+// gtfsTranslations carries the second language. The feed's own language is the
+// city's, matching the signage a rider sees, and GTFS-Translations is the spec's
+// way to ship another without a second feed.
 func gtfsTranslations(lines []models.MetroLineInfo, stops map[string]models.RichStation) [][]string {
 	rows := [][]string{{"table_name", "field_name", "language", "translation", "record_id"}}
 	for _, s := range sortedStops(stops) {
@@ -396,22 +390,18 @@ func gtfsTranslations(lines []models.MetroLineInfo, stops map[string]models.Rich
 		rows = append(rows, []string{"stops", "stop_name", "en", s.NameEn, s.ID})
 	}
 	for _, l := range lines {
-		rows = append(rows, []string{"routes", "route_long_name", "fa", l.Name, l.ID})
+		rows = append(rows, []string{"routes", "route_long_name", configs.City.Language, l.Name, l.ID})
 	}
 	return rows
 }
 
 func gtfsFeedInfo() [][]string {
 	n := configs.MetroNetworkInfo.Network
-	start := time.Now().In(Tehran())
+	start := cityNow()
 	const d = "20060102"
-	url := n.Website
-	if url == "" {
-		url = "https://www.shirazmetro.ir"
-	}
 	return [][]string{
 		{"feed_publisher_name", "feed_publisher_url", "feed_lang", "default_lang", "feed_start_date", "feed_end_date", "feed_version"},
-		{n.OperatorEn, url, "fa", "en", start.Format(d), start.AddDate(1, 0, 0).Format(d),
+		{n.OperatorEn, n.Website, configs.City.Language, "en", start.Format(d), start.AddDate(1, 0, 0).Format(d),
 			start.Format("2006-01-02") + "-g" + strconv.FormatUint(store.Generation(), 10)},
 	}
 }

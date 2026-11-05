@@ -10,9 +10,8 @@ const docTemplate = `{
         "description": "{{escape .Description}}",
         "title": "{{.Title}}",
         "contact": {
-            "name": "Shiraz Transport API",
-            "url": "https://github.com/ParsaBordbar/shirazMetroBackend",
-            "email": "info@shirazmetro.ir"
+            "name": "City Transport API",
+            "url": "https://github.com/ParsaBordbar/shirazMetroBackend"
         },
         "license": {
             "name": "Open data — station geometry and OSM-derived fields under ODbL"
@@ -420,7 +419,7 @@ const docTemplate = `{
         },
         "/calendar/month": {
             "get": {
-                "description": "Returns a Jalali month ready to draw: every day with its Gregorian date, weekday, holiday flag and occasion, plus ` + "`" + `leading_blanks` + "`" + ` — how many empty cells precede the first day in a Saturday-first grid — so a calendar UI never has to do Jalali arithmetic of its own.\n\nDefaults to the current month in Asia/Tehran. Holidays come from the cached public-holiday calendar; while that cache is cold every day comes back as an ordinary one.",
+                "description": "Returns a Jalali month ready to draw: every day with its Gregorian date, weekday, holiday flag and occasion, plus ` + "`" + `leading_blanks` + "`" + ` — how many empty cells precede the first day in a Saturday-first grid — so a calendar UI never has to do Jalali arithmetic of its own.\n\nDefaults to the current month in the city's timezone. Holidays come from the cached public-holiday calendar; while that cache is cold every day comes back as an ordinary one.",
                 "produces": [
                     "application/json"
                 ],
@@ -454,6 +453,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/models.APIError"
                         }
+                    },
+                    "404": {
+                        "description": "The city does not use the Jalali calendar",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
                     }
                 }
             }
@@ -471,7 +476,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Date as YYYY-MM-DD (default: today in Asia/Tehran)",
+                        "description": "Date as YYYY-MM-DD (default: today in the city's timezone)",
                         "name": "date",
                         "in": "query"
                     }
@@ -565,6 +570,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/models.APIError"
                         }
+                    },
+                    "404": {
+                        "description": "The city does not use the Jalali calendar",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
                     }
                 }
             }
@@ -637,7 +648,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Restrict to a single line (line1 … line4)",
+                        "description": "Restrict to a single line (e.g. line1)",
                         "name": "line",
                         "in": "query"
                     }
@@ -912,7 +923,7 @@ const docTemplate = `{
         },
         "/info": {
             "get": {
-                "description": "Returns general information about the Shiraz Metro network: operator, stats, contact details, accessibility, and geographic bounds.",
+                "description": "Returns general information about the city's metro network: operator, stats, contact details, accessibility, and geographic bounds.",
                 "produces": [
                     "application/json"
                 ],
@@ -978,7 +989,7 @@ const docTemplate = `{
         },
         "/lines/{lineId}": {
             "get": {
-                "description": "Returns metadata for a single line: line1 and line2 are operational, line3 and line4 are under construction (` + "`" + `status` + "`" + `).",
+                "description": "Returns metadata for a single line. ` + "`" + `status` + "`" + ` says whether it is operational or under construction.",
                 "produces": [
                     "application/json"
                 ],
@@ -1048,7 +1059,7 @@ const docTemplate = `{
         },
         "/lines/{lineId}/schedule": {
             "get": {
-                "description": "Returns the published timetable of a line: the first and last train from every station in each direction, and the headway (minutes between trains) the departures are spaced at. Line 1 runs every 5 minutes with a reduced holiday timetable; Line 2 runs every 40 minutes and its holiday tables are empty because the line does not operate on public holidays.",
+                "description": "Returns the published timetable of a line: the first and last train from every station in each direction, and the headway (minutes between trains) the departures are spaced at. A line whose holiday tables are empty does not operate on public holidays.",
                 "produces": [
                     "application/json"
                 ],
@@ -1121,7 +1132,7 @@ const docTemplate = `{
         },
         "/osm/overpass/amenities": {
             "get": {
-                "description": "Bus stops, bicycle parking, car parks, ATMs and taxi ranks inside the Shiraz bounding box — the last-mile context around metro stations. Cached for 24 hours.",
+                "description": "Bus stops, bicycle parking, car parks, ATMs and taxi ranks inside the city's bounding box — the last-mile context around metro stations. Cached for 24 hours.",
                 "produces": [
                     "application/json"
                 ],
@@ -1147,7 +1158,7 @@ const docTemplate = `{
         },
         "/osm/overpass/entrances": {
             "get": {
-                "description": "Subway entrance and stop-position nodes for Shiraz, with wheelchair tags where OSM has them. Cached for 24 hours.",
+                "description": "Subway entrance and stop-position nodes for the city, with wheelchair tags where OSM has them. Cached for 24 hours.",
                 "produces": [
                     "application/json"
                 ],
@@ -1173,7 +1184,7 @@ const docTemplate = `{
         },
         "/osm/overpass/lines": {
             "get": {
-                "description": "Subway route relations for Shiraz from the Overpass API, including colour, terminus names and the ordered list of stop node IDs. Cached for 24 hours.",
+                "description": "Subway route relations for the city from the Overpass API, including colour, terminus names and the ordered list of stop node IDs. Cached for 24 hours.",
                 "produces": [
                     "application/json"
                 ],
@@ -1199,7 +1210,7 @@ const docTemplate = `{
         },
         "/osm/overpass/stations": {
             "get": {
-                "description": "Subway station nodes inside the Shiraz bounding box, queried from the Overpass API and cached for 24 hours. Three public mirrors are tried in order, and stale data is served if every mirror is down. Includes the raw OSM tag map alongside the parsed fields.",
+                "description": "Subway station nodes inside the city's bounding box, queried from the Overpass API and cached for 24 hours. Three public mirrors are tried in order, and stale data is served if every mirror is down. Includes the raw OSM tag map alongside the parsed fields.",
                 "produces": [
                     "application/json"
                 ],
@@ -1225,7 +1236,7 @@ const docTemplate = `{
         },
         "/schedules": {
             "get": {
-                "description": "Returns the Line 1 schedule for all 4 combinations: weekday forward/backward and holiday forward/backward. Prefer GET /lines/{lineId}/schedule, which also serves Line 2.",
+                "description": "Returns the first timetabled line's schedule for all 4 combinations: weekday forward/backward and holiday forward/backward. Prefer GET /lines/{lineId}/schedule, which serves every line.",
                 "produces": [
                     "application/json"
                 ],
@@ -1239,13 +1250,19 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/models.MetroSchedules"
                         }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
                     }
                 }
             }
         },
         "/schedules/calculate": {
             "get": {
-                "description": "Returns every train departure from the origin (at the line's headway between the first and last train) paired with its arrival at the destination, plus the total trip duration in minutes. Both stations must be on the same line; a journey that changes lines is ` + "`" + `/trip` + "`" + `'s job. On a day the line does not run (Line 2 on public holidays) the schedule is empty and ` + "`" + `note` + "`" + ` says why.\n\nDirection (forward/backward) is derived from the two stations, and the weekday/holiday timetable is resolved against the Iranian public-holiday calendar for the given date — pass ` + "`" + `date=YYYY-MM-DD` + "`" + ` to ask about another day. The resolved day comes back in ` + "`" + `day` + "`" + `, including the occasion when there is one. ` + "`" + `holiday=` + "`" + ` still forces a timetable and is reported as ` + "`" + `source: \"override\"` + "`" + `.",
+                "description": "Returns every train departure from the origin (at the line's headway between the first and last train) paired with its arrival at the destination, plus the total trip duration in minutes. Both stations must be on the same line; a journey that changes lines is ` + "`" + `/trip` + "`" + `'s job. On a day the line does not run (such as a public holiday, for a line with no holiday timetable) the schedule is empty and ` + "`" + `note` + "`" + ` says why.\n\nDirection (forward/backward) is derived from the two stations, and the weekday/holiday timetable is resolved against the public-holiday calendar for the given date — pass ` + "`" + `date=YYYY-MM-DD` + "`" + ` to ask about another day. The resolved day comes back in ` + "`" + `day` + "`" + `, including the occasion when there is one. ` + "`" + `holiday=` + "`" + ` still forces a timetable and is reported as ` + "`" + `source: \"override\"` + "`" + `.",
                 "produces": [
                     "application/json"
                 ],
@@ -1276,7 +1293,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Service date as YYYY-MM-DD (default: today in Asia/Tehran)",
+                        "description": "Service date as YYYY-MM-DD (default: today in the city's timezone)",
                         "name": "date",
                         "in": "query"
                     }
@@ -1299,7 +1316,7 @@ const docTemplate = `{
         },
         "/schedules/next": {
             "get": {
-                "description": "Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in Asia/Tehran; pass at=HH:MM to query any other moment. An interchange is two station records, one per line, so ask for each to see both lines. On a day the line does not run (Line 2 on public holidays) the list is empty and ` + "`" + `note` + "`" + ` says why.\n\nWhich timetable applies is resolved against the Iranian public-holiday calendar rather than asked of the caller; the resolved day, and the occasion when it is a holiday, come back in ` + "`" + `day` + "`" + `.",
+                "description": "Returns the upcoming departures from a station in both directions, sorted by how soon they leave. Defaults to the current time in the city's timezone; pass at=HH:MM to query any other moment. An interchange is two station records, one per line, so ask for each to see both lines. On a day the line does not run (such as a public holiday, for a line with no holiday timetable) the list is empty and ` + "`" + `note` + "`" + ` says why.\n\nWhich timetable applies is resolved against the public-holiday calendar rather than asked of the caller; the resolved day, and the occasion when it is a holiday, come back in ` + "`" + `day` + "`" + `.",
                 "produces": [
                     "application/json"
                 ],
@@ -1317,7 +1334,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Reference time as HH:MM (default: now in Asia/Tehran)",
+                        "description": "Reference time as HH:MM (default: now in the city's timezone)",
                         "name": "at",
                         "in": "query"
                     },
@@ -1329,7 +1346,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Service date as YYYY-MM-DD (default: today in Asia/Tehran)",
+                        "description": "Service date as YYYY-MM-DD (default: today in the city's timezone)",
                         "name": "date",
                         "in": "query"
                     },
@@ -1358,14 +1375,14 @@ const docTemplate = `{
         },
         "/stations": {
             "get": {
-                "description": "Queries the Nominatim (OpenStreetMap) API live on every call and returns matching subway stations in Shiraz. Response is a slim model with name and basic extra tags only. Prefer GET /stations/osm for the full cached dataset.",
+                "description": "The cached Nominatim (OpenStreetMap) stations in a slim model with name and basic extra tags only. Prefer GET /stations/osm for the full records.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "Legacy"
                 ],
-                "summary": "Live OSM station lookup (legacy)",
+                "summary": "OSM station names (legacy)",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1376,8 +1393,8 @@ const docTemplate = `{
                             }
                         }
                     },
-                    "502": {
-                        "description": "Bad Gateway",
+                    "503": {
+                        "description": "Service Unavailable",
                         "schema": {
                             "$ref": "#/definitions/models.APIError"
                         }
@@ -1387,7 +1404,7 @@ const docTemplate = `{
         },
         "/stations/all": {
             "get": {
-                "description": "Returns all rich stations across every line (Line 1 + Line 2), ordered by line then by station order. Optional filters narrow the list without changing the response shape.",
+                "description": "Returns all rich stations across every line, ordered by line then by station order. Optional filters narrow the list without changing the response shape.",
                 "produces": [
                     "application/json"
                 ],
@@ -1398,7 +1415,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Restrict to a line (line1, line2)",
+                        "description": "Restrict to a line (e.g. line1)",
                         "name": "line",
                         "in": "query"
                     },
@@ -1447,7 +1464,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Restrict to a single line (line1 … line4)",
+                        "description": "Restrict to a single line (e.g. line1)",
                         "name": "line",
                         "in": "query"
                     }
@@ -1524,7 +1541,7 @@ const docTemplate = `{
         },
         "/stations/osm": {
             "get": {
-                "description": "Returns the complete Nominatim OpenStreetMap station dataset for Shiraz, served from an in-memory cache that is refreshed automatically every 7 days. Each entry includes the OSM node ID, coordinates, full address breakdown, and all extra tags (operator, network, opening_date, wheelchair, etc.). Use this instead of the legacy /stations endpoint to avoid hitting Nominatim on every request.",
+                "description": "Returns the complete Nominatim OpenStreetMap station dataset for the city, served from an in-memory cache that is refreshed automatically every 7 days. Each entry includes the OSM node ID, coordinates, full address breakdown, and all extra tags (operator, network, opening_date, wheelchair, etc.). Use this instead of the legacy /stations endpoint to avoid hitting Nominatim on every request.",
                 "produces": [
                     "application/json"
                 ],
@@ -1591,7 +1608,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Restrict to a line (line1, line2)",
+                        "description": "Restrict to a line (e.g. line1)",
                         "name": "line",
                         "in": "query"
                     },
@@ -1745,7 +1762,7 @@ const docTemplate = `{
         },
         "/trip": {
             "get": {
-                "description": "Returns the fastest route between two points, broken into one step per line. Each step carries the line, its colour, the direction of travel, boarding and alighting stations in both Persian and English, the number of stops, the in-vehicle minutes and the full station sequence. The plan also reports total minutes, ride vs transfer minutes, route distance in km, whether the whole route is step-free, and the cheapest single-journey fare that covers it.\n\nEach end may be given either as a station ID (` + "`" + `origin` + "`" + `, ` + "`" + `dest` + "`" + `) or as coordinates (` + "`" + `from_lat` + "`" + `/` + "`" + `from_lon` + "`" + `, ` + "`" + `to_lat` + "`" + `/` + "`" + `to_lon` + "`" + `), and the two forms can be mixed. With coordinates the nearest few stations are tried at each end and the pair with the lowest walk + ride + walk total wins, so the answer can board a station that is not the closest one. Walking legs and a door-to-door total are then included.\n\n` + "`" + `wheelchair=true` + "`" + ` routes only through step-free stations, which can pick a different path rather than merely flagging the usual one. ` + "`" + `depart_at=HH:MM` + "`" + ` adds real boarding and arrival times from the Line 1 timetable, including the wait for the first train — time the plan's own total does not count.",
+                "description": "Returns the fastest route between two points, broken into one step per line. Each step carries the line, its colour, the direction of travel, boarding and alighting stations in both Persian and English, the number of stops, the in-vehicle minutes and the full station sequence. The plan also reports total minutes, ride vs transfer minutes, route distance in km, whether the whole route is step-free, and the cheapest single-journey fare that covers it.\n\nEach end may be given either as a station ID (` + "`" + `origin` + "`" + `, ` + "`" + `dest` + "`" + `) or as coordinates (` + "`" + `from_lat` + "`" + `/` + "`" + `from_lon` + "`" + `, ` + "`" + `to_lat` + "`" + `/` + "`" + `to_lon` + "`" + `), and the two forms can be mixed. With coordinates the nearest few stations are tried at each end and the pair with the lowest walk + ride + walk total wins, so the answer can board a station that is not the closest one. Walking legs and a door-to-door total are then included.\n\n` + "`" + `wheelchair=true` + "`" + ` routes only through step-free stations, which can pick a different path rather than merely flagging the usual one. ` + "`" + `depart_at=HH:MM` + "`" + ` adds real boarding and arrival times from each line's timetable for that service day, including the wait for the first train — time the plan's own total does not count.",
                 "produces": [
                     "application/json"
                 ],
@@ -1798,13 +1815,19 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Departure time HH:MM; empty means now in Asia/Tehran",
+                        "description": "Departure time HH:MM; empty means now in the city's timezone",
                         "name": "depart_at",
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "description": "Service date as YYYY-MM-DD for depart_at (default: today)",
+                        "name": "date",
+                        "in": "query"
+                    },
+                    {
                         "type": "boolean",
-                        "description": "Use the holiday timetable",
+                        "description": "Force the holiday timetable; omit to resolve it from the calendar",
                         "name": "holiday",
                         "in": "query"
                     },
@@ -2338,7 +2361,12 @@ const docTemplate = `{
                 "period": {
                     "type": "string"
                 },
+                "price": {
+                    "description": "Price is in FareList.Currency's units; it is what every calculation reads.",
+                    "type": "integer"
+                },
                 "price_irr": {
+                    "description": "PriceIRR and PriceToman are the Iranian denominations, set only by packs that\nprice in rials. Pointers, because a free fare must still serve an explicit 0.",
                     "type": "integer"
                 },
                 "price_toman": {
@@ -2468,6 +2496,10 @@ const docTemplate = `{
                 },
                 "bus_stops": {
                     "type": "integer"
+                },
+                "city": {
+                    "description": "City is the city pack this instance serves.",
+                    "type": "string"
                 },
                 "history": {
                     "description": "History is the route-history store's state: \"disabled\" (no REDIS_URL),\n\"connecting\" (Redis not reached yet), \"ok\" or \"unreachable\".",
@@ -2806,6 +2838,13 @@ const docTemplate = `{
                 "operator_en": {
                     "type": "string"
                 },
+                "segment_minutes": {
+                    "description": "SegmentMinutes is the ride time of each hop, in station order, so it has one\nentry fewer than the line has stations. Without it every hop costs the city's\ndefault_segment_minutes. store.TravelMinutes is the only reader that matters.",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "station_count": {
                     "type": "integer"
                 },
@@ -3061,8 +3100,14 @@ const docTemplate = `{
                 "bounding_box": {
                     "$ref": "#/definitions/models.NetworkBoundingBox"
                 },
+                "cheapest_fare": {
+                    "type": "integer"
+                },
                 "cheapest_fare_toman": {
                     "type": "integer"
+                },
+                "currency": {
+                    "type": "string"
                 },
                 "fare_products": {
                     "type": "integer"
@@ -3483,6 +3528,9 @@ const docTemplate = `{
         "models.TripFare": {
             "type": "object",
             "properties": {
+                "currency": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -3494,6 +3542,9 @@ const docTemplate = `{
                 },
                 "note": {
                     "type": "string"
+                },
+                "price": {
+                    "type": "integer"
                 },
                 "price_irr": {
                     "type": "integer"
@@ -3592,6 +3643,14 @@ const docTemplate = `{
                 },
                 "board_at": {
                     "type": "string"
+                },
+                "day": {
+                    "description": "Day is the service day the times were resolved against.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ServiceDay"
+                        }
+                    ]
                 },
                 "depart_after": {
                     "type": "string"
@@ -3854,8 +3913,8 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "localhost:8080",
 	BasePath:         "/api/v2",
 	Schemes:          []string{"http", "https"},
-	Title:            "Shiraz Transport API",
-	Description:      "Open REST API for public transport in Shiraz (Iran) — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.",
+	Title:            "City Transport API",
+	Description:      "Open REST API for a city's public transport — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

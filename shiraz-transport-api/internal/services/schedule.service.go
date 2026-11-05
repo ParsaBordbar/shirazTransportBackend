@@ -60,7 +60,7 @@ func closedNote(lineID string, holiday bool) string {
 //
 // Both stations must be on one line; a journey that changes lines is /trip's job.
 func CalculateSchedule(originID, destID string, holiday bool) (*models.ScheduleCalcResponse, error) {
-	return CalculateScheduleOn(originID, destID, &holiday, time.Now().In(Tehran()))
+	return CalculateScheduleOn(originID, destID, &holiday, cityNow())
 }
 
 // CalculateScheduleOn is CalculateSchedule with the service day resolved from the calendar
@@ -136,7 +136,7 @@ func calculateSchedule(originID, destID string, holiday bool) (*models.ScheduleC
 // starting at the given wall-clock time. limit caps the departures per
 // direction.
 func NextTrains(stationID, at string, holiday bool, limit int) (*models.NextTrainsResponse, error) {
-	return NextTrainsOn(stationID, at, &holiday, limit, time.Now().In(Tehran()))
+	return NextTrainsOn(stationID, at, &holiday, limit, cityNow())
 }
 
 // NextTrainsOn is NextTrains with the service day resolved from the calendar when holiday is nil.
@@ -271,17 +271,10 @@ func serviceLabel(holiday bool) string {
 	return "weekday"
 }
 
-// parseClock accepts "HH:MM"; an empty string means "now in Asia/Tehran".
+// parseClock accepts "HH:MM"; an empty string means "now in the city".
 func parseClock(at string) (time.Time, error) {
 	if at == "" {
-		loc, err := time.LoadLocation("Asia/Tehran")
-		if err != nil {
-			// Zoneinfo may be absent in a scratch container; fall back to a
-			// fixed +03:30 offset rather than silently reporting UTC times.
-			loc = time.FixedZone("IRST", 3*3600+1800)
-		}
-		n := time.Now().In(loc)
-		at = n.Format(clockLayout)
+		at = cityNow().Format(clockLayout)
 	}
 	t, err := time.Parse(clockLayout, at)
 	if err != nil {

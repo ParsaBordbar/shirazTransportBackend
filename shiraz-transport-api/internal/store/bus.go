@@ -46,17 +46,6 @@ var (
 	busShapes        map[string][]models.BusShape
 )
 
-// Shiraz and its served villages (قلات, گویم, کرونی) fit in this box; a stop
-// or shape outside it is a typo in the JSON, not a real place.
-const (
-	busMinLat, busMaxLat = 29.3, 30.0
-	busMinLon, busMaxLon = 52.2, 52.9
-)
-
-func inShiraz(lat, lon float64) bool {
-	return lat >= busMinLat && lat <= busMaxLat && lon >= busMinLon && lon <= busMaxLon
-}
-
 func buildBusIndex() error {
 	stops := configs.BusStops.Stops
 	routes := configs.BusRoutes.Routes
@@ -83,8 +72,8 @@ func buildBusIndex() error {
 		if (s.Lat == 0) != (s.Lon == 0) {
 			return fmt.Errorf("bus stop %s (%s) has one coordinate but not the other", s.ID, s.Name)
 		}
-		if s.Located() && !inShiraz(s.Lat, s.Lon) {
-			return fmt.Errorf("bus stop %s (%s) is at %.5f,%.5f, outside Shiraz", s.ID, s.Name, s.Lat, s.Lon)
+		if s.Located() && !configs.City.Contains(s.Lat, s.Lon) {
+			return fmt.Errorf("bus stop %s (%s) is at %.5f,%.5f, outside %s", s.ID, s.Name, s.Lat, s.Lon, configs.City.NameEn)
 		}
 		switch s.CoordMatch {
 		case "":
@@ -231,8 +220,8 @@ func buildBusShapes() error {
 				return fmt.Errorf("bus shape %d (route %s %s) part %d has %d points, need at least 2", i+1, sh.RouteID, sh.Direction, p+1, len(part))
 			}
 			for _, c := range part {
-				if !inShiraz(c[1], c[0]) {
-					return fmt.Errorf("bus shape %d (route %s %s) leaves Shiraz at %.5f,%.5f", i+1, sh.RouteID, sh.Direction, c[1], c[0])
+				if !configs.City.Contains(c[1], c[0]) {
+					return fmt.Errorf("bus shape %d (route %s %s) leaves %s at %.5f,%.5f", i+1, sh.RouteID, sh.Direction, configs.City.NameEn, c[1], c[0])
 				}
 			}
 			shape.Parts = append(shape.Parts, append([][2]float64(nil), part...))

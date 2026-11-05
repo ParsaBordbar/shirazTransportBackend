@@ -47,6 +47,8 @@ type TripFare struct {
 	ID         string `json:"id,omitempty"`
 	NameEn     string `json:"name_en,omitempty"`
 	Name       string `json:"name,omitempty"`
+	Price      int    `json:"price,omitempty"`
+	Currency   string `json:"currency,omitempty"`
 	PriceIRR   int    `json:"price_irr,omitempty"`
 	PriceToman int    `json:"price_toman,omitempty"`
 	Note       string `json:"note,omitempty"`

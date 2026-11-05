@@ -1,0 +1,11 @@
+{
+  "id": "testville",
+  "name": "Prüfstadt",
+  "name_en": "Testville",
+  "timezone": "Europe/Berlin",
+  "language": "de",
+  "calendar": "gregorian",
+  "bounds": { "min_lat": 10.0, "max_lat": 11.0, "min_lon": 20.0, "max_lon": 21.0 },
+  "transfer_minutes": 3,
+  "default_segment_minutes": 4
+}

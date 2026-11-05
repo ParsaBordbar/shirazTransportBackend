@@ -73,8 +73,8 @@ func TestChangingLineMidRouteIsStillATransfer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plan.Transfers != 1 || plan.TransferMinutes != store.TransferMinutes {
-		t.Errorf("transfers = %d (%d min), want 1 (%d min)", plan.Transfers, plan.TransferMinutes, store.TransferMinutes)
+	if plan.Transfers != 1 || plan.TransferMinutes != store.TransferMinutes() {
+		t.Errorf("transfers = %d (%d min), want 1 (%d min)", plan.Transfers, plan.TransferMinutes, store.TransferMinutes())
 	}
 	if len(plan.Steps) != 2 {
 		t.Errorf("steps = %d, want 2", len(plan.Steps))
@@ -144,5 +144,18 @@ func TestGTFSClockCountsPastMidnight(t *testing.T) {
 	}
 	if got := gtfsClock(6*60 + 5); got != "06:05:00" {
 		t.Errorf("gtfsClock = %q, want 06:05:00", got)
+	}
+}
+
+// Both records of an interchange are candidates for a nearby coordinate. Whichever
+// wins, the plan must name the platform the rider boards, not its twin.
+func TestCoordinateJourneyNamesTheStationItBoards(t *testing.T) {
+	s, _ := store.StationByID("L1-12")
+	resp, err := PlanJourney(CoordEndpoint(s.Lat, s.Lon), StationEndpoint("L1-01"), TripOptions{}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Origin != "L1-12" || resp.WalkToOrigin.StationID != "L1-12" || resp.Steps[0].From != "L1-12" {
+		t.Errorf("origin %s, walk to %s, boards %s; want all L1-12", resp.Origin, resp.WalkToOrigin.StationID, resp.Steps[0].From)
 	}
 }

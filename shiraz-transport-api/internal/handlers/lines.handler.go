@@ -21,7 +21,7 @@ func GetLines(c *fiber.Ctx) error {
 
 // GetLineByID godoc
 // @Summary      Get a line by ID
-// @Description  Returns metadata for a single line: line1 and line2 are operational, line3 and line4 are under construction (`status`).
+// @Description  Returns metadata for a single line. `status` says whether it is operational or under construction.
 // @Tags         Lines
 // @Produce      json
 // @Param        lineId  path      string  true  "Line ID (e.g. line1)"
@@ -57,7 +57,7 @@ func GetLineStations(c *fiber.Ctx) error {
 
 // GetLineSchedule godoc
 // @Summary      Get schedule for a line
-// @Description  Returns the published timetable of a line: the first and last train from every station in each direction, and the headway (minutes between trains) the departures are spaced at. Line 1 runs every 5 minutes with a reduced holiday timetable; Line 2 runs every 40 minutes and its holiday tables are empty because the line does not operate on public holidays.
+// @Description  Returns the published timetable of a line: the first and last train from every station in each direction, and the headway (minutes between trains) the departures are spaced at. A line whose holiday tables are empty does not operate on public holidays.
 // @Tags         Lines
 // @Produce      json
 // @Param        lineId  path      string  true  "Line ID (e.g. line1)"

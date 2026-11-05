@@ -70,7 +70,7 @@ func TestHistoryDisabledWithoutRedis(t *testing.T) {
 func TestHistorySecretIsGeneratedOnceAndReused(t *testing.T) {
 	srv := startTestHistory(t)
 
-	secret, err := srv.Get(historySecretKey)
+	secret, err := srv.Get(configs.City.RedisPrefix + "secret")
 	if err != nil {
 		t.Fatalf("secret not stored in Redis: %v", err)
 	}
@@ -90,7 +90,7 @@ func TestHistorySecretIsGeneratedOnceAndReused(t *testing.T) {
 	for HistoryStatus() != "ok" {
 		time.Sleep(10 * time.Millisecond)
 	}
-	if again, _ := srv.Get(historySecretKey); again != secret {
+	if again, _ := srv.Get(configs.City.RedisPrefix + "secret"); again != secret {
 		t.Fatal("restart replaced the secret; every issued token would be invalid")
 	}
 	if _, err := RecordHistory(context.Background(), tok, metro("L1-01", "L1-05")); err != nil {
@@ -304,7 +304,7 @@ func TestHistoryExpiresWhenIdleAndReadsRefreshIt(t *testing.T) {
 	tok := mustMint(t)
 	h := history.Load()
 	id, _ := h.verifyToken(tok)
-	key := historyKey(id)
+	key := h.key(id)
 
 	if _, err := RecordHistory(ctx, tok, metro("L1-01", "L1-05")); err != nil {
 		t.Fatal(err)

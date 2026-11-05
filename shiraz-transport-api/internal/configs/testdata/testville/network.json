@@ -1,0 +1,16 @@
+{
+  "network": {
+    "name": "Prüfnetz",
+    "name_en": "Testville Network",
+    "city": "Prüfstadt",
+    "city_en": "Testville",
+    "country": "Nirgendwo",
+    "country_en": "Nowhere",
+    "operator": "Prüfbetrieb",
+    "operator_en": "Testville Operator",
+    "website": "https://transit.example.org",
+    "phone": "+00-000",
+    "languages_supported": ["de", "en"],
+    "coordinates": { "lat": 10.5, "lon": 20.5 }
+  }
+}

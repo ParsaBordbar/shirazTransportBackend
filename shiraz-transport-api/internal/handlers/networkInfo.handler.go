@@ -8,7 +8,7 @@ import (
 
 // GetNetworkInfo godoc
 // @Summary      Get network info
-// @Description  Returns general information about the Shiraz Metro network: operator, stats, contact details, accessibility, and geographic bounds.
+// @Description  Returns general information about the city's metro network: operator, stats, contact details, accessibility, and geographic bounds.
 // @Tags         Network
 // @Produce      json
 // @Success      200  {object}  models.NetworkInfo

@@ -1,0 +1,9 @@
+{
+  "currency": "EUR",
+  "currency_display": "Euro",
+  "last_updated": "2026-01-01",
+  "fares": [
+    { "id": "single", "name": "Einzel", "name_en": "Single", "price": 250, "valid_for_lines": ["all"], "transfer_allowed": true },
+    { "id": "day", "name": "Tag", "name_en": "Day pass", "price": 100, "valid_for_lines": ["all"], "transfer_allowed": true, "period": "day" }
+  ]
+}

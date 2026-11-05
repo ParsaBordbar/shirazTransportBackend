@@ -1,0 +1,13 @@
+{
+  "id": "shiraz",
+  "name": "شیراز",
+  "name_en": "Shiraz",
+  "timezone": "Asia/Tehran",
+  "language": "fa",
+  "calendar": "jalali",
+  "bounds": { "min_lat": 29.3, "max_lat": 30.0, "min_lon": 52.2, "max_lon": 52.9 },
+  "osm_bounds": { "min_lat": 29.45, "max_lat": 29.85, "min_lon": 52.30, "max_lon": 52.70 },
+  "transfer_minutes": 5,
+  "default_segment_minutes": 2,
+  "redis_prefix": "hist:"
+}

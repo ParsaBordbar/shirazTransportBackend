@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"shiraztransport/internal/configs"
 	"shiraztransport/internal/utils"
 )
 
@@ -48,7 +49,7 @@ func loadFixtureCalendar(t *testing.T) {
 
 func tehranDate(t *testing.T, s string) time.Time {
 	t.Helper()
-	d, err := time.ParseInLocation("2006-01-02", s, Tehran())
+	d, err := time.ParseInLocation("2006-01-02", s, configs.City.Location())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +180,7 @@ func TestMonthViewIsRenderable(t *testing.T) {
 		if d.JalaliDay != i+1 {
 			t.Fatalf("day %d is out of order: jalali_day = %d", i, d.JalaliDay)
 		}
-		g, err := time.ParseInLocation("2006-01-02", d.Date, Tehran())
+		g, err := time.ParseInLocation("2006-01-02", d.Date, configs.City.Location())
 		if err != nil {
 			t.Fatalf("day %d has an unparsable date %q", i, d.Date)
 		}
@@ -260,7 +261,7 @@ func TestTodayStatusServiceWindow(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		at, err := time.ParseInLocation("2006-01-02 15:04", day+" "+tc.clock, Tehran())
+		at, err := time.ParseInLocation("2006-01-02 15:04", day+" "+tc.clock, configs.City.Location())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -303,7 +304,7 @@ func TestTodayStatusServiceWindow(t *testing.T) {
 func TestTodayStatusOnAHoliday(t *testing.T) {
 	loadFixtureCalendar(t)
 
-	at, err := time.ParseInLocation("2006-01-02 15:04", "2026-03-21 09:00", Tehran())
+	at, err := time.ParseInLocation("2006-01-02 15:04", "2026-03-21 09:00", configs.City.Location())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +335,7 @@ func TestTodayStatusOnAHoliday(t *testing.T) {
 func TestNextHolidayIsAhead(t *testing.T) {
 	loadFixtureCalendar(t)
 
-	at, err := time.ParseInLocation("2006-01-02 15:04", "2026-03-20 23:30", Tehran())
+	at, err := time.ParseInLocation("2006-01-02 15:04", "2026-03-20 23:30", configs.City.Location())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +363,7 @@ func TestNextHolidayAbsentOnColdCache(t *testing.T) {
 		calendarCache.mu.Unlock()
 	}()
 
-	if st := TodayStatus(time.Now().In(Tehran())); st.NextHoliday != nil {
+	if st := TodayStatus(cityNow()); st.NextHoliday != nil {
 		t.Errorf("cold cache reported a next holiday: %+v", st.NextHoliday)
 	}
 }

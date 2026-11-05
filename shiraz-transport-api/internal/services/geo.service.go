@@ -47,7 +47,9 @@ func nearest(n int, at func(i int) (lat, lon float64, located bool), lat, lon fl
 		}
 		found = append(found, ranked{i, d})
 	}
-	slices.SortStableFunc(found, func(a, b ranked) int { return cmp.Compare(a.meters, b.meters) })
+	// Ranked on the metres the response reports, so two records of one interchange,
+	// a few centimetres apart, keep their dataset order.
+	slices.SortStableFunc(found, func(a, b ranked) int { return cmp.Compare(int(a.meters+0.5), int(b.meters+0.5)) })
 	if len(found) > limit {
 		found = found[:limit]
 	}

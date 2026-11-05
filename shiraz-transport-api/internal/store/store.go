@@ -17,7 +17,7 @@ import (
 
 // TransferMinutes is the time cost charged for changing lines at an interchange
 // (walk between platforms + expected wait for the next train).
-const TransferMinutes = 5
+func TransferMinutes() int { return configs.City.TransferMinutes }
 
 // Edge kinds.
 const (
@@ -29,12 +29,6 @@ const (
 // routing graph, nearby search and the GTFS feed.
 const StatusOperational = "operational"
 
-// Shiraz bounding box; a located metro station must fall inside it.
-const (
-	shirazMinLat, shirazMaxLat = 29.40, 29.90
-	shirazMinLon, shirazMaxLon = 52.30, 52.75
-)
-
 // Edge is one weighted move in the station graph.
 type Edge struct {
 	To      string `json:"to"`
@@ -43,12 +37,15 @@ type Edge struct {
 }
 
 var (
-	byID         map[string]models.RichStation
-	allList      []models.RichStation
-	openList     []models.RichStation // operational stations only
-	lineStatus   map[string]string
-	byLine       map[string][]models.RichStation
-	indexOnLine  map[string]int // station ID -> 0-based position within its line
+	byID        map[string]models.RichStation
+	allList     []models.RichStation
+	openList    []models.RichStation // operational stations only
+	lineStatus  map[string]string
+	byLine      map[string][]models.RichStation
+	indexOnLine map[string]int // station ID -> 0-based position within its line
+	// rideAt holds, per line, the minutes from the first station to each station,
+	// so any ride is one subtraction.
+	rideAt       map[string][]int
 	graph        map[string][]Edge
 	interchanges []models.RichStation
 	partnerOf    map[string][]string
@@ -134,6 +131,14 @@ func Build() error {
 		byLine[lineID] = list
 	}
 
+	if err := buildRideTimes(); err != nil {
+		return err
+	}
+
+	if err := validateLineRecords(); err != nil {
+		return err
+	}
+
 	if err := buildInterchangeGraph(); err != nil {
 		return err
 	}
@@ -186,8 +191,8 @@ func validateLocation(s models.RichStation) error {
 	if s.Lat == 0 || s.Lon == 0 {
 		return fmt.Errorf("station %s has only one coordinate", s.ID)
 	}
-	if s.Lat < shirazMinLat || s.Lat > shirazMaxLat || s.Lon < shirazMinLon || s.Lon > shirazMaxLon {
-		return fmt.Errorf("station %s is outside Shiraz (%.4f, %.4f)", s.ID, s.Lat, s.Lon)
+	if !configs.City.Contains(s.Lat, s.Lon) {
+		return fmt.Errorf("station %s is outside %s (%.4f, %.4f)", s.ID, configs.City.NameEn, s.Lat, s.Lon)
 	}
 	return nil
 }
@@ -237,7 +242,7 @@ func buildInterchangeGraph() error {
 			if byID[p].Status != StatusOperational {
 				continue
 			}
-			edges = append(edges, Edge{To: p, Kind: EdgeTransfer, Minutes: TransferMinutes})
+			edges = append(edges, Edge{To: p, Kind: EdgeTransfer, Minutes: TransferMinutes()})
 		}
 		graph[s.ID] = edges
 	}
@@ -278,7 +283,7 @@ func buildLineConnections() {
 				ToStationID:     partner.ID,
 				ToStationName:   partner.Name,
 				ToStationNameEn: partner.NameEn,
-				TransferMinutes: TransferMinutes,
+				TransferMinutes: TransferMinutes(),
 			})
 		}
 	}
@@ -357,89 +362,71 @@ func addPartner(from, to string) {
 
 // ---- Segment timings -------------------------------------------------------
 
-// line1ForwardSegment is the cost in minutes of the hop that *arrives* at
-// 0-based index i travelling in the increasing-order direction. Line 1 hops are
-// not uniform; these are the measured values carried over from v1.
-func line1ForwardSegment(i int) int {
-	switch {
-	case i == 16 || i == 18:
-		return 4
-	case i == 17:
-		return 3
-	case i == 19:
-		return 1
-	default:
-		return 2
+// buildRideTimes turns each line's segment_minutes into cumulative minutes. A hop
+// costs the same both ways: the published timetables disagree by at most a rounding.
+func buildRideTimes() error {
+	rideAt = make(map[string][]int, len(byLine))
+	for _, l := range configs.MetroLines.Lines {
+		stations := byLine[l.ID]
+		if n := len(l.SegmentMinutes); n > 0 && n != len(stations)-1 {
+			return fmt.Errorf("%s: segment_minutes has %d entries for %d stations, want %d", l.ID, n, len(stations), len(stations)-1)
+		}
+		at := make([]int, len(stations))
+		for i := 1; i < len(stations); i++ {
+			hop := configs.City.DefaultSegmentMinutes
+			if len(l.SegmentMinutes) > 0 {
+				hop = l.SegmentMinutes[i-1]
+			}
+			if hop <= 0 {
+				return fmt.Errorf("%s: segment %d costs %d minutes, want a positive number", l.ID, i, hop)
+			}
+			at[i] = at[i-1] + hop
+		}
+		rideAt[l.ID] = at
 	}
+	return nil
 }
 
-// line1BackwardSegment is the cost of the hop that arrives at index i
-// travelling in the decreasing-order direction: the same physical segment as
-// the forward hop arriving at i+1.
-func line1BackwardSegment(i int) int {
-	return line1ForwardSegment(i + 1)
-}
-
-// line2ForwardSegment is the cost of the hop that arrives at 0-based index i
-// travelling Ghahremanan → Imam Hossein. The published Line 2 timetable gives
-// Ghahremanan 06:00, Shohadaye Adel Abad 06:03, Basij 06:08 and, in the other
-// direction, Imam Hossein 06:20, Basij 06:24, Adel Abad 06:29 — so the ends are
-// measured and only the split of the five minutes across Dowlat and Rahmat is
-// interpolated.
-func line2ForwardSegment(i int) int {
-	switch i {
-	case 1:
-		return 3 // Ghahremanan → Shohadaye Adel Abad
-	case 4:
-		return 1 // Rahmat → Basij
-	case 5:
-		return 4 // Basij → Imam Hossein
-	default:
-		return 2
+// validateLineRecords checks what lines.json and the timetables say about the
+// stations against the stations themselves. Timetables are keyed by station name, so
+// a spelling that differs from the station file would quietly mean "no train here".
+func validateLineRecords() error {
+	for _, l := range configs.MetroLines.Lines {
+		stations := byLine[l.ID]
+		if l.StationCount != 0 && l.StationCount != len(stations) {
+			return fmt.Errorf("%s: station_count says %d but the line has %d stations", l.ID, l.StationCount, len(stations))
+		}
+		sched, ok := configs.ScheduleFor(l.ID)
+		if !ok {
+			continue
+		}
+		names := make(map[string]bool, len(stations))
+		for _, s := range stations {
+			names[s.Name] = true
+		}
+		for _, table := range []map[string]models.TimeRange{
+			sched.ScheduleTimesForward, sched.ScheduleTimesBackward,
+			sched.ScheduleTimesHolidayForward, sched.ScheduleTimesHolidayBackward,
+		} {
+			for name := range table {
+				if !names[name] {
+					return fmt.Errorf("%s schedule names %q, which is not a station on the line", l.ID, name)
+				}
+			}
+		}
 	}
+	return nil
 }
-
-func line2BackwardSegment(i int) int {
-	return line2ForwardSegment(i + 1)
-}
-
-const defaultSegmentMinutes = 2
 
 // TravelMinutes returns the in-vehicle time between two 0-based station indices
 // on a line. It is the single source of truth for ride durations — the
 // timetable calculator and the trip planner both use it.
 func TravelMinutes(lineID string, startIdx, destIdx int) int {
-	total := 0
+	at := rideAt[lineID]
 	if startIdx < destIdx {
-		for i := startIdx + 1; i <= destIdx; i++ {
-			total += segmentForward(lineID, i)
-		}
-		return total
+		return at[destIdx] - at[startIdx]
 	}
-	for i := startIdx - 1; i >= destIdx; i-- {
-		total += segmentBackward(lineID, i)
-	}
-	return total
-}
-
-func segmentForward(lineID string, i int) int {
-	switch lineID {
-	case "line1":
-		return line1ForwardSegment(i)
-	case "line2":
-		return line2ForwardSegment(i)
-	}
-	return defaultSegmentMinutes
-}
-
-func segmentBackward(lineID string, i int) int {
-	switch lineID {
-	case "line1":
-		return line1BackwardSegment(i)
-	case "line2":
-		return line2BackwardSegment(i)
-	}
-	return defaultSegmentMinutes
+	return at[startIdx] - at[destIdx]
 }
 
 // ---- Accessors -------------------------------------------------------------

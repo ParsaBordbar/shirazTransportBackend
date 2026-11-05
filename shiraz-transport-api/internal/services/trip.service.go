@@ -336,7 +336,7 @@ func computeTripPlan(originID, destID string, opts TripOptions) (*models.TripPla
 		i = j
 	}
 
-	plan.TransferMinutes = plan.Transfers * store.TransferMinutes
+	plan.TransferMinutes = plan.Transfers * store.TransferMinutes()
 	plan.DistanceKm = round2(plan.DistanceKm)
 
 	// Step-free means the stations the rider actually uses — board, change,
@@ -395,7 +395,7 @@ func cheapestFareFor(linesUsed []string, transfers int) *models.TripFare {
 		if transfers > 0 && !f.TransferAllowed {
 			continue
 		}
-		if best == nil || f.PriceIRR < best.PriceIRR {
+		if best == nil || f.Price < best.Price {
 			b := f
 			best = &b
 		}
@@ -405,13 +405,20 @@ func cheapestFareFor(linesUsed []string, transfers int) *models.TripFare {
 			Note: "no single-journey fare currently covers this trip — see /fares for multi-trip and pass products",
 		}
 	}
-	return &models.TripFare{
-		ID:         best.ID,
-		NameEn:     best.NameEn,
-		Name:       best.Name,
-		PriceIRR:   best.PriceIRR,
-		PriceToman: best.PriceToman,
+	fare := &models.TripFare{
+		ID:       best.ID,
+		NameEn:   best.NameEn,
+		Name:     best.Name,
+		Price:    best.Price,
+		Currency: configs.MetroFares.Currency,
 	}
+	if best.PriceIRR != nil {
+		fare.PriceIRR = *best.PriceIRR
+	}
+	if best.PriceToman != nil {
+		fare.PriceToman = *best.PriceToman
+	}
+	return fare
 }
 
 // isSingleJourneyFare reports whether a product prices exactly one journey and

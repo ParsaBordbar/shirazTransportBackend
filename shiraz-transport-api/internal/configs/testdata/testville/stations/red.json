@@ -1,0 +1,7 @@
+{
+  "stationsList": [
+    { "id": "R-1", "line_id": "red", "order": 1, "name": "Nord", "name_en": "North", "lat": 10.60, "lon": 20.50, "wheelchair": "yes", "interchange": false, "landmarks": ["Rathaus"] },
+    { "id": "R-2", "line_id": "red", "order": 2, "name": "Mitte", "name_en": "Central", "lat": 10.50, "lon": 20.50, "wheelchair": "yes", "interchange": true, "interchange_with": ["B-2"], "landmarks": [] },
+    { "id": "R-3", "line_id": "red", "order": 3, "name": "Süd", "name_en": "South", "lat": 10.40, "lon": 20.50, "wheelchair": "no", "interchange": false, "landmarks": [] }
+  ]
+}

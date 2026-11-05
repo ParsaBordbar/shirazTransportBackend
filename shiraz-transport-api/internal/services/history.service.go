@@ -29,9 +29,6 @@ const (
 
 	HistoryTokenHeader = "X-History-Token"
 
-	historyKeyPrefix = "hist:"
-	historySecretKey = "hist:secret"
-
 	historyIDBytes     = 16
 	historyMACBytes    = 16
 	historySecretBytes = 32
@@ -50,6 +47,7 @@ var (
 
 type historyStore struct {
 	rdb        *redis.Client
+	prefix     string // namespaces this city's keys in a possibly shared Redis
 	maxEntries int
 	ttl        time.Duration
 	secret     atomic.Pointer[[]byte]
@@ -81,6 +79,7 @@ func StartHistory() error {
 
 	h := &historyStore{
 		rdb:        redis.NewClient(opt),
+		prefix:     configs.City.RedisPrefix,
 		maxEntries: env.HistoryMaxEntries,
 		ttl:        time.Duration(env.HistoryTTLDays) * 24 * time.Hour,
 		stop:       make(chan struct{}),
@@ -130,16 +129,17 @@ func (h *historyStore) loadOrCreateSecret() error {
 	if _, err := rand.Read(fresh); err != nil {
 		return err
 	}
-	if err := h.rdb.SetNX(ctx, historySecretKey, hex.EncodeToString(fresh), 0).Err(); err != nil {
+	key := h.secretKey()
+	if err := h.rdb.SetNX(ctx, key, hex.EncodeToString(fresh), 0).Err(); err != nil {
 		return err
 	}
-	stored, err := h.rdb.Get(ctx, historySecretKey).Result()
+	stored, err := h.rdb.Get(ctx, key).Result()
 	if err != nil {
 		return err
 	}
 	secret, err := hex.DecodeString(stored)
 	if err != nil || len(secret) == 0 {
-		return fmt.Errorf("%s in Redis is not a hex secret", historySecretKey)
+		return fmt.Errorf("%s in Redis is not a hex secret", key)
 	}
 	h.secret.Store(&secret)
 	return nil
@@ -216,7 +216,9 @@ func (h *historyStore) verifyToken(token string) (string, bool) {
 	return hex.EncodeToString(id), true
 }
 
-func historyKey(id string) string { return historyKeyPrefix + id }
+func (h *historyStore) key(id string) string { return h.prefix + id }
+
+func (h *historyStore) secretKey() string { return h.prefix + "secret" }
 
 func authorize(token string) (*historyStore, string, error) {
 	h, err := ready()
@@ -227,7 +229,7 @@ func authorize(token string) (*historyStore, string, error) {
 	if !ok {
 		return nil, "", ErrHistoryBadToken
 	}
-	return h, historyKey(id), nil
+	return h, h.key(id), nil
 }
 
 func MintHistoryToken() (models.HistoryToken, error) {

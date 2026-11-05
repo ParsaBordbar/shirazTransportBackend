@@ -24,7 +24,7 @@ func GetStations(c *fiber.Ctx) error {
 
 // GetOSMStations godoc
 // @Summary      Cached OSM station list (full)
-// @Description  Returns the complete Nominatim OpenStreetMap station dataset for Shiraz, served from an in-memory cache that is refreshed automatically every 7 days. Each entry includes the OSM node ID, coordinates, full address breakdown, and all extra tags (operator, network, opening_date, wheelchair, etc.). Use this instead of the legacy /stations endpoint to avoid hitting Nominatim on every request.
+// @Description  Returns the complete Nominatim OpenStreetMap station dataset for the city, served from an in-memory cache that is refreshed automatically every 7 days. Each entry includes the OSM node ID, coordinates, full address breakdown, and all extra tags (operator, network, opening_date, wheelchair, etc.). Use this instead of the legacy /stations endpoint to avoid hitting Nominatim on every request.
 // @Tags         Stations
 // @Produce      json
 // @Success      200  {array}   services.NominatimStation

@@ -26,6 +26,7 @@ var startedAt = time.Now()
 func GetHealth(c *fiber.Ctx) error {
 	return c.JSON(models.Health{
 		Status:        "ok",
+		City:          configs.City.ID,
 		Version:       Version,
 		UptimeSeconds: int64(time.Since(startedAt).Seconds()),
 		Stations:      len(store.AllStations()),
@@ -74,7 +75,7 @@ func GetInterchanges(c *fiber.Ctx) error {
 // @Description  Returns a GeoJSON FeatureCollection containing one LineString per metro line plus one Point per station, with simplestyle-spec colours taken from the line metadata. Drop the response straight into Leaflet, Mapbox GL, OpenLayers, QGIS or geojson.io.
 // @Tags         Geo
 // @Produce      json
-// @Param        line  query  string  false  "Restrict to a single line (line1 … line4)"
+// @Param        line  query  string  false  "Restrict to a single line (e.g. line1)"
 // @Success      200  {object}  models.GeoJSONFeatureCollection
 // @Failure      400  {object}  models.APIError
 // @Router       /geojson [get]
@@ -96,7 +97,7 @@ func sendNetworkGeoJSON(c *fiber.Ctx, line string) error {
 // @Description  Returns a GeoJSON FeatureCollection of station Points only — no line geometry. Handy for marker layers and clustering.
 // @Tags         Geo
 // @Produce      json
-// @Param        line  query  string  false  "Restrict to a single line (line1 … line4)"
+// @Param        line  query  string  false  "Restrict to a single line (e.g. line1)"
 // @Success      200  {object}  models.GeoJSONFeatureCollection
 // @Failure      400  {object}  models.APIError
 // @Router       /stations/geojson [get]

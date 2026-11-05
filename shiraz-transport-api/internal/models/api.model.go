@@ -9,6 +9,8 @@ type APIError struct {
 
 // Health is the liveness/readiness payload used by platform health checks.
 type Health struct {
+	// City is the city pack this instance serves.
+	City          string `json:"city"`
 	Status        string `json:"status"`
 	Version       string `json:"version"`
 	UptimeSeconds int64  `json:"uptime_seconds"`
@@ -101,7 +103,9 @@ type NetworkStats struct {
 	Landmarks            int                `json:"indexed_landmarks"`
 	Neighborhoods        int                `json:"indexed_neighborhoods"`
 	FareProducts         int                `json:"fare_products"`
-	CheapestFareToman    int                `json:"cheapest_fare_toman"`
+	CheapestFare         int                `json:"cheapest_fare"`
+	Currency             string             `json:"currency,omitempty"`
+	CheapestFareToman    int                `json:"cheapest_fare_toman,omitempty"`
 	PerLine              []LineStats        `json:"per_line"`
 	BoundingBox          NetworkBoundingBox `json:"bounding_box"`
 }

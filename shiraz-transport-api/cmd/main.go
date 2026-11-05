@@ -1,9 +1,8 @@
-// @title           Shiraz Transport API
+// @title           City Transport API
 // @version         2.1
-// @description     Open REST API for public transport in Shiraz (Iran) — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.
-// @contact.name    Shiraz Transport API
+// @description     Open REST API for a city's public transport — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.
+// @contact.name    City Transport API
 // @contact.url     https://github.com/ParsaBordbar/shirazMetroBackend
-// @contact.email   info@shirazmetro.ir
 // @license.name    Open data — station geometry and OSM-derived fields under ODbL
 // @host            localhost:8080
 // @BasePath        /api/v2
@@ -36,14 +35,14 @@ import (
 	fiberSwagger "github.com/gofiber/swagger"
 )
 
-const banner = `
+const bannerArt = `
 	*++++++++++++*
      *++++++++++++++++++*
    *++++++++++++++++++++++*
   ++++++++++      *++++++++*
  ++++++++            ++++++++
 *+++++++    ++++++    *++++++*
-+++++++   +<Shiraz>*   +++++++
++++++++   +<Transit>   +++++++
 +++++++   *+<Metro>+*   *++++++
 +++++++   *++<API>+++   +++++++
 +++++++    +++++++++   +++++++
@@ -53,19 +52,22 @@ const banner = `
    *++++++++++++++++++++++*
      *++++++++++++++++++*
         *++++++++++++*
+`
 
-Shiraz Transport API ` + handlers.Version + `
+func banner() string {
+	return bannerArt + "\n" + configs.City.APITitle() + " " + handlers.Version + `
 Docs:   /swagger/
 Health: /api/v2/health
 `
+}
 
 func main() {
 	if err := configs.LoadEnv(); err != nil {
 		log.Fatalf("env error: %v", err)
 	}
 
-	// One call replaces the six near-identical loaders. The datasets are
-	// embedded in the binary, so this no longer depends on the working directory.
+	// The city named by CITY. Its datasets are embedded in the binary, so this does
+	// not depend on the working directory.
 	if err := configs.LoadAll(); err != nil {
 		log.Fatalf("data error: %v", err)
 	}
@@ -87,12 +89,16 @@ func main() {
 	}
 	defer services.StopHistory()
 
+	docs.SwaggerInfo.Title = configs.City.APITitle()
+	docs.SwaggerInfo.Description = "Public transport in " + configs.City.NameEn + " — " + docs.SwaggerInfo.Description
+
 	app := fiber.New(fiberConfig())
 
 	middleware.Register(app, middleware.DefaultOptions())
 
+	welcome := banner()
 	app.Get("/", func(c *fiber.Ctx) error {
-		return c.SendString(banner)
+		return c.SendString(welcome)
 	})
 
 	// Swagger UI — available at /swagger/. The host is filled in per request so
@@ -120,7 +126,7 @@ func main() {
 	app.Use(handlers.NotFoundHandler)
 
 	go func() {
-		log.Print(banner)
+		log.Print(welcome)
 		if err := app.Listen(":" + configs.Env.Port); err != nil {
 			log.Fatalf("listen error: %v", err)
 		}
@@ -144,7 +150,7 @@ func main() {
 // limits that bound what a single client can make the process allocate.
 func fiberConfig() fiber.Config {
 	cfg := fiber.Config{
-		AppName:               "Shiraz Transport API " + handlers.Version,
+		AppName:               configs.City.APITitle() + " " + handlers.Version,
 		DisableStartupMessage: true,
 
 		// Timeouts bound slow-client attacks: a peer that opens a connection and

@@ -12,7 +12,7 @@ import (
 // @Tags         Stations
 // @Produce      json
 // @Param        q      query  string  true   "Search text, Persian or English"
-// @Param        line   query  string  false  "Restrict to a line (line1, line2)"
+// @Param        line   query  string  false  "Restrict to a line (e.g. line1)"
 // @Param        limit  query  int     false  "Maximum results (default 10, max 100)"
 // @Success      200  {object}  models.SearchResponse
 // @Failure      400  {object}  models.APIError

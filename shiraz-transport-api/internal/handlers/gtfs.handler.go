@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"shiraztransport/internal/configs"
 	"shiraztransport/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -23,6 +24,6 @@ func GetGTFSFeed(c *fiber.Ctx) error {
 	}
 
 	c.Set(fiber.HeaderContentType, "application/zip")
-	c.Set(fiber.HeaderContentDisposition, `attachment; filename="shiraz-transport-gtfs.zip"`)
+	c.Set(fiber.HeaderContentDisposition, `attachment; filename="`+configs.City.ID+`-transport-gtfs.zip"`)
 	return c.Send(feed)
 }

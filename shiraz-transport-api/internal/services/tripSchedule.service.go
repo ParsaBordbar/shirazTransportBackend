@@ -111,7 +111,7 @@ func ScheduleTrip(plan *models.TripPlan, departAfter string, walkMinutes int, ho
 		// train is looked up, so the transfer cost is charged here rather than
 		// being folded into either ride.
 		if i < len(plan.Steps)-1 {
-			cursor = cursor.Add(store.TransferMinutes * time.Minute)
+			cursor = cursor.Add(time.Duration(store.TransferMinutes()) * time.Minute)
 		}
 	}
 

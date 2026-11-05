@@ -12,7 +12,11 @@ import (
 	"shiraztransport/internal/configs"
 )
 
-const nominatimPath = "/search?format=json&addressdetails=1&extratags=1&limit=200&bounded=1&viewbox=52.30,29.85,52.70,29.45&amenity=station"
+// nominatimPath asks for the stations inside the city's bounding box.
+func nominatimPath() string {
+	return "/search?format=json&addressdetails=1&extratags=1&limit=200&bounded=1&viewbox=" +
+		configs.City.NominatimViewbox() + "&amenity=station"
+}
 
 // maxNominatimBody bounds an upstream answer; limit=200 records is far below it.
 const maxNominatimBody = 8 << 20
@@ -109,13 +113,13 @@ func refreshOSMCache() error {
 }
 
 func fetchFullNominatim() ([]NominatimStation, error) {
-	url := configs.Env.APIBaseURL + nominatimPath
+	url := configs.Env.APIBaseURL + nominatimPath()
 
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Accept-Language", "fa,en")
+	req.Header.Set("Accept-Language", configs.City.Language+",en")
 	req.Header.Set("User-Agent", userAgent)
 
 	client := &http.Client{Timeout: 15 * time.Second}

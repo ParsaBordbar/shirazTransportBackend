@@ -41,18 +41,19 @@ type calendarCacheState struct {
 
 var calendarCache calendarCacheState
 
-// Tehran returns the network's timezone, falling back to a fixed +03:30 without zoneinfo.
-func Tehran() *time.Location {
-	loc, err := time.LoadLocation("Asia/Tehran")
-	if err != nil {
-		return time.FixedZone("IRST", 3*3600+1800)
-	}
-	return loc
-}
+// cityNow is the current time in the city being served.
+func cityNow() time.Time { return time.Now().In(configs.City.Location()) }
+
+// ErrNoJalaliCalendar answers the Jalali views for a city that does not use them.
+var ErrNoJalaliCalendar = errors.New("this city does not use the Jalali calendar")
 
 // StartHolidayCache warms the holiday calendar in the background and refreshes it every six months.
 // It returns immediately; a cold cache reports every day as an ordinary weekday.
 func StartHolidayCache() {
+	if !configs.City.UsesJalali() {
+		log.Printf("holiday calendar: no holiday source for a %s city, every day will use the weekday timetable", configs.City.Calendar)
+		return
+	}
 	if configs.Env.CalendarAPI == "" {
 		log.Print("holiday calendar: CALANDER_API not set, every day will use the weekday timetable")
 		return
@@ -65,8 +66,7 @@ func StartHolidayCache() {
 // that is not published yet would otherwise leave no holidays after Nowruz until
 // the six-month refresh. Holidays already known for a failed year are kept.
 func refreshHolidayCache() error {
-	now := time.Now().In(Tehran())
-	jy, _, _ := utils.JalaliOf(now)
+	jy, _, _ := utils.JalaliOf(cityNow())
 
 	merged := map[string][]string{}
 	var loaded []int
@@ -135,17 +135,26 @@ func (c *calendarCacheState) replace(holidays map[string][]string, years []int, 
 	c.generation++
 }
 
+// jalaliLabel is a date as YYYY/MM/DD in the Jalali calendar, or empty for a city
+// that does not use it, which drops the field from the response.
+func jalaliLabel(t time.Time) string {
+	if !configs.City.UsesJalali() {
+		return ""
+	}
+	jy, jm, jd := utils.JalaliOf(t)
+	return fmt.Sprintf("%04d/%02d/%02d", jy, jm, jd)
+}
+
 func sortedHolidays(holidays map[string][]string) []models.Holiday {
 	out := make([]models.Holiday, 0, len(holidays))
 	for date, occasions := range holidays {
-		t, err := time.ParseInLocation("2006-01-02", date, Tehran())
+		t, err := time.ParseInLocation("2006-01-02", date, configs.City.Location())
 		if err != nil {
 			continue
 		}
-		jy, jm, jd := utils.JalaliOf(t)
 		out = append(out, models.Holiday{
 			Date:      date,
-			JalaliDMY: fmt.Sprintf("%04d/%02d/%02d", jy, jm, jd),
+			JalaliDMY: jalaliLabel(t),
 			Occasions: occasions,
 			Weekday:   t.Weekday().String(),
 		})
@@ -234,12 +243,11 @@ func HolidayOn(t time.Time) (bool, []string) {
 
 // ServiceOn describes which timetable runs on a date and why.
 func ServiceOn(t time.Time) models.ServiceDay {
-	jy, jm, jd := utils.JalaliOf(t)
 	holiday, occasions := HolidayOn(t)
 
 	day := models.ServiceDay{
 		Date:      dayKey(t),
-		Jalali:    fmt.Sprintf("%04d/%02d/%02d", jy, jm, jd),
+		Jalali:    jalaliLabel(t),
 		Weekday:   t.Weekday().String(),
 		Service:   serviceLabel(holiday),
 		Holiday:   holiday,
@@ -315,6 +323,9 @@ func Holidays(jalaliYear int) []models.Holiday {
 
 // MonthView renders one Jalali month for a calendar UI, including the leading blanks for a grid.
 func MonthView(jy, jm int) (*models.CalendarMonthView, error) {
+	if !configs.City.UsesJalali() {
+		return nil, ErrNoJalaliCalendar
+	}
 	if jm < 1 || jm > 12 {
 		return nil, fmt.Errorf("month must be between 1 and 12, got %d", jm)
 	}
@@ -327,7 +338,7 @@ func MonthView(jy, jm int) (*models.CalendarMonthView, error) {
 		return nil, fmt.Errorf("could not determine the length of %04d/%02d", jy, jm)
 	}
 
-	loc := Tehran()
+	loc := configs.City.Location()
 	today := dayKey(time.Now().In(loc))
 	fa, en := utils.JalaliMonthName(jm)
 
@@ -370,9 +381,9 @@ func MonthView(jy, jm int) (*models.CalendarMonthView, error) {
 	return view, nil
 }
 
-// CurrentJalaliMonth returns the Jalali year and month in Tehran right now.
+// CurrentJalaliMonth returns the Jalali year and month in the city right now.
 func CurrentJalaliMonth() (jy, jm int) {
-	y, m, _ := utils.JalaliOf(time.Now().In(Tehran()))
+	y, m, _ := utils.JalaliOf(cityNow())
 	return y, m
 }
 
@@ -417,17 +428,17 @@ var persianWeekdays = map[time.Weekday]string{
 // TodayStatus reports the service day, the current service window and the next holiday.
 func TodayStatus(now time.Time) models.TodayStatus {
 	day := ServiceOn(now)
-	_, jm, _ := utils.JalaliOf(now)
-	fa, en := utils.JalaliMonthName(jm)
 
 	st := models.TodayStatus{
-		ServiceDay:  day,
-		WeekdayFa:   persianWeekdays[now.Weekday()],
-		MonthName:   fa,
-		MonthNameEn: en,
-		Now:         now.Format(clockLayout),
-		Timezone:    now.Location().String(),
-		Status:      statusClosed,
+		ServiceDay: day,
+		Now:        now.Format(clockLayout),
+		Timezone:   now.Location().String(),
+		Status:     statusClosed,
+	}
+	if configs.City.UsesJalali() {
+		_, jm, _ := utils.JalaliOf(now)
+		st.WeekdayFa = persianWeekdays[now.Weekday()]
+		st.MonthName, st.MonthNameEn = utils.JalaliMonthName(jm)
 	}
 
 	if next := nextHolidayAfter(now); next != nil {

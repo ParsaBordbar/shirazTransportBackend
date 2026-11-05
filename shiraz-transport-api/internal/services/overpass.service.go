@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"shiraztransport/internal/configs"
 	"shiraztransport/internal/models"
 )
 
-const shirazBBox = "29.45,52.30,29.85,52.70"
-
-const userAgent = "ShirazTransportAPI/2.0 (https://github.com/ParsaBordbar/shirazMetroBackend)"
+// userAgent identifies this software to the public OSM services, which require it.
+const userAgent = "CityTransportAPI/2.1 (https://github.com/ParsaBordbar/shirazMetroBackend)"
 
 var overpassEndpoints = []string{
 	"https://overpass-api.de/api/interpreter",
@@ -121,11 +121,11 @@ func (s *OverpassService) postOne(endpoint, body string, timeout time.Duration) 
 func (s *OverpassService) FetchMetroStations() ([]models.OverpassStation, error) {
 	ql := fmt.Sprintf(`[out:json][timeout:25];
 (
-  node[railway=station][subway=yes](%s);
-  node[public_transport=station][station=subway](%s);
-  node[railway=station][station=subway](%s);
+  node[railway=station][subway=yes](%[1]s);
+  node[public_transport=station][station=subway](%[1]s);
+  node[railway=station][station=subway](%[1]s);
 );
-out body;`, shirazBBox, shirazBBox, shirazBBox)
+out body;`, configs.City.OverpassBBox())
 
 	resp, err := s.query(ql)
 	if err != nil {
@@ -158,7 +158,7 @@ out body;`, shirazBBox, shirazBBox, shirazBBox)
 func (s *OverpassService) FetchMetroLines() ([]models.MetroLine, error) {
 	ql := fmt.Sprintf(`[out:json][timeout:25];
 relation[type=route][route=subway](%s);
-out body;`, shirazBBox)
+out body;`, configs.City.OverpassBBox())
 
 	resp, err := s.query(ql)
 	if err != nil {
@@ -198,10 +198,10 @@ out body;`, shirazBBox)
 func (s *OverpassService) FetchStationEntrances() ([]models.StationEntrance, error) {
 	ql := fmt.Sprintf(`[out:json][timeout:25];
 (
-  node[railway=subway_entrance](%s);
-  node[public_transport=stop_position][subway=yes](%s);
+  node[railway=subway_entrance](%[1]s);
+  node[public_transport=stop_position][subway=yes](%[1]s);
 );
-out body;`, shirazBBox, shirazBBox)
+out body;`, configs.City.OverpassBBox())
 
 	resp, err := s.query(ql)
 	if err != nil {
@@ -229,13 +229,13 @@ out body;`, shirazBBox, shirazBBox)
 func (s *OverpassService) FetchNearbyAmenities() ([]models.NearbyAmenity, error) {
 	ql := fmt.Sprintf(`[out:json][timeout:30];
 (
-  node[highway=bus_stop](%s);
-  node[amenity=bicycle_parking](%s);
-  node[amenity=parking](%s);
-  node[amenity=atm](%s);
-  node[amenity=taxi](%s);
+  node[highway=bus_stop](%[1]s);
+  node[amenity=bicycle_parking](%[1]s);
+  node[amenity=parking](%[1]s);
+  node[amenity=atm](%[1]s);
+  node[amenity=taxi](%[1]s);
 );
-out body;`, shirazBBox, shirazBBox, shirazBBox, shirazBBox, shirazBBox)
+out body;`, configs.City.OverpassBBox())
 
 	resp, err := s.query(ql)
 	if err != nil {

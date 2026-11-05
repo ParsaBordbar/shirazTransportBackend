@@ -134,7 +134,7 @@ func datasetOf(kind string, e *overpassEntry) *OverpassDataset {
 	}
 }
 
-// OverpassStations returns OSM subway station nodes in the Shiraz bounding box.
+// OverpassStations returns OSM subway station nodes in the city's bounding box.
 func OverpassStations() (*OverpassDataset, error) {
 	return fetchOverpass("stations", func() (any, int, error) {
 		v, err := NewOverpassService().FetchMetroStations()

@@ -3,9 +3,12 @@ package configs
 import (
 	"embed"
 	"fmt"
+	"io/fs"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"shiraztransport/internal/models"
 	"shiraztransport/internal/utils"
@@ -13,126 +16,260 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// dataFS embeds every static dataset into the binary. The server no longer
-// reads the JSON files from disk at runtime, so it can be deployed as a single
-// self-contained binary and started from any working directory.
+// citiesFS embeds every city pack, so the binary carries its own data and can start
+// from any working directory. A pack is one directory under cities/; see
+// ADDING_A_CITY.md for the layout.
 //
-//go:embed *.json
-var dataFS embed.FS
+//go:embed cities
+var citiesFS embed.FS
 
-// Schedules, one per line. MetroSchedules keeps its name because the legacy
-// /schedules dump serves it verbatim as the Line 1 timetable.
-var MetroSchedules models.MetroSchedules
-var LineTwoSchedules models.MetroSchedules
+// DefaultCity is served when CITY is unset.
+const DefaultCity = "shiraz"
+
+// City is the settings of the city this process serves. One process serves one
+// city: the store and every cache are process-wide.
+var City CityConfig
+
+// The datasets of the loaded city.
+var (
+	// MetroLines is lines.json. store.Build derives each line's connections.
+	MetroLines models.MetroLinesList
+	// MetroFares is fares.json; empty when the pack has none.
+	MetroFares models.FareList
+	// MetroNetworkInfo is network.json, with its timezone taken from city.json.
+	MetroNetworkInfo models.NetworkInfoWrapper
+
+	BusStops    models.BusStopList
+	BusRoutes   models.BusRouteList
+	BusGeometry models.BusGeometryList
+
+	stations   map[string][]models.RichStation
+	schedules  map[string]models.MetroSchedules
+	timetabled []string
+)
+
+// StationLists maps every line ID to its station list, as written in the pack.
+func StationLists() map[string][]models.RichStation { return stations }
 
 // ScheduleFor returns the published timetable of a line. A line absent here
 // publishes no timetable at all; a line present here may still close on some
 // service days (see models.MetroSchedules.ServiceFor).
 func ScheduleFor(lineID string) (models.MetroSchedules, bool) {
-	switch lineID {
-	case "line1":
-		return MetroSchedules, true
-	case "line2":
-		return LineTwoSchedules, true
-	}
-	return models.MetroSchedules{}, false
+	s, ok := schedules[lineID]
+	return s, ok
 }
 
 // TimetabledLines lists the lines that publish a timetable, in line order.
-func TimetabledLines() []string { return []string{"line1", "line2"} }
+func TimetabledLines() []string { return timetabled }
 
-// Station lists, per line.
-var LineOneStations models.RichStationsList
-var LineTwoStations models.RichStationsList
-var LineThreeStations models.RichStationsList
-var LineFourStations models.RichStationsList
-
-// StationLists maps every line ID to its embedded station list.
-func StationLists() map[string][]models.RichStation {
-	return map[string][]models.RichStation{
-		"line1": LineOneStations.StationsList,
-		"line2": LineTwoStations.StationsList,
-		"line3": LineThreeStations.StationsList,
-		"line4": LineFourStations.StationsList,
+// Cities lists the embedded city packs.
+func Cities() ([]string, error) {
+	entries, err := fs.ReadDir(citiesFS, "cities")
+	if err != nil {
+		return nil, err
 	}
-}
-
-// Lines metadata
-var MetroLines models.MetroLinesList
-
-// Fares
-var MetroFares models.FareList
-
-// Network info
-var MetroNetworkInfo models.NetworkInfoWrapper
-
-var BusStops models.BusStopList
-var BusRoutes models.BusRouteList
-var BusGeometry models.BusGeometryList
-
-// dataset ties an embedded JSON file to the global it populates. Adding a new
-// static dataset means adding one row here — nothing else.
-type dataset struct {
-	file   string
-	label  string
-	target any
-}
-
-func datasets() []dataset {
-	return []dataset{
-		{"metroSchedule.json", "line 1 schedule", &MetroSchedules},
-		{"lineTwoSchedule.json", "line 2 schedule", &LineTwoSchedules},
-		{"lineOneStations.json", "line 1 stations", &LineOneStations},
-		{"lineTwoStations.json", "line 2 stations", &LineTwoStations},
-		{"lineThreeStations.json", "line 3 stations", &LineThreeStations},
-		{"lineFourStations.json", "line 4 stations", &LineFourStations},
-		{"lines.json", "lines", &MetroLines},
-		{"fares.json", "fares", &MetroFares},
-		{"networkInfo.json", "network info", &MetroNetworkInfo},
-		{"busStops.json", "bus stops", &BusStops},
-		{"busRoutes.json", "bus routes", &BusRoutes},
-		{"busGeometry.json", "bus geometry", &BusGeometry},
-	}
-}
-
-// LoadAll loads every embedded dataset. It replaces the six near-identical
-// Load* functions, which are kept below as thin wrappers for compatibility.
-func LoadAll() error {
-	for _, d := range datasets() {
-		if err := utils.FSLoader(dataFS, d.file, d.target); err != nil {
-			return fmt.Errorf("%s: %w", d.label, err)
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() {
+			out = append(out, e.Name())
 		}
 	}
-	return validateSchedules()
+	return out, nil
 }
 
-// validateSchedules refuses a timetable that would expand into nothing or
-// into an infinite loop: a line that lists stations must say how often its
-// trains run.
-func validateSchedules() error {
-	for _, id := range TimetabledLines() {
-		sched, _ := ScheduleFor(id)
-		if sched.HeadwayMinutes <= 0 && (sched.ServiceFor(false) || sched.ServiceFor(true)) {
-			return fmt.Errorf("%s schedule: headway_minutes must be positive", id)
+// LoadAll loads the city named by the CITY variable, or DefaultCity.
+func LoadAll() error {
+	if Env.City != "" {
+		return LoadCity(Env.City)
+	}
+	return LoadCity(DefaultCity)
+}
+
+// LoadCity loads one embedded city pack by name.
+func LoadCity(id string) error {
+	known, err := Cities()
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(known, id) {
+		return fmt.Errorf("unknown city %q; this binary carries %s", id, strings.Join(known, ", "))
+	}
+	sub, err := fs.Sub(citiesFS, "cities/"+id)
+	if err != nil {
+		return err
+	}
+	if err := LoadFS(sub); err != nil {
+		return fmt.Errorf("city %s: %w", id, err)
+	}
+	if City.ID != id {
+		return fmt.Errorf("city %s: city.json says its id is %q", id, City.ID)
+	}
+	return nil
+}
+
+// LoadFS loads a city pack from any filesystem laid out like cities/<id>/, replacing
+// whatever was loaded before. The globals only change once the whole pack is good.
+func LoadFS(fsys fs.FS) error {
+	city, err := loadCityConfig(fsys)
+	if err != nil {
+		return err
+	}
+
+	var (
+		lines models.MetroLinesList
+		fares models.FareList
+		info  models.NetworkInfoWrapper
+		stops models.BusStopList
+		route models.BusRouteList
+		shape models.BusGeometryList
+	)
+	for _, d := range []struct {
+		file     string
+		target   any
+		optional bool
+	}{
+		{"lines.json", &lines, false},
+		{"network.json", &info, false},
+		{"fares.json", &fares, true},
+		{"busStops.json", &stops, true},
+		{"busRoutes.json", &route, true},
+		{"busGeometry.json", &shape, true},
+	} {
+		if d.optional && !exists(fsys, d.file) {
+			continue
+		}
+		if err := utils.FSLoader(fsys, d.file, d.target); err != nil {
+			return err
+		}
+	}
+	if len(lines.Lines) == 0 {
+		return fmt.Errorf("lines.json lists no lines")
+	}
+	// The GTFS feed requires an agency URL, and has no other source for one.
+	if info.Network.Website == "" {
+		return fmt.Errorf("network.json: website is required")
+	}
+	info.Network.Timezone = city.Timezone
+	if err := normalizeFares(&fares); err != nil {
+		return err
+	}
+	if stops.Stops == nil {
+		stops.Stops = []models.BusStopRecord{}
+	}
+
+	lineIDs := make(map[string]bool, len(lines.Lines))
+	stationsByLine := make(map[string][]models.RichStation, len(lines.Lines))
+	tables := map[string]models.MetroSchedules{}
+	var withTable []string
+	for _, l := range lines.Lines {
+		if lineIDs[l.ID] {
+			return fmt.Errorf("lines.json lists %q twice", l.ID)
+		}
+		lineIDs[l.ID] = true
+
+		var list models.RichStationsList
+		if err := utils.FSLoader(fsys, "stations/"+l.ID+".json", &list); err != nil {
+			return err
+		}
+		stationsByLine[l.ID] = list.StationsList
+
+		file := "schedules/" + l.ID + ".json"
+		if !exists(fsys, file) {
+			continue
+		}
+		var sched models.MetroSchedules
+		if err := utils.FSLoader(fsys, file, &sched); err != nil {
+			return err
+		}
+		if err := validateSchedule(l.ID, sched); err != nil {
+			return err
+		}
+		tables[l.ID] = sched
+		withTable = append(withTable, l.ID)
+	}
+	if err := refuseStrays(fsys, lineIDs); err != nil {
+		return err
+	}
+
+	City, MetroLines, MetroFares, MetroNetworkInfo = city, lines, fares, info
+	BusStops, BusRoutes, BusGeometry = stops, route, shape
+	stations, schedules, timetabled = stationsByLine, tables, withTable
+	return nil
+}
+
+func exists(fsys fs.FS, name string) bool {
+	_, err := fs.Stat(fsys, name)
+	return err == nil
+}
+
+// refuseStrays rejects a station or schedule file no line claims, which is almost
+// always a line ID misspelt in one place and would otherwise be silently ignored.
+func refuseStrays(fsys fs.FS, lineIDs map[string]bool) error {
+	for _, dir := range []string{"stations", "schedules"} {
+		entries, err := fs.ReadDir(fsys, dir)
+		if err != nil {
+			continue // a pack with no schedules has no such directory
+		}
+		for _, e := range entries {
+			if id, ok := strings.CutSuffix(e.Name(), ".json"); !ok || !lineIDs[id] {
+				return fmt.Errorf("%s/%s does not belong to any line in lines.json", dir, e.Name())
+			}
 		}
 	}
 	return nil
 }
 
-// DataFS exposes the embedded dataset filesystem (read-only).
-func DataFS() embed.FS { return dataFS }
+// normalizeFares gives every product its price in the pack's currency. Iranian
+// packs write price_irr and price_toman, which /fares has always served; others
+// write price alone.
+func normalizeFares(f *models.FareList) error {
+	if f.Fares == nil {
+		f.Fares = []models.Fare{}
+	}
+	if len(f.Fares) > 0 && f.Currency == "" {
+		return fmt.Errorf("fares.json: currency is required")
+	}
+	for i := range f.Fares {
+		if f.Fares[i].PriceIRR != nil {
+			f.Fares[i].Price = *f.Fares[i].PriceIRR
+		}
+	}
+	return nil
+}
 
-func loadOne(file string, target any) error { return utils.FSLoader(dataFS, file, target) }
-
-func LoadSchedule() error        { return loadOne("metroSchedule.json", &MetroSchedules) }
-func LoadLineTwoSchedule() error { return loadOne("lineTwoSchedule.json", &LineTwoSchedules) }
-func LoadLineOneStations() error { return loadOne("lineOneStations.json", &LineOneStations) }
-func LoadLineTwoStations() error { return loadOne("lineTwoStations.json", &LineTwoStations) }
-func LoadLines() error           { return loadOne("lines.json", &MetroLines) }
-func LoadFares() error           { return loadOne("fares.json", &MetroFares) }
-func LoadNetworkInfo() error     { return loadOne("networkInfo.json", &MetroNetworkInfo) }
+// validateSchedule refuses a timetable that would expand into nothing or into an
+// infinite loop. A last train before the first is refused too: departures are
+// generated within one day, so a service running past midnight would come out empty
+// rather than wrong, and the rider would be told the line is not running.
+func validateSchedule(lineID string, sched models.MetroSchedules) error {
+	if sched.HeadwayMinutes <= 0 && (sched.ServiceFor(false) || sched.ServiceFor(true)) {
+		return fmt.Errorf("%s schedule: headway_minutes must be positive", lineID)
+	}
+	for _, table := range []map[string]models.TimeRange{
+		sched.ScheduleTimesForward, sched.ScheduleTimesBackward,
+		sched.ScheduleTimesHolidayForward, sched.ScheduleTimesHolidayBackward,
+	} {
+		for name, tr := range table {
+			start, err := time.Parse("15:04", tr.Start)
+			if err != nil {
+				return fmt.Errorf("%s schedule: %s: bad start %q, want HH:MM", lineID, name, tr.Start)
+			}
+			end, err := time.Parse("15:04", tr.End)
+			if err != nil {
+				return fmt.Errorf("%s schedule: %s: bad end %q, want HH:MM", lineID, name, tr.End)
+			}
+			if end.Before(start) {
+				return fmt.Errorf("%s schedule: %s: last train %s is before the first %s; service past midnight is not supported", lineID, name, tr.End, tr.Start)
+			}
+		}
+	}
+	return nil
+}
 
 type EnvConfig struct {
+	// City names the embedded city pack to serve (env: CITY). Empty means DefaultCity.
+	City string
+
 	// APIBaseURL is the Nominatim base URL (env: OSM_URL).
 	APIBaseURL string
 
@@ -194,6 +331,7 @@ type EnvConfig struct {
 	// Defaults to "*" — this is a public, read-only, open-data API.
 	TrustedOrigins string
 
+	// CalendarAPI is the base URL of the public-holiday calendar (env: CALANDER_API).
 	CalendarAPI string
 }
 
@@ -211,6 +349,7 @@ func LoadEnv() error {
 	_ = godotenv.Load()
 
 	Env = EnvConfig{
+		City:              getEnv("CITY", ""),
 		APIBaseURL:        getEnv("OSM_URL", ""),
 		RedisURL:          getEnv("REDIS_URL", ""),
 		HistorySecret:     getEnv("HISTORY_SECRET", ""),

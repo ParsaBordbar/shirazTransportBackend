@@ -24,9 +24,9 @@ type CalendarMonth struct {
 
 // Holiday is one official public holiday, on a single date.
 type Holiday struct {
-	Date      string   `json:"date"`      // Gregorian, YYYY-MM-DD
-	JalaliDMY string   `json:"jalali"`    // Jalali, YYYY/MM/DD
-	Occasions []string `json:"occasions"` // one date can carry several
+	Date      string   `json:"date"`             // Gregorian, YYYY-MM-DD
+	JalaliDMY string   `json:"jalali,omitempty"` // Jalali, YYYY/MM/DD
+	Occasions []string `json:"occasions"`        // one date can carry several
 	Weekday   string   `json:"weekday"`
 }
 
@@ -57,7 +57,7 @@ type CalendarMonthView struct {
 // ServiceDay says which timetable runs on a date, and why.
 type ServiceDay struct {
 	Date      string   `json:"date"`
-	Jalali    string   `json:"jalali"`
+	Jalali    string   `json:"jalali,omitempty"`
 	Weekday   string   `json:"weekday"`
 	Service   string   `json:"service"` // "weekday" or "holiday"
 	Holiday   bool     `json:"holiday"`
@@ -79,9 +79,9 @@ type UpcomingHoliday struct {
 // TodayStatus is the service day plus the current time, service window and next holiday.
 type TodayStatus struct {
 	ServiceDay
-	WeekdayFa   string `json:"weekday_fa"`
-	MonthName   string `json:"jalali_month_name"`
-	MonthNameEn string `json:"jalali_month_name_en"`
+	WeekdayFa   string `json:"weekday_fa,omitempty"`
+	MonthName   string `json:"jalali_month_name,omitempty"`
+	MonthNameEn string `json:"jalali_month_name_en,omitempty"`
 	Now         string `json:"now"`
 	Timezone    string `json:"timezone"`
 

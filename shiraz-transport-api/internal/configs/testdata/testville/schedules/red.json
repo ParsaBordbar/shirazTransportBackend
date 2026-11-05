@@ -1,0 +1,13 @@
+{
+  "headway_minutes": 30,
+  "scheduleTimesForward": {
+    "Nord": { "start": "05:20", "end": "23:50" },
+    "Mitte": { "start": "05:27", "end": "23:57" }
+  },
+  "scheduleTimesHolidayForward": {},
+  "scheduleTimesBackward": {
+    "Süd": { "start": "05:20", "end": "23:50" },
+    "Mitte": { "start": "05:29", "end": "23:59" }
+  },
+  "scheduleTimesHolidayBackward": {}
+}

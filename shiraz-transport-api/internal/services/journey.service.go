@@ -96,13 +96,20 @@ func PlanJourney(from, to Endpoint, opts TripOptions, maxWalkMeters int) (*model
 				WalkMinutes:       o.walkMinutes + d.walkMinutes,
 				DoorToDoorMinutes: total,
 			}
+			// A candidate can be the far side of an interchange from where the ride
+			// starts. For a rider arriving on foot, the end of the journey is the
+			// record they actually use, so the walk and the plan name the same one.
 			if from.HasCoords {
-				leg := walkLeg(from.Lat, from.Lon, o.station, true)
+				s := boardingStation(plan, o.station)
+				leg := walkLeg(from.Lat, from.Lon, s, true)
 				resp.WalkToOrigin = &leg
+				resp.Origin, resp.OriginName = s.ID, s.NameEn
 			}
 			if to.HasCoords {
-				leg := walkLeg(to.Lat, to.Lon, d.station, false)
+				s := alightingStation(plan, d.station)
+				leg := walkLeg(to.Lat, to.Lon, s, false)
 				resp.WalkFromDest = &leg
+				resp.Destination, resp.DestinationName = s.ID, s.NameEn
 			}
 			best, bestTotal = resp, total
 		}
@@ -128,6 +135,24 @@ func PlanJourney(from, to Endpoint, opts TripOptions, maxWalkMeters int) (*model
 		return nil, fmt.Errorf("no route connects the nearest stations to those points")
 	}
 	return best, nil
+}
+
+func boardingStation(plan *models.TripPlan, fallback models.RichStation) models.RichStation {
+	if len(plan.Steps) > 0 {
+		if s, ok := stationByID(plan.Steps[0].From); ok {
+			return s
+		}
+	}
+	return fallback
+}
+
+func alightingStation(plan *models.TripPlan, fallback models.RichStation) models.RichStation {
+	if len(plan.Steps) > 0 {
+		if s, ok := stationByID(plan.Steps[len(plan.Steps)-1].To); ok {
+			return s
+		}
+	}
+	return fallback
 }
 
 // candidate is one possible boarding or alighting station with the walk it costs.

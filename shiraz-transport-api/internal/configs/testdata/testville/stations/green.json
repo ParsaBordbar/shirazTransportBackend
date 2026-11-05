@@ -1,0 +1,5 @@
+{
+  "stationsList": [
+    { "id": "G-1", "line_id": "green", "order": 1, "name": "Neu", "name_en": "New", "wheelchair": "planned", "interchange": false, "landmarks": [] }
+  ]
+}

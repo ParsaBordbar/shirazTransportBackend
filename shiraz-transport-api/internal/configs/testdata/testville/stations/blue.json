@@ -1,0 +1,7 @@
+{
+  "stationsList": [
+    { "id": "B-1", "line_id": "blue", "order": 1, "name": "West", "name_en": "West", "lat": 10.50, "lon": 20.40, "wheelchair": "yes", "interchange": false, "landmarks": [] },
+    { "id": "B-2", "line_id": "blue", "order": 2, "name": "Mitte", "name_en": "Central", "lat": 10.50, "lon": 20.501, "wheelchair": "yes", "interchange": true, "interchange_with": ["R-2"], "landmarks": [] },
+    { "id": "B-3", "line_id": "blue", "order": 3, "name": "Ost", "name_en": "East", "lat": 10.50, "lon": 20.60, "wheelchair": "yes", "interchange": false, "landmarks": [] }
+  ]
+}

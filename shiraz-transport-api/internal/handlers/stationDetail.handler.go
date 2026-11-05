@@ -30,7 +30,7 @@ func GetStationByID(c *fiber.Ctx) error {
 // @Description  Returns all rich stations across every line, ordered by line then by station order. Optional filters narrow the list without changing the response shape.
 // @Tags         Stations
 // @Produce      json
-// @Param        line         query  string  false  "Restrict to a line (line1, line2)"
+// @Param        line         query  string  false  "Restrict to a line (e.g. line1)"
 // @Param        interchange  query  bool    false  "Only interchange stations"
 // @Param        wheelchair   query  string  false  "Filter by wheelchair tag (yes, no, planned, limited)"
 // @Success      200  {array}   models.RichStation

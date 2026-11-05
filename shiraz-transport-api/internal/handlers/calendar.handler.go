@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"shiraztransport/internal/configs"
 	"shiraztransport/internal/models"
 	"shiraztransport/internal/services"
 
@@ -15,15 +16,19 @@ import (
 // @Summary      Render one Jalali month
 // @Description  Returns a Jalali month ready to draw: every day with its Gregorian date, weekday, holiday flag and occasion, plus `leading_blanks` — how many empty cells precede the first day in a Saturday-first grid — so a calendar UI never has to do Jalali arithmetic of its own.
 // @Description
-// @Description  Defaults to the current month in Asia/Tehran. Holidays come from the cached public-holiday calendar; while that cache is cold every day comes back as an ordinary one.
+// @Description  Defaults to the current month in the city's timezone. Holidays come from the cached public-holiday calendar; while that cache is cold every day comes back as an ordinary one.
 // @Tags         Calendar
 // @Produce      json
 // @Param        year   query  int  false  "Jalali year (default: current)"
 // @Param        month  query  int  false  "Jalali month 1-12 (default: current)"
 // @Success      200  {object}  models.CalendarMonthView
 // @Failure      400  {object}  models.APIError
+// @Failure      404  {object}  models.APIError  "The city does not use the Jalali calendar"
 // @Router       /calendar/month [get]
 func GetCalendarMonth(c *fiber.Ctx) error {
+	if !configs.City.UsesJalali() {
+		return notFound(c, services.ErrNoJalaliCalendar.Error())
+	}
 	curYear, curMonth := services.CurrentJalaliMonth()
 
 	year, err := intQuery(c, "year", curYear)
@@ -50,8 +55,12 @@ func GetCalendarMonth(c *fiber.Ctx) error {
 // @Param        year  query  int  false  "Jalali year (default: current)"
 // @Success      200  {array}   models.CalendarMonthView
 // @Failure      400  {object}  models.APIError
+// @Failure      404  {object}  models.APIError  "The city does not use the Jalali calendar"
 // @Router       /calendar/year [get]
 func GetCalendarYear(c *fiber.Ctx) error {
+	if !configs.City.UsesJalali() {
+		return notFound(c, services.ErrNoJalaliCalendar.Error())
+	}
 	curYear, _ := services.CurrentJalaliMonth()
 	year, err := intQuery(c, "year", curYear)
 	if err != nil {
@@ -93,7 +102,7 @@ func GetHolidays(c *fiber.Ctx) error {
 // @Description  Fridays are ordinary service days here — only the dates the public calendar marks switch the timetable.
 // @Tags         Calendar
 // @Produce      json
-// @Param        date  query  string  false  "Date as YYYY-MM-DD (default: today in Asia/Tehran)"
+// @Param        date  query  string  false  "Date as YYYY-MM-DD (default: today in the city's timezone)"
 // @Success      200  {object}  models.ServiceDay
 // @Failure      400  {object}  models.APIError
 // @Router       /calendar/service [get]
@@ -115,7 +124,7 @@ func GetServiceDay(c *fiber.Ctx) error {
 // @Success      200  {object}  models.TodayStatus
 // @Router       /calendar/today [get]
 func GetToday(c *fiber.Ctx) error {
-	return c.JSON(services.TodayStatus(time.Now().In(services.Tehran())))
+	return c.JSON(services.TodayStatus(time.Now().In(configs.City.Location())))
 }
 
 // GetCalendarStatus godoc

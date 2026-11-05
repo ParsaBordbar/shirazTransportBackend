@@ -79,8 +79,8 @@ func TestTransferEdgesAreBidirectional(t *testing.T) {
 			if !found {
 				t.Errorf("transfer %s -> %s has no reverse edge", s.ID, e.To)
 			}
-			if e.Minutes != TransferMinutes {
-				t.Errorf("transfer %s -> %s costs %d minutes, want %d", s.ID, e.To, e.Minutes, TransferMinutes)
+			if e.Minutes != TransferMinutes() {
+				t.Errorf("transfer %s -> %s costs %d minutes, want %d", s.ID, e.To, e.Minutes, TransferMinutes())
 			}
 		}
 	}
@@ -162,7 +162,7 @@ func TestOperationalStationsAreLocated(t *testing.T) {
 		if s.Status == StatusOperational && !Located(s) {
 			t.Errorf("%s is open but unlocated", s.ID)
 		}
-		if Located(s) && (s.Lat < shirazMinLat || s.Lat > shirazMaxLat || s.Lon < shirazMinLon || s.Lon > shirazMaxLon) {
+		if Located(s) && !configs.City.Contains(s.Lat, s.Lon) {
 			t.Errorf("%s lies outside Shiraz", s.ID)
 		}
 	}
@@ -364,7 +364,7 @@ func TestBusStopsAreLocatedConsistently(t *testing.T) {
 			continue
 		}
 		located++
-		if !inShiraz(s.Lat, s.Lon) {
+		if !configs.City.Contains(s.Lat, s.Lon) {
 			t.Errorf("stop %s (%s) is outside Shiraz: %.5f,%.5f", s.ID, s.Name, s.Lat, s.Lon)
 		}
 		switch s.CoordMatch {

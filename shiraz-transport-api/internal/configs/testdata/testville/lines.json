@@ -1,0 +1,19 @@
+{
+  "lines": [
+    {
+      "id": "red", "number": 1, "name": "Rot", "name_en": "Red", "color": "#CC0000",
+      "status": "operational", "from": "Nord", "from_en": "North", "to": "Süd", "to_en": "South",
+      "station_count": 3, "segment_minutes": [7, 9], "length_km": 4.5
+    },
+    {
+      "id": "blue", "number": 2, "name": "Blau", "name_en": "Blue", "color": "#0000CC",
+      "status": "operational", "from": "West", "from_en": "West", "to": "Ost", "to_en": "East",
+      "station_count": 3, "length_km": 3.0
+    },
+    {
+      "id": "green", "number": 3, "name": "Grün", "name_en": "Green", "color": "#00CC00",
+      "status": "under_construction", "from": "Neu", "from_en": "New", "to": "Neu", "to_en": "New",
+      "station_count": 1, "length_km": 0
+    }
+  ]
+}

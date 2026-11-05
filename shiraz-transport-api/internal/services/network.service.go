@@ -80,14 +80,18 @@ func computeNetworkStatistics() models.NetworkStats {
 	stats.Landmarks = len(landmarks)
 	stats.Neighborhoods = len(neighborhoods)
 
-	stats.CheapestFareToman = math.MaxInt32
+	stats.Currency = configs.MetroFares.Currency
+	first := true
 	for _, f := range configs.MetroFares.Fares {
-		if isSingleJourneyFare(f) && f.PriceToman < stats.CheapestFareToman {
-			stats.CheapestFareToman = f.PriceToman
+		if !isSingleJourneyFare(f) || (!first && f.Price >= stats.CheapestFare) {
+			continue
 		}
-	}
-	if stats.CheapestFareToman == math.MaxInt32 {
+		first = false
+		stats.CheapestFare = f.Price
 		stats.CheapestFareToman = 0
+		if f.PriceToman != nil {
+			stats.CheapestFareToman = *f.PriceToman
+		}
 	}
 
 	for _, lineID := range store.LineIDs() {
