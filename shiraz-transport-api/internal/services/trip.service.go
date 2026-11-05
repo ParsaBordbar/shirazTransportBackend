@@ -12,7 +12,6 @@ import (
 	"shiraztransport/internal/utils"
 )
 
-// stationByID is an O(1) index lookup.
 func stationByID(id string) (models.RichStation, bool) { return store.StationByID(id) }
 
 // openStation resolves a station ID and refuses one that is not in service yet.
@@ -27,27 +26,19 @@ func openStation(id string) (models.RichStation, error) {
 	return s, nil
 }
 
-// stationsOnLine returns all stations for a given lineID ordered by Order.
-func stationsOnLine(lineID string) []models.RichStation { return store.StationsOnLine(lineID) }
-
 // --- Dijkstra over the precomputed weighted graph ---------------------------
 
 type pqItem struct {
 	id      string
 	minutes int
-	index   int
 }
 
-type priorityQueue []*pqItem
+type priorityQueue []pqItem
 
 func (pq priorityQueue) Len() int           { return len(pq) }
 func (pq priorityQueue) Less(i, j int) bool { return pq[i].minutes < pq[j].minutes }
-func (pq priorityQueue) Swap(i, j int) {
-	pq[i], pq[j] = pq[j], pq[i]
-	pq[i].index = i
-	pq[j].index = j
-}
-func (pq *priorityQueue) Push(x any) { it := x.(*pqItem); it.index = len(*pq); *pq = append(*pq, it) }
+func (pq priorityQueue) Swap(i, j int)      { pq[i], pq[j] = pq[j], pq[i] }
+func (pq *priorityQueue) Push(x any)        { *pq = append(*pq, x.(pqItem)) }
 func (pq *priorityQueue) Pop() any {
 	old := *pq
 	n := len(old)
@@ -57,9 +48,6 @@ func (pq *priorityQueue) Pop() any {
 }
 
 // shortestPath returns the minute-optimal station sequence between two IDs.
-// The old implementation was an unweighted BFS that rebuilt the whole station
-// slice on every neighbour lookup; this walks the graph built once at startup
-// and minimises travel time rather than raw hop count.
 //
 // allow rejects edges the route may not use. Filtering inside the search rather
 // than checking the finished path is what makes an accessible route possible at
@@ -75,11 +63,10 @@ func shortestPath(originID, destID string, allow func(from string, e store.Edge)
 	done := map[string]bool{}
 
 	pq := &priorityQueue{}
-	heap.Init(pq)
-	heap.Push(pq, &pqItem{id: originID, minutes: 0})
+	heap.Push(pq, pqItem{id: originID, minutes: 0})
 
 	for pq.Len() > 0 {
-		cur := heap.Pop(pq).(*pqItem)
+		cur := heap.Pop(pq).(pqItem)
 		if done[cur.id] {
 			continue
 		}
@@ -100,7 +87,7 @@ func shortestPath(originID, destID string, allow func(from string, e store.Edge)
 			if best, seen := dist[e.To]; !seen || alt < best {
 				dist[e.To] = alt
 				prev[e.To] = cur.id
-				heap.Push(pq, &pqItem{id: e.To, minutes: alt})
+				heap.Push(pq, pqItem{id: e.To, minutes: alt})
 			}
 		}
 	}
@@ -115,15 +102,13 @@ func shortestPath(originID, destID string, allow func(from string, e store.Edge)
 		if !ok {
 			return nil, 0, fmt.Errorf("no route found between %s and %s", originID, destID)
 		}
-		path = append([]string{p}, path...)
+		path = append(path, p)
 		at = p
 	}
+	slices.Reverse(path)
 	return path, dist[destID], nil
 }
 
-// PlanTrip finds the fastest route between two station IDs and returns it
-// broken into per-line steps, enriched with duration, distance, the full
-// station sequence and the cheapest covering fare.
 // tripPlans caches finished plans. Dijkstra over an immutable graph is
 // deterministic, so the same pair always yields the same plan, and /trip is the
 // most expensive endpoint in the API.
@@ -455,7 +440,7 @@ func coversAll(validFor, needed []string) bool {
 
 // directionLabel returns the terminal station name in the direction of travel.
 func directionLabel(from, to models.RichStation) string {
-	line := stationsOnLine(from.LineID)
+	line := store.StationsOnLine(from.LineID)
 	if len(line) == 0 {
 		return ""
 	}

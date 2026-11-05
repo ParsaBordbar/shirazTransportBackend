@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"shiraztransport/internal/models"
+	"shiraztransport/internal/services"
 	"shiraztransport/internal/store"
 
 	"github.com/gofiber/fiber/v2"
@@ -62,6 +63,17 @@ func nearbyQuery(c *fiber.Ctx) (lat, lon float64, radius int, err error) {
 		return 0, 0, 0, errors.New("radius must not be negative")
 	}
 	return lat, lon, radius, nil
+}
+
+// sendRendered answers with value() marshalled once and reused, for payloads that
+// are large and pure functions of the datasets. key must come from a closed set.
+func sendRendered(c *fiber.Ctx, key string, value func() any) error {
+	body := services.Rendered(key, value)
+	if body == nil {
+		return internalError(c, "could not render the response")
+	}
+	c.Set(fiber.HeaderContentType, fiber.MIMEApplicationJSON)
+	return c.Send(body)
 }
 
 func knownLine(id string) bool {

@@ -1,8 +1,11 @@
 package services
 
 import (
+	"encoding/json"
+	"log"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"shiraztransport/internal/store"
 )
@@ -22,26 +25,34 @@ import (
 // same contract store.AllStations() already carries. Handlers only marshal
 // them, which is why this is safe.
 
+// memoEntry is one computed value and the generation it was computed against.
+type memoEntry[T any] struct {
+	gen uint64
+	val T
+}
+
 // memo caches one value derived from the store, recomputing it only after a new
-// store.Build.
+// store.Build. A hit is a single atomic load, so readers never contend; the mutex
+// only makes concurrent misses wait for one build rather than each running it.
 type memo[T any] struct {
-	mu     sync.Mutex
-	gen    uint64
-	loaded bool
-	val    T
+	mu  sync.Mutex
+	cur atomic.Pointer[memoEntry[T]]
 }
 
 func (m *memo[T]) get(build func() T) T {
 	gen := store.Generation()
+	if e := m.cur.Load(); e != nil && e.gen == gen {
+		return e.val
+	}
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if !m.loaded || m.gen != gen {
-		m.val = build()
-		m.gen = gen
-		m.loaded = true
+	if e := m.cur.Load(); e != nil && e.gen == gen {
+		return e.val
 	}
-	return m.val
+	e := &memoEntry[T]{gen: gen, val: build()}
+	m.cur.Store(e)
+	return e.val
 }
 
 // keyedMemo is the same thing for values that depend on one string argument,
@@ -54,13 +65,22 @@ func (m *memo[T]) get(build func() T) T {
 // cloned before it is stored or handed to build: build's result is cached too,
 // and it routinely embeds the key (a GeoJSON feature's line_id).
 type keyedMemo[T any] struct {
-	mu     sync.Mutex
+	mu     sync.RWMutex
 	gen    uint64
 	values map[string]T
 }
 
 func (m *keyedMemo[T]) get(key string, build func(string) T) T {
 	gen := store.Generation()
+
+	m.mu.RLock()
+	if m.values != nil && m.gen == gen {
+		if v, ok := m.values[key]; ok {
+			m.mu.RUnlock()
+			return v
+		}
+	}
+	m.mu.RUnlock()
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -75,4 +95,24 @@ func (m *keyedMemo[T]) get(key string, build func(string) T) T {
 	v := build(key)
 	m.values[key] = v
 	return v
+}
+
+// rendered holds the serialised form of the largest cached answers.
+var rendered keyedMemo[[]byte]
+
+// Rendered returns value() as JSON, marshalled once per key and store generation.
+// A cached value still costs a full marshal on every request: 1.3 ms and nearly
+// 10,000 allocations for the bus GeoJSON, which is more than the rest of the
+// request put together. The same rule as every memo applies: the key space must be
+// closed, so resolve identifiers before forming a key. The bytes are shared and
+// must be treated as read-only; nil means the value could not be marshalled.
+func Rendered(key string, value func() any) []byte {
+	return rendered.get(key, func(string) []byte {
+		b, err := json.Marshal(value())
+		if err != nil {
+			log.Printf("rendering %s: %v", key, err)
+			return nil
+		}
+		return b
+	})
 }

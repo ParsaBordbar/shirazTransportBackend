@@ -276,12 +276,6 @@ func timetableExistsFor(holiday bool) bool {
 	return false
 }
 
-// IsHolidayNow answers for the current moment in Tehran.
-func IsHolidayNow() bool {
-	holiday, _ := HolidayOn(time.Now().In(Tehran()))
-	return holiday
-}
-
 // CalendarLoaded reports whether a calendar has actually been fetched.
 func CalendarLoaded() bool {
 	calendarCache.mu.RLock()
@@ -414,7 +408,7 @@ var persianWeekdays = map[time.Weekday]string{
 	time.Saturday:  "شنبه",
 	time.Sunday:    "یکشنبه",
 	time.Monday:    "دوشنبه",
-	time.Tuesday:   "سه‌شنبه",
+	time.Tuesday:   "سه\u200cشنبه",
 	time.Wednesday: "چهارشنبه",
 	time.Thursday:  "پنجشنبه",
 	time.Friday:    "جمعه",

@@ -29,7 +29,14 @@ func busError(c *fiber.Ctx, err error) error {
 // @Failure      404  {object}  models.APIError
 // @Router       /bus/routes [get]
 func GetBusRoutes(c *fiber.Ctx) error {
-	out, err := services.BusRoutesIndex(c.Query("stop"))
+	stop := c.Query("stop")
+	if stop == "" {
+		return sendRendered(c, "bus-routes", func() any {
+			out, _ := services.BusRoutesIndex("") // no stop to resolve, so no error
+			return out
+		})
+	}
+	out, err := services.BusRoutesIndex(stop)
 	if err != nil {
 		return busError(c, err)
 	}
@@ -62,7 +69,11 @@ func GetBusRouteByID(c *fiber.Ctx) error {
 // @Success      200  {object}  models.BusStopsResponse
 // @Router       /bus/stops [get]
 func GetBusStops(c *fiber.Ctx) error {
-	return c.JSON(services.SearchBusStops("", c.QueryInt("limit", 0)))
+	limit := c.QueryInt("limit", 0)
+	if limit <= 0 {
+		return sendRendered(c, "bus-stops", func() any { return services.SearchBusStops("", 0) })
+	}
+	return c.JSON(services.SearchBusStops("", limit))
 }
 
 // SearchBusStops godoc
@@ -112,7 +123,7 @@ func GetBusStopByID(c *fiber.Ctx) error {
 // @Success      200  {array}  models.BusMetroConnection
 // @Router       /bus/connections [get]
 func GetBusMetroConnections(c *fiber.Ctx) error {
-	return c.JSON(services.BusMetroConnections())
+	return sendRendered(c, "bus-connections", func() any { return services.BusMetroConnections() })
 }
 
 // GetStationBus godoc
@@ -161,7 +172,7 @@ func NearbyBusStops(c *fiber.Ctx) error {
 // @Success      200  {object}  models.GeoJSONFeatureCollection
 // @Router       /bus/geojson [get]
 func GetBusGeoJSON(c *fiber.Ctx) error {
-	return c.JSON(services.BusGeoJSON(""))
+	return sendRendered(c, "bus-geojson:", func() any { return services.BusGeoJSON("") })
 }
 
 // GetBusRouteGeoJSON godoc
@@ -178,7 +189,7 @@ func GetBusRouteGeoJSON(c *fiber.Ctx) error {
 	if _, ok := store.BusRouteByID(id); !ok {
 		return notFound(c, "bus route not found: "+id)
 	}
-	return c.JSON(services.BusGeoJSON(id))
+	return sendRendered(c, "bus-geojson:"+id, func() any { return services.BusGeoJSON(id) })
 }
 
 // PlanBusTrip godoc

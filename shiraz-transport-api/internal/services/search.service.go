@@ -9,8 +9,6 @@ import (
 	"shiraztransport/internal/utils"
 )
 
-func fold(s string) string { return utils.FoldPersian(s) }
-
 // searchField is one indexed text field of a station. The station corpus never
 // changes between store Builds, so folded holds the normalised form computed
 // once at index time; words is its whitespace split, kept to avoid re-splitting
@@ -45,7 +43,7 @@ func buildSearchIndex() []indexedStation {
 }
 
 func indexedField(kind, value string) searchField {
-	folded := fold(value)
+	folded := utils.FoldPersian(value)
 	return searchField{kind: kind, value: value, folded: folded, words: strings.Fields(folded)}
 }
 
@@ -74,7 +72,7 @@ func fieldsOf(s models.RichStation) []searchField {
 // English, matching station names as well as landmarks, neighbourhoods and
 // street access points.
 func SearchStations(query, lineFilter string, limit int) models.SearchResponse {
-	q := fold(query)
+	q := utils.FoldPersian(query)
 	resp := models.SearchResponse{Query: query, Results: []models.SearchHit{}}
 	if q == "" {
 		return resp

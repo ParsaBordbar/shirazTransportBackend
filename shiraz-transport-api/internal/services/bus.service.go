@@ -1,11 +1,10 @@
 package services
 
 import (
-	"container/heap"
+	"cmp"
 	"errors"
 	"fmt"
-	"sort"
-	"strconv"
+	"slices"
 	"strings"
 
 	"shiraztransport/internal/configs"
@@ -64,10 +63,9 @@ func matchBusStops(query string) []models.BusStopInfo {
 		return nil
 	}
 	var tiers [3][]models.BusStopInfo
-	for _, s := range store.BusStops() {
+	for i, s := range store.BusStops() {
 		best := -1
-		for _, name := range append([]string{s.Name}, s.Aliases...) {
-			k := store.BusStopKey(name)
+		for _, k := range store.BusStopKeys(i) {
 			tier := -1
 			switch {
 			case k == q:
@@ -85,7 +83,7 @@ func matchBusStops(query string) []models.BusStopInfo {
 			tiers[best] = append(tiers[best], s)
 		}
 	}
-	return append(append(tiers[0], tiers[1]...), tiers[2]...)
+	return slices.Concat(tiers[0], tiers[1], tiers[2])
 }
 
 func BusMetroConnections() []models.BusMetroConnection {
@@ -109,8 +107,6 @@ const (
 )
 
 var busAtMetro keyedMemo[models.BusMetroConnection]
-
-func stationLocated(s models.RichStation) bool { return s.Lat != 0 || s.Lon != 0 }
 
 // BusAtMetroStation lists the bus stops serving a metro station: the
 // hand-verified ones first, then every located stop within
@@ -147,13 +143,13 @@ func computeBusAtMetro(stationID string) models.BusMetroConnection {
 			continue
 		}
 		d := -1.0
-		if s.Located() && stationLocated(st) {
+		if s.Located() && store.Located(st) {
 			d = utils.HaversineMeters(st.Lat, st.Lon, s.Lat, s.Lon)
 		}
 		add(s, busLinkVerified, d)
 	}
 
-	if stationLocated(st) {
+	if store.Located(st) {
 		type near struct {
 			s models.BusStopInfo
 			d float64
@@ -167,7 +163,7 @@ func computeBusAtMetro(stationID string) models.BusMetroConnection {
 				found = append(found, near{s, d})
 			}
 		}
-		sort.SliceStable(found, func(i, j int) bool { return found[i].d < found[j].d })
+		slices.SortStableFunc(found, func(a, b near) int { return cmp.Compare(a.d, b.d) })
 		for _, n := range found {
 			add(n.s, busLinkNearby, n.d)
 		}
@@ -176,24 +172,8 @@ func computeBusAtMetro(stationID string) models.BusMetroConnection {
 	for r := range routes {
 		out.Routes = append(out.Routes, r)
 	}
-	sortRouteIDs(out.Routes)
+	store.SortBusRouteIDs(out.Routes)
 	return out
-}
-
-// sortRouteIDs orders route numbers numerically where they parse, so "9" comes
-// before "16" and "96".
-func sortRouteIDs(ids []string) {
-	sort.SliceStable(ids, func(i, j int) bool {
-		a, errA := strconv.Atoi(ids[i])
-		b, errB := strconv.Atoi(ids[j])
-		if errA == nil && errB == nil {
-			return a < b
-		}
-		if (errA == nil) != (errB == nil) {
-			return errA == nil
-		}
-		return ids[i] < ids[j]
-	})
 }
 
 var (
@@ -250,39 +230,87 @@ func ResolveBusStop(input string) (models.BusStopInfo, error) {
 
 const busTransferCost = 1000
 
-type busState struct {
-	route string
-	idx   int
+// busState is one route position: a rider on that route at that stop. Positions are
+// numbered densely across all routes, so the search can use slices where it would
+// otherwise hash a (route, position) pair on every relaxation.
+type busState = int32
+
+// busGraph is the search space of the bus network, derived once per store generation.
+type busGraph struct {
+	route []int32    // state -> index into routeIDs
+	stop  []string   // state -> stop ID
+	first []busState // route index -> its first state
+	count []int32    // route index -> how many states it has
+	at    map[string][]busState
+	ids   []string // route index -> route ID
 }
 
+var busGraphMemo memo[*busGraph]
+
+func buildBusGraph() *busGraph {
+	routes := store.BusRoutes()
+	g := &busGraph{
+		first: make([]busState, len(routes)),
+		count: make([]int32, len(routes)),
+		ids:   make([]string, len(routes)),
+		at:    map[string][]busState{},
+	}
+	for ri, r := range routes {
+		stops := store.BusRouteStopIDs(r.ID)
+		g.ids[ri] = r.ID
+		g.first[ri] = busState(len(g.stop))
+		g.count[ri] = int32(len(stops))
+		for _, id := range stops {
+			g.at[id] = append(g.at[id], busState(len(g.stop)))
+			g.stop = append(g.stop, id)
+			g.route = append(g.route, int32(ri))
+		}
+	}
+	return g
+}
+
+// busItem and busQueue are a binary min-heap of frontier states. It is written out
+// rather than using container/heap, which boxes every pushed item into an interface.
 type busItem struct {
 	state busState
-	cost  int
+	cost  int32
 }
 
 type busQueue []busItem
 
-func (q busQueue) Len() int           { return len(q) }
-func (q busQueue) Less(i, j int) bool { return q[i].cost < q[j].cost }
-func (q busQueue) Swap(i, j int)      { q[i], q[j] = q[j], q[i] }
-func (q *busQueue) Push(x any)        { *q = append(*q, x.(busItem)) }
-func (q *busQueue) Pop() any {
-	old := *q
-	it := old[len(old)-1]
-	*q = old[:len(old)-1]
-	return it
+func (q *busQueue) push(it busItem) {
+	*q = append(*q, it)
+	h := *q
+	for i := len(h) - 1; i > 0; {
+		parent := (i - 1) / 2
+		if h[parent].cost <= h[i].cost {
+			break
+		}
+		h[parent], h[i] = h[i], h[parent]
+		i = parent
+	}
 }
 
-var busPositions memo[map[string][]busState]
-
-func buildBusPositions() map[string][]busState {
-	out := map[string][]busState{}
-	for _, r := range store.BusRoutes() {
-		for i, id := range store.BusRouteStopIDs(r.ID) {
-			out[id] = append(out[id], busState{r.ID, i})
+func (q *busQueue) pop() busItem {
+	h := *q
+	top := h[0]
+	last := len(h) - 1
+	h[0] = h[last]
+	*q = h[:last]
+	h = *q
+	for i := 0; ; {
+		smallest := i
+		for _, child := range [2]int{2*i + 1, 2*i + 2} {
+			if child < len(h) && h[child].cost < h[smallest].cost {
+				smallest = child
+			}
 		}
+		if smallest == i {
+			return top
+		}
+		h[i], h[smallest] = h[smallest], h[i]
+		i = smallest
 	}
-	return out
 }
 
 func PlanBusTrip(from, to string) (models.BusTrip, error) {
@@ -298,66 +326,63 @@ func PlanBusTrip(from, to string) (models.BusTrip, error) {
 		return models.BusTrip{}, ErrBusSameStop
 	}
 
-	positions := busPositions.get(buildBusPositions)
-	dist := map[busState]int{}
-	prev := map[busState]busState{}
-	start := map[busState]bool{}
-	pq := &busQueue{}
-	for _, s := range positions[origin.ID] {
-		dist[s] = 0
-		start[s] = true
-		heap.Push(pq, busItem{s, 0})
+	g := busGraphMemo.get(buildBusGraph)
+	const unseen, noPrev = int32(-1), busState(-1)
+	dist := make([]int32, len(g.stop))
+	prev := make([]busState, len(g.stop))
+	for i := range dist {
+		dist[i], prev[i] = unseen, noPrev
 	}
 
-	var goal busState
-	found := false
-	for pq.Len() > 0 {
-		it := heap.Pop(pq).(busItem)
-		if d, ok := dist[it.state]; ok && it.cost > d {
+	pq := make(busQueue, 0, 256)
+	for _, s := range g.at[origin.ID] {
+		dist[s] = 0
+		pq.push(busItem{s, 0})
+	}
+
+	goal := noPrev
+	for len(pq) > 0 {
+		it := pq.pop()
+		if it.cost > dist[it.state] {
 			continue
 		}
-		ids := store.BusRouteStopIDs(it.state.route)
-		here := ids[it.state.idx]
+		here := g.stop[it.state]
 		if here == dest.ID {
-			goal, found = it.state, true
+			goal = it.state
 			break
 		}
-		relax := func(next busState, cost int) {
-			if d, ok := dist[next]; !ok || cost < d {
+		relax := func(next busState, cost int32) {
+			if dist[next] == unseen || cost < dist[next] {
 				dist[next] = cost
 				prev[next] = it.state
-				heap.Push(pq, busItem{next, cost})
+				pq.push(busItem{next, cost})
 			}
 		}
-		if it.state.idx+1 < len(ids) {
-			relax(busState{it.state.route, it.state.idx + 1}, it.cost+1)
+		ri := g.route[it.state]
+		if it.state+1 < g.first[ri]+g.count[ri] {
+			relax(it.state+1, it.cost+1)
 		}
-		if it.state.idx > 0 {
-			relax(busState{it.state.route, it.state.idx - 1}, it.cost+1)
+		if it.state > g.first[ri] {
+			relax(it.state-1, it.cost+1)
 		}
-		for _, other := range positions[here] {
-			if other.route != it.state.route {
+		for _, other := range g.at[here] {
+			if g.route[other] != ri {
 				relax(other, it.cost+busTransferCost)
 			}
 		}
 	}
-	if !found {
+	if goal == noPrev {
 		return models.BusTrip{}, ErrBusUnreachable
 	}
 
 	var path []busState
-	for s := goal; ; s = prev[s] {
+	for s := goal; s != noPrev; s = prev[s] {
 		path = append(path, s)
-		if start[s] {
-			break
-		}
 	}
-	for i, j := 0, len(path)-1; i < j; i, j = i+1, j-1 {
-		path[i], path[j] = path[j], path[i]
-	}
+	slices.Reverse(path)
 
 	ref := func(s busState) models.BusStopRef {
-		st, _ := store.BusStopByID(store.BusRouteStopIDs(s.route)[s.idx])
+		st, _ := store.BusStopByID(g.stop[s])
 		return models.BusStopRef{ID: st.ID, Name: st.Name, Lat: st.Lat, Lon: st.Lon}
 	}
 	trip := models.BusTrip{
@@ -367,11 +392,11 @@ func PlanBusTrip(from, to string) (models.BusTrip, error) {
 	}
 	var leg *models.BusTripLeg
 	for _, s := range path {
-		if leg == nil || s.route != leg.RouteID {
+		if routeID := g.ids[g.route[s]]; leg == nil || routeID != leg.RouteID {
 			if leg != nil {
 				trip.Legs = append(trip.Legs, *leg)
 			}
-			r, _ := store.BusRouteByID(s.route)
+			r, _ := store.BusRouteByID(routeID)
 			leg = &models.BusTripLeg{RouteID: r.ID, RouteName: r.Name}
 		}
 		leg.Stops = append(leg.Stops, ref(s))
@@ -394,7 +419,7 @@ func PlanBusTrip(from, to string) (models.BusTrip, error) {
 		total += d
 	}
 	if complete {
-		trip.DistanceKm = float64(int(total*100+0.5)) / 100
+		trip.DistanceKm = round2(total)
 	}
 	return trip, nil
 }

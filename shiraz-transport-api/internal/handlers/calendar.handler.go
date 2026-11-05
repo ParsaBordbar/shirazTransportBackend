@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"shiraztransport/internal/models"
 	"shiraztransport/internal/services"
 
 	"github.com/gofiber/fiber/v2"
@@ -57,7 +58,7 @@ func GetCalendarYear(c *fiber.Ctx) error {
 		return badRequest(c, err.Error())
 	}
 
-	months := make([]any, 0, 12)
+	months := make([]*models.CalendarMonthView, 0, 12)
 	for m := 1; m <= 12; m++ {
 		view, err := services.MonthView(year, m)
 		if err != nil {

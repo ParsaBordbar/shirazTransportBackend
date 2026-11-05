@@ -1,7 +1,8 @@
 package services
 
 import (
-	"sort"
+	"cmp"
+	"slices"
 
 	"shiraztransport/internal/models"
 	"shiraztransport/internal/store"
@@ -23,41 +24,62 @@ func nearbyLimit(limit int) int {
 	return limit
 }
 
+// ranked is one place and how far it is from the query point.
+type ranked struct {
+	index  int
+	meters float64
+}
+
+// nearest returns the positions of the n closest located points within radius
+// (0 means no limit), nearest first. It works on positions, so ranking copies no
+// records and the bearing and response are only computed for the few that survive
+// the limit: most callers scan hundreds of stops to return five.
+func nearest(n int, at func(i int) (lat, lon float64, located bool), lat, lon float64, radiusMeters, limit int) []ranked {
+	found := make([]ranked, 0, 32)
+	for i := range n {
+		pLat, pLon, ok := at(i)
+		if !ok {
+			continue
+		}
+		d := utils.HaversineMeters(lat, lon, pLat, pLon)
+		if radiusMeters > 0 && d > float64(radiusMeters) {
+			continue
+		}
+		found = append(found, ranked{i, d})
+	}
+	slices.SortStableFunc(found, func(a, b ranked) int { return cmp.Compare(a.meters, b.meters) })
+	if len(found) > limit {
+		found = found[:limit]
+	}
+	return found
+}
+
 // NearbyStations returns the stations within radiusMeters of a point, nearest
 // first. A radius of 0 means "no limit" and just returns the closest ones.
 func NearbyStations(lat, lon float64, radiusMeters, limit int) models.NearbyResponse {
-	limit = nearbyLimit(limit)
-
 	all := store.OperationalStations()
+	hits := nearest(len(all), func(i int) (float64, float64, bool) {
+		return all[i].Lat, all[i].Lon, true
+	}, lat, lon, radiusMeters, nearbyLimit(limit))
+
 	resp := models.NearbyResponse{
 		Lat:          lat,
 		Lon:          lon,
 		RadiusMeters: radiusMeters,
-		Stations:     make([]models.NearbyStation, 0, len(all)),
+		Count:        len(hits),
+		Stations:     make([]models.NearbyStation, 0, len(hits)),
 	}
-
-	for _, s := range all {
-		d := utils.HaversineMeters(lat, lon, s.Lat, s.Lon)
-		if radiusMeters > 0 && d > float64(radiusMeters) {
-			continue
-		}
+	for _, h := range hits {
+		s := all[h.index]
 		bearing := utils.CompassBearing(lat, lon, s.Lat, s.Lon)
 		resp.Stations = append(resp.Stations, models.NearbyStation{
 			Station:          s,
-			DistanceMeters:   int(d + 0.5),
-			WalkingMinutes:   int(d/walkingMetersPerMinute + 0.5),
+			DistanceMeters:   int(h.meters + 0.5),
+			WalkingMinutes:   walkMinutes(h.meters),
 			BearingDegrees:   int(bearing + 0.5),
 			CompassDirection: utils.CompassPoint(bearing),
 		})
 	}
-
-	sort.SliceStable(resp.Stations, func(i, j int) bool {
-		return resp.Stations[i].DistanceMeters < resp.Stations[j].DistanceMeters
-	})
-	if len(resp.Stations) > limit {
-		resp.Stations = resp.Stations[:limit]
-	}
-	resp.Count = len(resp.Stations)
 	return resp
 }
 

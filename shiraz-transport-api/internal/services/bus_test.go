@@ -268,24 +268,35 @@ func TestBusAtMetroStation(t *testing.T) {
 	if len(all) < 20 {
 		t.Errorf("only %d of the stations have any bus stop; expected most of the 26 open ones", len(all))
 	}
-	sorted := []string{"96", "16", "9", "B", "1"}
-	sortRouteIDs(sorted)
-	if want := []string{"1", "9", "16", "96", "B"}; !slices.Equal(sorted, want) {
-		t.Errorf("sortRouteIDs = %v, want %v", sorted, want)
+	// Route numbers sort numerically, so "9" comes before "16".
+	number := func(id string) int {
+		n := 0
+		for _, r := range id {
+			if r < '0' || r > '9' {
+				break
+			}
+			n = n*10 + int(r-'0')
+		}
+		return n
+	}
+	for _, c := range all {
+		if !slices.IsSortedFunc(c.Routes, func(a, b string) int { return number(a) - number(b) }) {
+			t.Errorf("%s: routes not in numeric order: %v", c.Station.ID, c.Routes)
+		}
 	}
 }
 
-func TestBusPositionsInvalidateOnRebuild(t *testing.T) {
-	before := busPositions.get(buildBusPositions)
+func TestBusGraphInvalidatesOnRebuild(t *testing.T) {
+	before := busGraphMemo.get(buildBusGraph)
 	if err := store.Build(); err != nil {
 		t.Fatalf("store.Build: %v", err)
 	}
-	after := busPositions.get(buildBusPositions)
-	if len(before) != len(after) {
-		t.Fatalf("position index changed size across an identical rebuild: %d -> %d", len(before), len(after))
+	after := busGraphMemo.get(buildBusGraph)
+	if before == after {
+		t.Error("graph was not rebuilt for the new generation")
 	}
-	if busPositions.gen != store.Generation() {
-		t.Errorf("memo generation %d, store %d", busPositions.gen, store.Generation())
+	if len(before.stop) != len(after.stop) {
+		t.Fatalf("graph changed size across an identical rebuild: %d -> %d", len(before.stop), len(after.stop))
 	}
 }
 

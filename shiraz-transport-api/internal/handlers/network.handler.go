@@ -83,7 +83,12 @@ func GetNetworkGeoJSON(c *fiber.Ctx) error {
 	if line != "" && !knownLine(line) {
 		return badRequest(c, "unknown line: "+line)
 	}
-	return c.JSON(services.NetworkGeoJSON(line))
+	return sendNetworkGeoJSON(c, line)
+}
+
+// sendNetworkGeoJSON serves a line already known to exist, or "" for all of them.
+func sendNetworkGeoJSON(c *fiber.Ctx, line string) error {
+	return sendRendered(c, "geojson:"+line, func() any { return services.NetworkGeoJSON(line) })
 }
 
 // GetStationsGeoJSON godoc
@@ -100,7 +105,7 @@ func GetStationsGeoJSON(c *fiber.Ctx) error {
 	if line != "" && !knownLine(line) {
 		return badRequest(c, "unknown line: "+line)
 	}
-	return c.JSON(services.StationsGeoJSON(line))
+	return sendRendered(c, "stations-geojson:"+line, func() any { return services.StationsGeoJSON(line) })
 }
 
 // GetLineGeoJSON godoc
@@ -117,5 +122,5 @@ func GetLineGeoJSON(c *fiber.Ctx) error {
 	if !knownLine(lineID) {
 		return notFound(c, "line not found: "+lineID)
 	}
-	return c.JSON(services.NetworkGeoJSON(lineID))
+	return sendNetworkGeoJSON(c, lineID)
 }

@@ -49,8 +49,6 @@ func GetLineByID(c *fiber.Ctx) error {
 func GetLineStations(c *fiber.Ctx) error {
 	lineID := c.Params("lineId")
 
-	// Driven by the index rather than a hard-coded switch, so a third line only
-	// needs a JSON file and a configs entry.
 	if stations := services.LineStations(lineID); len(stations) > 0 {
 		return c.JSON(stations)
 	}

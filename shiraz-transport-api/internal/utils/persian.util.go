@@ -11,7 +11,7 @@ var persianFolds = strings.NewReplacer(
 	"إ", "ا",
 	"آ", "ا",
 	"ؤ", "و",
-	"‌", " ", // zero-width non-joiner
+	"\u200c", " ", // zero-width non-joiner
 	"ً", "", "ٌ", "", "ٍ", "", // tanwin
 	"َ", "", "ُ", "", "ِ", "", // fatha/damma/kasra
 	"ّ", "", "ْ", "", // shadda/sukun

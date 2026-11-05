@@ -8,7 +8,6 @@ package store
 import (
 	"fmt"
 	"sort"
-	"strings"
 	"sync/atomic"
 
 	"shiraztransport/internal/configs"
@@ -55,9 +54,6 @@ var (
 	partnerOf    map[string][]string
 	lineByID     map[string]models.MetroLineInfo
 	fareByID     map[string]models.Fare
-	// stationByName resolves a Persian or English station name (lower-cased,
-	// trimmed) to its ID. Used to join the name-keyed schedule data.
-	stationByName map[string]string
 )
 
 // Build indexes the loaded configs and validates the dataset invariants.
@@ -85,7 +81,6 @@ func Build() error {
 	openList = make([]models.RichStation, 0, total)
 	byLine = make(map[string][]models.RichStation, len(lineLists))
 	indexOnLine = make(map[string]int, total)
-	stationByName = make(map[string]string, total*2)
 	interchanges = nil
 
 	// Deterministic line order so /stations/all is stable across restarts.
@@ -135,8 +130,6 @@ func Build() error {
 					interchanges = append(interchanges, s)
 				}
 			}
-			registerName(s.Name, s.ID)
-			registerName(s.NameEn, s.ID)
 		}
 		byLine[lineID] = list
 	}
@@ -179,22 +172,6 @@ var generation atomic.Uint64
 // Build() completes.
 func Generation() uint64 { return generation.Load() }
 
-func registerName(name, id string) {
-	key := normalizeName(name)
-	if key == "" {
-		return
-	}
-	if _, exists := stationByName[key]; !exists {
-		stationByName[key] = id
-	}
-}
-
-func normalizeName(s string) string {
-	return strings.ToLower(strings.TrimSpace(s))
-}
-
-// buildInterchangeGraph resolves every interchange to its partner(s) and then
-// materialises the full weighted adjacency list.
 // Located reports whether a station carries coordinates. A station on a line
 // under construction may legitimately have none yet.
 func Located(s models.RichStation) bool { return s.Lat != 0 || s.Lon != 0 }
@@ -215,6 +192,8 @@ func validateLocation(s models.RichStation) error {
 	return nil
 }
 
+// buildInterchangeGraph resolves every interchange to its partner(s) and then
+// materialises the full weighted adjacency list.
 func buildInterchangeGraph() error {
 	partnerOf = make(map[string][]string, len(interchanges)*2)
 
@@ -465,19 +444,10 @@ func segmentBackward(lineID string, i int) int {
 
 // ---- Accessors -------------------------------------------------------------
 
-// StationByID is an O(1) replacement for the old full-slice scan.
+// StationByID looks a station up by ID.
 func StationByID(id string) (models.RichStation, bool) {
 	s, ok := byID[id]
 	return s, ok
-}
-
-// StationByName resolves a Persian or English station name to a station.
-func StationByName(name string) (models.RichStation, bool) {
-	id, ok := stationByName[normalizeName(name)]
-	if !ok {
-		return models.RichStation{}, false
-	}
-	return byID[id], true
 }
 
 // AllStations returns every station, ordered by line then by station order.
@@ -487,9 +457,6 @@ func AllStations() []models.RichStation { return allList }
 // OperationalStations returns only the stations a rider can use today.
 // The slice is shared and must be treated as read-only.
 func OperationalStations() []models.RichStation { return openList }
-
-// LineStatus returns a line's status from lines.json ("" for an unknown line).
-func LineStatus(lineID string) string { return lineStatus[lineID] }
 
 // IsOperational reports whether a line carries passengers today.
 func IsOperational(lineID string) bool { return lineStatus[lineID] == StatusOperational }

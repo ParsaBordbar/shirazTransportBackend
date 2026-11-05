@@ -19,7 +19,6 @@ import (
 func GetStationByID(c *fiber.Ctx) error {
 	stationID := c.Params("stationId")
 
-	// O(1) index lookup — this used to scan both line slices linearly.
 	if s, ok := store.StationByID(stationID); ok {
 		return c.JSON(s)
 	}
@@ -28,7 +27,7 @@ func GetStationByID(c *fiber.Ctx) error {
 
 // GetAllStationsRich godoc
 // @Summary      Get all stations
-// @Description  Returns all rich stations across every line (Line 1 + Line 2), ordered by line then by station order. Optional filters narrow the list without changing the response shape.
+// @Description  Returns all rich stations across every line, ordered by line then by station order. Optional filters narrow the list without changing the response shape.
 // @Tags         Stations
 // @Produce      json
 // @Param        line         query  string  false  "Restrict to a line (line1, line2)"
@@ -47,13 +46,9 @@ func GetAllStationsRich(c *fiber.Ctx) error {
 
 	all := store.AllStations()
 	if line == "" && wheelchair == "" && !onlyInterchange {
-		return c.JSON(all)
+		return sendRendered(c, "stations-all", func() any { return all })
 	}
 
-	// Build a new slice. The previous implementation did
-	// append(configs.LineOneStations.StationsList, lineTwo...), which writes
-	// into Line 1's backing array whenever it has spare capacity and can
-	// corrupt the shared dataset.
 	out := make([]models.RichStation, 0, len(all))
 	for _, s := range all {
 		if line != "" && s.LineID != line {

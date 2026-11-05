@@ -1,5 +1,11 @@
 package models
 
+// TimeRange is a first and last train, as "HH:MM".
+type TimeRange struct {
+	Start string `json:"start"`
+	End   string `json:"end"`
+}
+
 // MetroSchedules is one line's published timetable: the first and last train
 // from each station in each direction, expanded into departures every
 // HeadwayMinutes. A service (weekday or holiday) with no stations means the

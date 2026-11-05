@@ -1,8 +1,6 @@
 package services
 
 import (
-	"sort"
-
 	"shiraztransport/internal/models"
 	"shiraztransport/internal/store"
 	"shiraztransport/internal/utils"
@@ -11,37 +9,29 @@ import (
 const busStroke = "#F97316"
 
 func NearbyBusStops(lat, lon float64, radiusMeters, limit int) models.BusNearbyResponse {
-	limit = nearbyLimit(limit)
+	all := store.BusStops()
+	hits := nearest(len(all), func(i int) (float64, float64, bool) {
+		return all[i].Lat, all[i].Lon, all[i].Located()
+	}, lat, lon, radiusMeters, nearbyLimit(limit))
+
 	resp := models.BusNearbyResponse{
 		Lat:          lat,
 		Lon:          lon,
 		RadiusMeters: radiusMeters,
-		Stops:        []models.BusNearbyStop{},
+		Count:        len(hits),
+		Stops:        make([]models.BusNearbyStop, 0, len(hits)),
 	}
-	for _, s := range store.BusStops() {
-		if !s.Located() {
-			continue
-		}
-		d := utils.HaversineMeters(lat, lon, s.Lat, s.Lon)
-		if radiusMeters > 0 && d > float64(radiusMeters) {
-			continue
-		}
+	for _, h := range hits {
+		s := all[h.index]
 		bearing := utils.CompassBearing(lat, lon, s.Lat, s.Lon)
 		resp.Stops = append(resp.Stops, models.BusNearbyStop{
 			Stop:             s,
-			DistanceMeters:   int(d + 0.5),
-			WalkingMinutes:   int(d/walkingMetersPerMinute + 0.5),
+			DistanceMeters:   int(h.meters + 0.5),
+			WalkingMinutes:   walkMinutes(h.meters),
 			BearingDegrees:   int(bearing + 0.5),
 			CompassDirection: utils.CompassPoint(bearing),
 		})
 	}
-	sort.SliceStable(resp.Stops, func(i, j int) bool {
-		return resp.Stops[i].DistanceMeters < resp.Stops[j].DistanceMeters
-	})
-	if len(resp.Stops) > limit {
-		resp.Stops = resp.Stops[:limit]
-	}
-	resp.Count = len(resp.Stops)
 	return resp
 }
 
@@ -139,5 +129,5 @@ func legDistanceKm(stops []models.BusStopRef) float64 {
 		}
 		m += utils.HaversineMeters(a.Lat, a.Lon, b.Lat, b.Lon)
 	}
-	return float64(int(m/10+0.5)) / 100
+	return round2(m / 1000)
 }

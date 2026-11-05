@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 
@@ -31,7 +32,10 @@ func BusStopKey(name string) string {
 }
 
 var (
-	busStopList      []models.BusStopInfo
+	busStopList []models.BusStopInfo
+	// busStopKeys holds busStopList[i]'s folded spellings, so a search compares
+	// instead of folding every spelling of every stop per query.
+	busStopKeys      [][]string
 	busStopByID      map[string]models.BusStopInfo
 	busStopIDByKey   map[string]string
 	busRoutes        []models.BusRoute
@@ -175,7 +179,14 @@ func buildBusIndex() error {
 	}
 
 	busStopList = make([]models.BusStopInfo, 0, len(stops))
+	busStopKeys = make([][]string, 0, len(stops))
 	for _, s := range stops {
+		keys := []string{BusStopKey(s.Name)}
+		for _, alias := range s.Aliases {
+			keys = append(keys, BusStopKey(alias))
+		}
+		busStopKeys = append(busStopKeys, keys)
+
 		info := busStopByID[s.ID]
 		info.Routes = routesAt[s.ID]
 		if info.Routes == nil {
@@ -257,13 +268,18 @@ func SortBusRouteIDs(ids []string) {
 	})
 }
 
+// routeNumber is a route code's leading number, so "9" sorts before "16" and "27b"
+// beside "27". A code with no leading number sorts after every one that has it.
 func routeNumber(code string) int {
-	n := 0
+	n, digits := 0, false
 	for _, r := range code {
 		if r < '0' || r > '9' {
 			break
 		}
-		n = n*10 + int(r-'0')
+		n, digits = n*10+int(r-'0'), true
+	}
+	if !digits {
+		return math.MaxInt
 	}
 	return n
 }
@@ -276,6 +292,9 @@ func BusRouteByID(id string) (models.BusRoute, bool) {
 }
 
 func BusStops() []models.BusStopInfo { return busStopList }
+
+// BusStopKeys returns the folded spellings of BusStops()[i]. Shared; treat as read-only.
+func BusStopKeys(i int) []string { return busStopKeys[i] }
 
 func BusStopByID(id string) (models.BusStopInfo, bool) {
 	s, ok := busStopByID[id]
