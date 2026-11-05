@@ -17,9 +17,9 @@ RUN go build -trimpath -ldflags="-s -w" -o /out/shiraz-transport-api ./cmd/main.
 # Runtime stage
 FROM alpine:3.20
 
-# ca-certificates for outbound HTTPS to Nominatim and Overpass.
-# tzdata so time.LoadLocation("Asia/Tehran") resolves instead of falling back.
-RUN apk add --no-cache ca-certificates tzdata
+# ca-certificates for outbound HTTPS to Nominatim and Overpass. Timezones are
+# embedded in the binary.
+RUN apk add --no-cache ca-certificates
 
 COPY --from=build /out/shiraz-transport-api /usr/local/bin/shiraz-transport-api
 

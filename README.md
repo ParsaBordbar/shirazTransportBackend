@@ -45,7 +45,7 @@ the binary, pid file and log live in `run/` at the repo root.
 ### One-time server setup
 
 ```bash
-sudo apt install -y git curl tzdata ca-certificates
+sudo apt install -y git curl ca-certificates
 # Go at the go.mod version or newer, from https://go.dev/dl/ into /usr/local/go
 
 git clone git@github.com:ParsaBordbar/shirazTransportBackend.git ~/apps/shirazMetroBackend
@@ -62,9 +62,8 @@ git config deploy.target local
 needs no route to `proxy.golang.org`; it fails fast instead of hanging at
 `go: downloading`.
 
-`tzdata` matters: without it `time.LoadLocation("Asia/Tehran")` fails and the
-schedule endpoints fall back to a fixed `+03:30` zone, which is correct today but
-silently wrong the day Iran changes its offset.
+The binary embeds the timezone database, so the city's clock is right even on a
+host without `tzdata`.
 
 ### Every deploy after that
 
@@ -164,6 +163,7 @@ Read from `shiraz-transport-api/.env` or real environment variables.
 | Variable       | Required | Default        | Description |
 |----------------|----------|----------------|-------------|
 | `OSM_URL`      | **Yes**  | —              | Nominatim base URL. Server exits at startup without it. |
+| `CITY`         | No       | `shiraz`       | City pack to serve. See [Adding a city](ADDING_A_CITY.md). |
 | `PORT`         | No       | `8080`         | Listening port. |
 | `PUBLIC_HOST`  | No       | request `Host` | Host Swagger "Try it out" targets. Set only behind a proxy that rewrites `Host`. |
 | `RATE_LIMIT`   | No       | `120`          | Requests per minute per client IP. `0` disables. |
@@ -301,8 +301,10 @@ lines somewhere else instead. Riding *through* an inaccessible station is still
 allowed — the rider never leaves the train. If either end has no step-free
 access the request is refused with the reason.
 
-`depart_at=HH:MM` (omit the value for "now", `Asia/Tehran`) adds a `schedule`
-block with the first train after you reach each platform:
+`depart_at=HH:MM` (omit the value for "now", in the city's timezone) adds a `schedule`
+block with the first train after you reach each platform. The timetable comes from
+the holiday calendar for that date; pass `date=YYYY-MM-DD` to ask about another day
+or `holiday=true|false` to force one:
 
 ```json
 {
@@ -485,7 +487,7 @@ curl 'http://localhost:8080/api/v2/bus/geojson'
 curl 'http://localhost:8080/api/v2/bus/routes/70/geojson'
 ```
 
-The matcher is `shiraz-transport-api/internal/configs/tools_osm_bus_match.py`; rerun it against
+The matcher is `shiraz-transport-api/tools/osm_bus_match.py`; rerun it against
 a fresh Overpass download to pick up OSM edits.
 
 Which stops stand at a metro station is a hand-verified `metro_station_id` on
@@ -585,14 +587,20 @@ swag init -g cmd/main.go  # regenerate Swagger after changing handler annotation
 
 ### Changing metro or bus data
 
-All data is static JSON in `shiraz-transport-api/internal/configs/` — edit the file, no migration.
+All data is static JSON in `shiraz-transport-api/internal/configs/cities/<city>/` — edit the file, no migration.
 Bus geometry (`busGeometry.json`) and stop coordinates are generated from
-OpenStreetMap by `tools_osm_bus_match.py`; edit the operator data by hand and
+OpenStreetMap by `tools/osm_bus_match.py`; edit the operator data by hand and
 regenerate the rest.
-`store.Build()` validates the datasets at startup and **aborts** on a duplicate or
+The datasets are validated at startup, which **aborts** on a duplicate or
 empty station ID, a `line_id` that disagrees with its file, non-contiguous `order`
-values, or an unresolvable interchange reference. A bad edit fails loudly at boot
+values, an unresolvable interchange reference, a timetable naming a station not on
+its line, or a station outside the city's bounds. A bad edit fails loudly at boot
 rather than producing a silently unroutable network.
+
+### Adding a city
+
+A new city is a directory of JSON and no Go code; one process serves one city,
+chosen by `CITY`. See [ADDING_A_CITY.md](ADDING_A_CITY.md).
 
 ### Layout
 
@@ -600,7 +608,8 @@ rather than producing a silently unroutable network.
 shiraz-transport-api/
   cmd/main.go          startup, Swagger host/scheme, graceful shutdown
   internal/
-    configs/           embedded JSON datasets + env loading
+    configs/           env loading and the embedded city packs (cities/<id>/)
+    citytest/          serves a synthetic city through the real routes
     store/             immutable indexes and the weighted station graph
     services/          trip planning (Dijkstra), schedules, search, geo, OSM, Overpass
     handlers/          request validation, error shapes
@@ -608,6 +617,7 @@ shiraz-transport-api/
     routes/            route table
     middleware/        recover, request id, CORS, logging, compression, cache, rate limit
     utils/             Persian folding, Jalali calendar, haversine
+  tools/               regenerates a pack's bus files from OpenStreetMap
   docs/                generated Swagger output — do not edit by hand
 ```
 
