@@ -1,9 +1,26 @@
 {
   "stationsList": [
     {
-      "id": "L2-01",
+      "id": "L2-07",
       "line_id": "line2",
       "order": 1,
+      "name": "شکوفه",
+      "name_en": "Shokoufeh",
+      "status": "under_construction",
+      "lat": 29.5726912,
+      "lon": 52.487377,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "شهرک میانرود",
+        "ابتدای بلوار شکوفه"
+      ],
+      "osm_node_id": 3893392463
+    },
+    {
+      "id": "L2-01",
+      "line_id": "line2",
+      "order": 2,
       "name": "قهرمانان",
       "name_en": "Ghahremanan",
       "lat": 29.5701791,
@@ -30,7 +47,7 @@
     {
       "id": "L2-02",
       "line_id": "line2",
-      "order": 2,
+      "order": 3,
       "name": "شهدای عادل‌آباد",
       "name_en": "Shohadaye Adel Abad",
       "lat": 29.5803673,
@@ -57,9 +74,10 @@
     {
       "id": "L2-03",
       "line_id": "line2",
-      "order": 3,
+      "order": 4,
       "name": "دولت",
       "name_en": "Dowlat",
+      "status": "under_construction",
       "lat": 29.5882256,
       "lon": 52.5081335,
       "wheelchair": "planned",
@@ -84,9 +102,10 @@
     {
       "id": "L2-04",
       "line_id": "line2",
-      "order": 4,
+      "order": 5,
       "name": "رحمت",
       "name_en": "Rahmat",
+      "status": "under_construction",
       "lat": 29.5974761,
       "lon": 52.5107135,
       "wheelchair": "planned",
@@ -111,7 +130,7 @@
     {
       "id": "L2-05",
       "line_id": "line2",
-      "order": 5,
+      "order": 6,
       "name": "بسیج",
       "name_en": "Basij",
       "lat": 29.6039128,
@@ -138,9 +157,25 @@
       "osm_node_id": 11362701839
     },
     {
+      "id": "L2-08",
+      "line_id": "line2",
+      "order": 7,
+      "name": "۱۵ خرداد",
+      "name_en": "15 Khordad",
+      "status": "under_construction",
+      "lat": 29.619678,
+      "lon": 52.5283639,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "چهارراه پانزده خرداد (پارامونت)"
+      ],
+      "osm_node_id": 3893392083
+    },
+    {
       "id": "L2-06",
       "line_id": "line2",
-      "order": 6,
+      "order": 8,
       "name": "امام حسین",
       "name_en": "Imam Hussein",
       "lat": 29.6240701,
@@ -166,6 +201,38 @@
         "فرودگاه شیراز"
       ],
       "osm_node_id": 5161029888
+    },
+    {
+      "id": "L2-09",
+      "line_id": "line2",
+      "order": 9,
+      "name": "آزادی",
+      "name_en": "Azadi",
+      "status": "under_construction",
+      "lat": 29.6307854,
+      "lon": 52.5371022,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "میدان آزادی (فلکه گاز)"
+      ],
+      "osm_node_id": 3893392081
+    },
+    {
+      "id": "L2-10",
+      "line_id": "line2",
+      "order": 10,
+      "name": "اطلسی",
+      "name_en": "Atlasi",
+      "status": "under_construction",
+      "lat": 29.6294658,
+      "lon": 52.5506398,
+      "wheelchair": "planned",
+      "interchange": false,
+      "landmarks": [
+        "میدان قائم"
+      ],
+      "osm_node_id": 3893392078
     }
   ]
 }

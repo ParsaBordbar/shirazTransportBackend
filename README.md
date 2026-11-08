@@ -258,16 +258,19 @@ step-free accessibility and the cheapest covering fare:
 {
   "origin": "L1-01",
   "destination": "L2-05",
-  "total_stops": 14,
+  "total_stops": 12,
   "transfers": 1,
   "steps": [
     {
       "line": "line1",
       "kind": "ride",
       "from": "L1-01", "from_name": "Shahid Dastgheib",
-      "to": "L1-11",   "to_name": "Zandiyeh",
-      "stops": 10, "minutes": 20, "distance_km": 9.51,
-      "direction": "toward Ehsan",
+      "from_name_fa": "شهید دستغیب",
+      "to": "L1-12",   "to_name": "Imam Hussein",
+      "to_name_fa": "امام حسین",
+      "stops": 11, "minutes": 22, "distance_km": 10.53,
+      "direction": "toward Ehsan", "direction_fa": "به سمت احسان",
+      "line_name": "Line 1", "line_name_fa": "خط ۱",
       "line_color": "#E63946"
     }
   ]

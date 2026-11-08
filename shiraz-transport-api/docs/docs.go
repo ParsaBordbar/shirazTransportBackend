@@ -3563,6 +3563,9 @@ const docTemplate = `{
                 "destination_name": {
                     "type": "string"
                 },
+                "destination_name_fa": {
+                    "type": "string"
+                },
                 "distance_km": {
                     "type": "number"
                 },
@@ -3586,6 +3589,9 @@ const docTemplate = `{
                 },
                 "origin_name": {
                     "description": "Added in v2.1 — all existing fields above are unchanged.",
+                    "type": "string"
+                },
+                "origin_name_fa": {
                     "type": "string"
                 },
                 "path": {
@@ -3685,6 +3691,10 @@ const docTemplate = `{
                 "direction": {
                     "type": "string"
                 },
+                "direction_fa": {
+                    "description": "DirectionFa is Direction in Persian: the same terminus, named in Persian.",
+                    "type": "string"
+                },
                 "distance_km": {
                     "type": "number"
                 },
@@ -3709,6 +3719,9 @@ const docTemplate = `{
                 },
                 "line_name": {
                     "description": "Added in v2.1 — all existing fields above are unchanged.",
+                    "type": "string"
+                },
+                "line_name_fa": {
                     "type": "string"
                 },
                 "minutes": {

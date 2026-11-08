@@ -42,8 +42,9 @@ func TestRideTimesAreCumulativeAndSymmetric(t *testing.T) {
 	if got := TravelMinutes("line1", 0, 19); got != 42 {
 		t.Errorf("line1 end to end = %d, want 42", got)
 	}
-	if got := TravelMinutes("line2", 0, 5); got != 12 {
-		t.Errorf("line2 end to end = %d, want 12", got)
+	// Ghahremanan (index 1) to Imam Hossein (index 7), the open termini.
+	if got := TravelMinutes("line2", 1, 7); got != 12 {
+		t.Errorf("line2 terminus to terminus = %d, want 12", got)
 	}
 	// Default segment cost on a line with no segment_minutes.
 	if got := TravelMinutes("line3", 0, 3); got != 3*configs.City.DefaultSegmentMinutes {
@@ -95,7 +96,7 @@ func TestBuildCatchesPackMistakes(t *testing.T) {
 	})
 	t.Run("non-positive segment", func(t *testing.T) {
 		load(t)
-		configs.MetroLines.Lines[line("line2")].SegmentMinutes = []int{3, 2, 0, 1, 4}
+		configs.MetroLines.Lines[line("line2")].SegmentMinutes = []int{2, 3, 2, 0, 1, 2, 2, 2, 2}
 		if err := Build(); err == nil || !strings.Contains(err.Error(), "positive") {
 			t.Errorf("got %v", err)
 		}
@@ -112,6 +113,14 @@ func TestBuildCatchesPackMistakes(t *testing.T) {
 		sched, _ := configs.ScheduleFor("line2")
 		sched.ScheduleTimesForward["ایستگاه خیالی"] = sched.ScheduleTimesForward["دولت"]
 		if err := Build(); err == nil || !strings.Contains(err.Error(), "not a station") {
+			t.Errorf("got %v", err)
+		}
+	})
+	t.Run("schedule names an unopened station", func(t *testing.T) {
+		load(t)
+		sched, _ := configs.ScheduleFor("line2")
+		sched.ScheduleTimesForward["رحمت"] = sched.ScheduleTimesForward["بسیج"]
+		if err := Build(); err == nil || !strings.Contains(err.Error(), "not open") {
 			t.Errorf("got %v", err)
 		}
 	})

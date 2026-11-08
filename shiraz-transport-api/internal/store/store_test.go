@@ -152,8 +152,35 @@ func TestLinesUnderConstructionStayOffTheGraph(t *testing.T) {
 			}
 		}
 	}
-	if got, want := len(AllStations()), len(OperationalStations())+16; got != want {
+	if got, want := len(AllStations()), len(OperationalStations())+22; got != want {
 		t.Errorf("AllStations = %d, want %d", got, want)
+	}
+}
+
+// دولت and رحمت are unopened stations in the middle of an open line. The train
+// passes through them, so they must neither carry edges nor split Line 2: the
+// ride edge joins the open stations either side and still costs the time through.
+func TestUnopenedMidLineStationsAreRiddenThrough(t *testing.T) {
+	for _, id := range []string{"L2-03", "L2-04", "L2-08"} {
+		if n := len(Neighbors(id)); n != 0 {
+			t.Errorf("%s has %d edges, want none", id, n)
+		}
+	}
+	found := false
+	for _, e := range Neighbors("L2-02") {
+		if e.Kind == EdgeRide && e.To == "L2-05" {
+			found = true
+			if e.Minutes != 5 {
+				t.Errorf("Adel Abad -> Basij = %d min, want 5 (06:03 -> 06:08)", e.Minutes)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("no ride edge L2-02 -> L2-05 across the unopened stations: %+v", Neighbors("L2-02"))
+	}
+	open := OpenStationsOnLine("line2")
+	if len(open) != 4 || open[0].ID != "L2-01" || open[len(open)-1].ID != "L2-06" {
+		t.Errorf("open Line 2 = %v, want L2-01, L2-02, L2-05, L2-06", open)
 	}
 }
 
@@ -213,10 +240,12 @@ func TestInterchangesHavePartners(t *testing.T) {
 
 // The Line 2 ends are pinned by the published timetable: Ghahremanan 06:00 →
 // Shohadaye Adel Abad 06:03 → Basij 06:08 → Imam Hossein 06:12, and back
-// Imam Hossein 06:20 → Basij 06:24 → Adel Abad 06:29.
+// Imam Hossein 06:20 → Basij 06:24 → Adel Abad 06:29. Indices count the unopened
+// stations too: Shokoufeh is 0, Ghahremanan 1, Adel Abad 2, Basij 5, 15 Khordad
+// 6 and Imam Hossein 7.
 func TestLineTwoSegmentsMatchTimetable(t *testing.T) {
 	cases := []struct{ from, to, want int }{
-		{0, 1, 3}, {0, 4, 8}, {0, 5, 12}, {5, 4, 4}, {5, 1, 9}, {5, 0, 12},
+		{1, 2, 3}, {1, 5, 8}, {1, 7, 12}, {7, 5, 4}, {7, 2, 9}, {7, 1, 12},
 	}
 	for _, c := range cases {
 		if got := TravelMinutes("line2", c.from, c.to); got != c.want {

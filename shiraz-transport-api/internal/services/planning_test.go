@@ -6,6 +6,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -192,6 +193,69 @@ func TestUnopenedStationsAreRefusedEverywhere(t *testing.T) {
 		}
 	}
 	t.Error("SearchStations does not find the unopened L3-07; unbuilt stations should still be searchable")
+}
+
+// An unopened station inside an open line (دولت on Line 2) is refused like any
+// other, while a trip across it rides straight through and is headed for the
+// open terminus, not the unbuilt end of the line.
+func TestUnopenedStationOnAnOpenLine(t *testing.T) {
+	if _, err := PlanTrip("L2-01", "L2-03"); err == nil || !strings.Contains(err.Error(), "not open yet") {
+		t.Errorf("PlanTrip to an unopened Line 2 station: err = %v", err)
+	}
+	if _, err := CalculateSchedule("L2-01", "L2-04", false); err == nil || !strings.Contains(err.Error(), "not open yet") {
+		t.Errorf("CalculateSchedule to an unopened station: err = %v", err)
+	}
+	if _, err := NextTrains("L2-03", "08:00", false, 2); err == nil || !strings.Contains(err.Error(), "not open yet") {
+		t.Errorf("NextTrains at an unopened station: err = %v", err)
+	}
+
+	plan, err := PlanTrip("L2-01", "L2-05")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(plan.Path, []string{"L2-01", "L2-02", "L2-05"}) {
+		t.Errorf("path = %v, want the unopened stations skipped", plan.Path)
+	}
+	if plan.TotalStops != 2 || plan.RideMinutes != 8 {
+		t.Errorf("stops = %d, minutes = %d; want 2 stops in 8 minutes (06:00 -> 06:08)", plan.TotalStops, plan.RideMinutes)
+	}
+	if d := plan.Steps[0].Direction; d != "toward Imam Hussein" {
+		t.Errorf("direction = %q, want the open terminus", d)
+	}
+
+	next, err := NextTrains("L2-05", "08:00", false, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range next.Departures {
+		if d.TowardID != "L2-06" && d.TowardID != "L2-01" {
+			t.Errorf("departure toward %s, want an open terminus", d.TowardID)
+		}
+	}
+}
+
+// Every name in a trip plan ships in both languages, like the rest of the API.
+func TestTripPlanIsBilingual(t *testing.T) {
+	plan, err := PlanTrip("L1-01", "L2-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.OriginName != "Shahid Dastgheib" || plan.OriginNameFa != "شهید دستغیب" {
+		t.Errorf("origin = %q / %q", plan.OriginName, plan.OriginNameFa)
+	}
+	if plan.DestinationName != "Ghahremanan" || plan.DestinationNameFa != "قهرمانان" {
+		t.Errorf("destination = %q / %q", plan.DestinationName, plan.DestinationNameFa)
+	}
+	for _, s := range plan.Steps {
+		if s.FromName == "" || s.FromNameFa == "" || s.ToName == "" || s.ToNameFa == "" ||
+			s.LineName == "" || s.LineNameFa == "" || s.Direction == "" || s.DirectionFa == "" {
+			t.Errorf("step %s -> %s is missing a name: %+v", s.From, s.To, s)
+		}
+	}
+	last := plan.Steps[len(plan.Steps)-1]
+	if last.LineNameFa != "خط ۲" || last.DirectionFa != "به سمت قهرمانان" {
+		t.Errorf("last step = %q / %q, want خط ۲ / به سمت قهرمانان", last.LineNameFa, last.DirectionFa)
+	}
 }
 
 func TestGeoJSONSkipsUnlocatedStations(t *testing.T) {

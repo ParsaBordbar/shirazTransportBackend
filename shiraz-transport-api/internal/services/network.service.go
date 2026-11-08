@@ -110,7 +110,7 @@ func computeNetworkStatistics() models.NetworkStats {
 			ls.LengthKm = l.LengthKm
 			if l.Status == "operational" {
 				stats.OperationalLines++
-				stats.OperationalStations += len(stations)
+				stats.OperationalStations += len(store.OpenStationsOnLine(lineID))
 			}
 		}
 		for _, s := range stations {
@@ -124,7 +124,16 @@ func computeNetworkStatistics() models.NetworkStats {
 			stats.PerLine = append(stats.PerLine, ls)
 			continue
 		}
-		ls.EndToEndMinutes = store.TravelMinutes(lineID, 0, len(stations)-1)
+		// Timings describe the service a rider gets: terminus to terminus over
+		// the stops trains make, not over stations still being built.
+		stations = store.OpenStationsOnLine(lineID)
+		if len(stations) == 0 {
+			stats.PerLine = append(stats.PerLine, ls)
+			continue
+		}
+		first, _ := store.IndexOnLine(stations[0].ID)
+		last, _ := store.IndexOnLine(stations[len(stations)-1].ID)
+		ls.EndToEndMinutes = store.TravelMinutes(lineID, first, last)
 		hops := len(stations) - 1
 		if hops > 0 {
 			ls.AvgHopMinutes = round2(float64(ls.EndToEndMinutes) / float64(hops))

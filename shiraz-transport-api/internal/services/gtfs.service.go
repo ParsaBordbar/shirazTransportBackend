@@ -68,7 +68,8 @@ func buildGTFSFeed() []byte {
 
 	stops := map[string]models.RichStation{}
 	for _, l := range lines {
-		for _, s := range store.StationsOnLine(l.ID) {
+		// A feed asserts that trains stop there: only the open stations.
+		for _, s := range store.OpenStationsOnLine(l.ID) {
 			stops[s.ID] = s
 		}
 	}
@@ -219,7 +220,9 @@ func gtfsTrips(lines []models.MetroLineInfo) (trips, stopTimes, shapes [][]strin
 	shapes = [][]string{{"shape_id", "shape_pt_lat", "shape_pt_lon", "shape_pt_sequence"}}
 
 	for _, l := range lines {
-		stations := store.StationsOnLine(l.ID)
+		// The stops the train makes. A station it passes through unopened is
+		// left out, and the next stop's offset still counts the time through it.
+		stations := store.OpenStationsOnLine(l.ID)
 		if len(stations) < 2 {
 			continue
 		}

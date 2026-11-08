@@ -62,6 +62,7 @@ Key fields on the plan:
 ```json
 {
   "origin": "L1-01", "destination": "L2-05",
+  "origin_name": "Shahid Dastgheib", "origin_name_fa": "شهید دستغیب",
   "total_minutes": 31, "ride_minutes": 26, "transfer_minutes": 5,
   "transfers": 1, "total_stops": 12, "distance_km": 14.2,
   "step_free_accessible": true,
@@ -69,12 +70,14 @@ Key fields on the plan:
   "steps": [
     { "kind": "ride", "line": "line1", "line_color": "#...", "from": "L1-01", "to": "L1-10", "stops": 9, "minutes": 18, "station_ids": ["L1-01", "..."] },
     { "kind": "transfer", "minutes": 5 },
-    { "kind": "ride", "line": "line2", "from": "L2-03", "to": "L2-05", "stops": 2, "minutes": 8 }
+    { "kind": "ride", "line": "line2", "from": "L2-06", "to": "L2-05", "stops": 1, "minutes": 4, "direction": "toward Ghahremanan", "direction_fa": "به سمت قهرمانان" }
   ]
 }
 ```
 
-Station IDs look like `L1-01`, `L2-05`, `L3-08`, `L4-08`. Every station and line carries `status`: `operational` or `under_construction`. Lines 3 and 4 are unbuilt: list them, draw them, but do not offer them in trip planning; `/trip` refuses their IDs with a `400` saying `not open yet`, and they never appear in nearby results. An unopened station may have no `lat`/`lon` yet. Timetables: `/lines/:lineId/schedule`, `/schedules/next?station=L1-01`, `/schedules/calculate?origin=L1-01&dest=L1-10`. Holidays are resolved server-side; `/calendar/service?date=YYYY-MM-DD` tells you which timetable runs and whether a line is closed that day.
+Every name in a plan comes in English and Persian: `origin_name`/`origin_name_fa`, `destination_name`/`destination_name_fa`, and per step `from_name`/`from_name_fa`, `to_name`/`to_name_fa`, `line_name`/`line_name_fa`, `direction`/`direction_fa`.
+
+Station IDs look like `L1-01`, `L2-05`, `L3-08`, `L4-08`. Every station and line carries `status`: `operational` or `under_construction`. Lines 3 and 4 are unbuilt, and so are six Line 2 stations (شکوفه, دولت, رحمت, ۱۵ خرداد, آزادی, اطلسی): list them, draw them, but do not offer them in trip planning; `/trip` refuses their IDs with a `400` saying `not open yet`, and they never appear in nearby results. An unopened station may have no `lat`/`lon` yet. Timetables: `/lines/:lineId/schedule`, `/schedules/next?station=L1-01`, `/schedules/calculate?origin=L1-01&dest=L1-10`. Holidays are resolved server-side; `/calendar/service?date=YYYY-MM-DD` tells you which timetable runs and whether a line is closed that day.
 
 ## Bus
 
@@ -204,7 +207,7 @@ The token stays valid afterwards; the next recorded trip starts a new list.
 `GET /health` is cheap and safe to poll:
 
 ```json
-{ "status": "ok", "stations": 26, "lines": 2, "bus_routes": 75, "bus_stops": 692, "history": "ok", "..." : "..." }
+{ "status": "ok", "stations": 46, "lines": 4, "bus_routes": 75, "bus_stops": 692, "history": "ok", "..." : "..." }
 ```
 
 `history` is one of `disabled`, `connecting`, `unreachable`, `ok`. Use it to decide whether to show the history UI without probing `/history/token`.

@@ -62,7 +62,7 @@ The values above show the shape. Check them against real sources for your city.
 
 Line IDs are free-form; `line1` and `red` both work. The ID is what ties a line to `stations/<id>.json` and `schedules/<id>.json`.
 
-- `status` is `operational` or anything else, such as `under_construction`. Only operational lines enter routing, nearby search and the GTFS feed. Others are still listed and searchable, and their stations may omit coordinates.
+- `status` is `operational` or anything else, such as `under_construction`. Only operational lines enter routing, nearby search and the GTFS feed. Others are still listed and searchable, and their stations may omit coordinates. A station can override its line's status with its own `status`: an unopened station on an open line is ridden through without stopping, so it may sit anywhere in the order, but its line's timetable must not list it.
 - `segment_minutes` gives the ride time of each hop in station order, so it has one entry fewer than the line has stations. Leave it out to use `default_segment_minutes`. A hop costs the same both ways.
 - `station_count` is optional; when set it must match the station file.
 - An interchange sets `interchange: true` and `interchange_with`, listing either station IDs or a line ID.

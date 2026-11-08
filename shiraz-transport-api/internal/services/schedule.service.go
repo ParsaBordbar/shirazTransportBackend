@@ -3,6 +3,7 @@ package services
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"time"
 
@@ -76,13 +77,13 @@ func CalculateScheduleOn(originID, destID string, holiday *bool, on time.Time) (
 }
 
 func calculateSchedule(originID, destID string, holiday bool) (*models.ScheduleCalcResponse, error) {
-	origin, ok := stationByID(originID)
-	if !ok {
-		return nil, fmt.Errorf("station not found: %s", originID)
+	origin, err := openStation(originID)
+	if err != nil {
+		return nil, err
 	}
-	dest, ok := stationByID(destID)
-	if !ok {
-		return nil, fmt.Errorf("station not found: %s", destID)
+	dest, err := openStation(destID)
+	if err != nil {
+		return nil, err
 	}
 	if origin.LineID != dest.LineID {
 		return nil, fmt.Errorf("origin and destination must be on the same line; use /trip for a journey that changes lines")
@@ -178,9 +179,9 @@ func overrideService(day models.ServiceDay, holiday bool) models.ServiceDay {
 }
 
 func nextTrains(stationID, at string, holiday bool, limit int) (*models.NextTrainsResponse, error) {
-	s, ok := stationByID(stationID)
-	if !ok {
-		return nil, fmt.Errorf("station not found: %s", stationID)
+	s, err := openStation(stationID)
+	if err != nil {
+		return nil, err
 	}
 	if limit <= 0 || limit > 50 {
 		limit = 5
@@ -191,8 +192,10 @@ func nextTrains(stationID, at string, holiday bool, limit int) (*models.NextTrai
 		return nil, err
 	}
 
-	line := store.StationsOnLine(s.LineID)
-	idx, _ := store.IndexOnLine(s.ID)
+	// Trains run between the open termini; a station still being built past
+	// one of them is not a destination and not a direction.
+	line := store.OpenStationsOnLine(s.LineID)
+	idx := slices.IndexFunc(line, func(o models.RichStation) bool { return o.ID == s.ID })
 
 	resp := &models.NextTrainsResponse{
 		StationID:   s.ID,

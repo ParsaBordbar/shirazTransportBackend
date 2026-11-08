@@ -102,7 +102,7 @@ func TestWalkPastMidnightMissesTheLastTrain(t *testing.T) {
 // to pass holiday=true.
 func TestScheduleTripOnAsksTheCalendar(t *testing.T) {
 	loadFixtureCalendar(t)
-	plan, err := PlanTrip("L2-01", "L2-03")
+	plan, err := PlanTrip("L2-01", "L2-05")
 	if err != nil {
 		t.Fatal(err)
 	}

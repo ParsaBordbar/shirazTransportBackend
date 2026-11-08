@@ -103,13 +103,13 @@ func PlanJourney(from, to Endpoint, opts TripOptions, maxWalkMeters int) (*model
 				s := boardingStation(plan, o.station)
 				leg := walkLeg(from.Lat, from.Lon, s, true)
 				resp.WalkToOrigin = &leg
-				resp.Origin, resp.OriginName = s.ID, s.NameEn
+				resp.Origin, resp.OriginName, resp.OriginNameFa = s.ID, s.NameEn, s.Name
 			}
 			if to.HasCoords {
 				s := alightingStation(plan, d.station)
 				leg := walkLeg(to.Lat, to.Lon, s, false)
 				resp.WalkFromDest = &leg
-				resp.Destination, resp.DestinationName = s.ID, s.NameEn
+				resp.Destination, resp.DestinationName, resp.DestinationNameFa = s.ID, s.NameEn, s.Name
 			}
 			best, bestTotal = resp, total
 		}

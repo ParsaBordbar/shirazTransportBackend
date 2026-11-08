@@ -7,6 +7,7 @@ package store
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"sync/atomic"
 
@@ -42,7 +43,8 @@ var (
 	openList    []models.RichStation // operational stations only
 	lineStatus  map[string]string
 	byLine      map[string][]models.RichStation
-	indexOnLine map[string]int // station ID -> 0-based position within its line
+	openOnLine  map[string][]models.RichStation // operational stations per line, in order
+	indexOnLine map[string]int                  // station ID -> 0-based position within its line
 	// rideAt holds, per line, the minutes from the first station to each station,
 	// so any ride is one subtraction.
 	rideAt       map[string][]int
@@ -77,6 +79,7 @@ func Build() error {
 	allList = make([]models.RichStation, 0, total)
 	openList = make([]models.RichStation, 0, total)
 	byLine = make(map[string][]models.RichStation, len(lineLists))
+	openOnLine = make(map[string][]models.RichStation, len(lineLists))
 	indexOnLine = make(map[string]int, total)
 	interchanges = nil
 
@@ -123,6 +126,7 @@ func Build() error {
 			allList = append(allList, s)
 			if s.Status == StatusOperational {
 				openList = append(openList, s)
+				openOnLine[lineID] = append(openOnLine[lineID], s)
 				if s.Interchange {
 					interchanges = append(interchanges, s)
 				}
@@ -224,19 +228,26 @@ func buildInterchangeGraph() error {
 
 	// Only operational stations get edges: a rider cannot board a line that
 	// is still being built, so it must not appear in any route.
+	//
+	// A ride edge joins consecutive *operational* stations, not consecutive
+	// records. A station still being built in the middle of an open line (دولت
+	// and رحمت on Shiraz Line 2) is one the train passes through without
+	// stopping, so it must neither appear in a route nor cut the line in two.
+	// TravelMinutes still charges the hops through it.
 	graph = make(map[string][]Edge, len(openList))
 	for _, s := range openList {
-		line := byLine[s.LineID]
+		open := openOnLine[s.LineID]
+		at := slices.IndexFunc(open, func(o models.RichStation) bool { return o.ID == s.ID })
 		idx := indexOnLine[s.ID]
 
 		var edges []Edge
-		if idx > 0 {
-			prev := line[idx-1]
-			edges = append(edges, Edge{To: prev.ID, Kind: EdgeRide, Minutes: TravelMinutes(s.LineID, idx, idx-1)})
+		if at > 0 {
+			prev := open[at-1]
+			edges = append(edges, Edge{To: prev.ID, Kind: EdgeRide, Minutes: TravelMinutes(s.LineID, idx, indexOnLine[prev.ID])})
 		}
-		if idx < len(line)-1 {
-			next := line[idx+1]
-			edges = append(edges, Edge{To: next.ID, Kind: EdgeRide, Minutes: TravelMinutes(s.LineID, idx, idx+1)})
+		if at < len(open)-1 {
+			next := open[at+1]
+			edges = append(edges, Edge{To: next.ID, Kind: EdgeRide, Minutes: TravelMinutes(s.LineID, idx, indexOnLine[next.ID])})
 		}
 		for _, p := range partnerOf[s.ID] {
 			if byID[p].Status != StatusOperational {
@@ -400,17 +411,22 @@ func validateLineRecords() error {
 		if !ok {
 			continue
 		}
-		names := make(map[string]bool, len(stations))
+		status := make(map[string]string, len(stations))
 		for _, s := range stations {
-			names[s.Name] = true
+			status[s.Name] = s.Status
 		}
 		for _, table := range []map[string]models.TimeRange{
 			sched.ScheduleTimesForward, sched.ScheduleTimesBackward,
 			sched.ScheduleTimesHolidayForward, sched.ScheduleTimesHolidayBackward,
 		} {
 			for name := range table {
-				if !names[name] {
+				st, ok := status[name]
+				if !ok {
 					return fmt.Errorf("%s schedule names %q, which is not a station on the line", l.ID, name)
+				}
+				// A timetable is a promise that trains stop there.
+				if st != StatusOperational {
+					return fmt.Errorf("%s schedule names %q, which is %s, not open", l.ID, name, st)
 				}
 			}
 		}
@@ -451,6 +467,12 @@ func IsOperational(lineID string) bool { return lineStatus[lineID] == StatusOper
 // StationsOnLine returns the stations of a line ordered by station order.
 // The slice is shared and must be treated as read-only.
 func StationsOnLine(lineID string) []models.RichStation { return byLine[lineID] }
+
+// OpenStationsOnLine returns the operational stations of a line in order: the
+// stops a train actually makes. The first and last are the line's termini in
+// service, which on a partly built line are not its first and last records.
+// The slice is shared and must be treated as read-only.
+func OpenStationsOnLine(lineID string) []models.RichStation { return openOnLine[lineID] }
 
 // LineIDs returns the known line IDs in a stable order.
 func LineIDs() []string {

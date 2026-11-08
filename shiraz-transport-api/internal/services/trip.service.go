@@ -255,13 +255,15 @@ func computeTripPlan(originID, destID string, opts TripOptions) (*models.TripPla
 	path = trimInterchangeEnds(path)
 
 	plan := &models.TripPlan{
-		Origin:          originID,
-		Destination:     destID,
-		OriginName:      origin.NameEn,
-		DestinationName: dest.NameEn,
-		TotalMinutes:    totalMinutes,
-		Path:            path,
-		Accessible:      true,
+		Origin:            originID,
+		Destination:       destID,
+		OriginName:        origin.NameEn,
+		OriginNameFa:      origin.Name,
+		DestinationName:   dest.NameEn,
+		DestinationNameFa: dest.Name,
+		TotalMinutes:      totalMinutes,
+		Path:              path,
+		Accessible:        true,
 	}
 
 	linesSeen := map[string]bool{}
@@ -307,7 +309,6 @@ func computeTripPlan(originID, destID string, opts TripOptions) (*models.TripPla
 			To:         segEndStation.ID,
 			ToName:     segEndStation.NameEn,
 			Stops:      stops,
-			Direction:  directionLabel(segStartStation, segEndStation),
 			FromNameFa: segStartStation.Name,
 			ToNameFa:   segEndStation.Name,
 			Kind:       store.EdgeRide,
@@ -315,8 +316,13 @@ func computeTripPlan(originID, destID string, opts TripOptions) (*models.TripPla
 			StationIDs: segIDs,
 			DistanceKm: round2(segKm),
 		}
+		if t, ok := terminusToward(segStartStation, segEndStation); ok {
+			step.Direction = "toward " + t.NameEn
+			step.DirectionFa = "به سمت " + t.Name
+		}
 		if line, ok := store.LineByID(segStartStation.LineID); ok {
 			step.LineName = line.NameEn
+			step.LineNameFa = line.Name
 			step.LineColor = line.Color
 		}
 		plan.Steps = append(plan.Steps, step)
@@ -445,16 +451,18 @@ func coversAll(validFor, needed []string) bool {
 	return true
 }
 
-// directionLabel returns the terminal station name in the direction of travel.
-func directionLabel(from, to models.RichStation) string {
-	line := store.StationsOnLine(from.LineID)
-	if len(line) == 0 {
-		return ""
+// terminusToward returns the station the train is heading for: the last open
+// station in the direction of travel. A station still being built beyond it is
+// not where any train goes, so it must not appear on the destination board.
+func terminusToward(from, to models.RichStation) (models.RichStation, bool) {
+	open := store.OpenStationsOnLine(from.LineID)
+	if len(open) == 0 {
+		return models.RichStation{}, false
 	}
 	if to.Order > from.Order {
-		return "toward " + line[len(line)-1].NameEn
+		return open[len(open)-1], true
 	}
-	return "toward " + line[0].NameEn
+	return open[0], true
 }
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }

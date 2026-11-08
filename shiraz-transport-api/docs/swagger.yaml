@@ -1181,6 +1181,8 @@ definitions:
         type: string
       destination_name:
         type: string
+      destination_name_fa:
+        type: string
       distance_km:
         type: number
       door_to_door_minutes:
@@ -1197,6 +1199,8 @@ definitions:
         type: string
       origin_name:
         description: Added in v2.1 — all existing fields above are unchanged.
+        type: string
+      origin_name_fa:
         type: string
       path:
         items:
@@ -1263,6 +1267,10 @@ definitions:
     properties:
       direction:
         type: string
+      direction_fa:
+        description: 'DirectionFa is Direction in Persian: the same terminus, named
+          in Persian.'
+        type: string
       distance_km:
         type: number
       from:
@@ -1280,6 +1288,8 @@ definitions:
         type: string
       line_name:
         description: Added in v2.1 — all existing fields above are unchanged.
+        type: string
+      line_name_fa:
         type: string
       minutes:
         type: integer
