@@ -37,6 +37,11 @@ docker run -p 8080:8080 -e OSM_URL=https://nominatim.openstreetmap.org shiraz-tr
 
 ## Deploying to a VPS
 
+Production: **https://api.shiraz-trasnport.ir** (Cloudflare → nginx → `127.0.0.1:8080`).
+The nginx site is `deploy/nginx/shiraz-metro-api`; its header has the first-install
+steps, including issuing the certificate. Clients: `https://shiraz-trasnport.ir` and
+the GitHub Pages mirror `https://gh.shiraz-trasnport.ir`.
+
 The server deploys itself on `git pull`. A hook in `deploy/hooks/` runs
 `deploy/server.sh deploy`, which tests, builds, restarts the app under `nohup`
 and checks `/api/v2/health`. No systemd, no sudo, nothing outside the clone:
