@@ -4,6 +4,18 @@ Open REST API for public transport in Shiraz (Iran) — metro lines, stations, s
 
 No API key. No database. No auth. Every endpoint is a public `GET`.
 
+| | |
+|---|---|
+| Live API | **https://api.shiraz-trasnport.ir/api/v2** · [health](https://api.shiraz-trasnport.ir/api/v2/health) |
+| Swagger docs | https://api.shiraz-trasnport.ir/swagger/ |
+| Web app | https://shiraz-trasnport.ir · mirror https://gh.shiraz-trasnport.ir |
+| Web app source | [ParsaBordbar/shirazMetroClient](https://github.com/ParsaBordbar/shirazMetroClient) |
+
+> **Using this code in your project?** Please do — and credit the people who built it.
+> The licence requires a visible "Built on Shiraz Transport API" attribution naming its
+> contributors and linking back here. See [Licence](#licence). Just calling the public
+> API from your app? A credit and link are warmly appreciated.
+
 The active code lives in `shiraz-transport-api/` (formerly `v2/`). `v1/` is an earlier iteration, kept for reference. The original JavaScript backend this project grew out of lives at [ParsaBordbar/ShirazMetro_api](https://github.com/ParsaBordbar/ShirazMetro_api) (legacy, unmaintained).
 
 ---
@@ -631,6 +643,12 @@ shiraz-transport-api/
 
 ---
 
+## Team
+
+Built and maintained by [Parsa Bordbar](https://github.com/ParsaBordbar) and the
+[Shiraz Transport API contributors](https://github.com/ParsaBordbar/shirazMetroBackend/graphs/contributors),
+alongside the [Shiraz Transport client team](https://github.com/ParsaBordbar/shirazMetroClient#team).
+
 ## Licence
 
 Code: [GNU GPL v3](LICENSE) with one additional term under GPL section 7(b):
@@ -638,9 +656,16 @@ anything built on this code, including a service that runs it, must keep a
 visible attribution to **Shiraz Transport API**, credit its
 [contributors](https://github.com/ParsaBordbar/shirazMetroBackend/graphs/contributors)
 and link to this repository in its documentation or about page, and must keep
-the copyright and author notices in the source intact. Otherwise it is plain
-GPL-3.0: you may use, change and redistribute it, and redistributed changes
-must be released under the same licence with source.
+the copyright and author notices in the source intact:
+
+```
+Built on Shiraz Transport API
+by Parsa Bordbar and the Shiraz Transport API contributors
+https://github.com/ParsaBordbar/shirazMetroBackend
+```
+
+Otherwise it is plain GPL-3.0: you may use, change and redistribute it, and
+redistributed changes must be released under the same licence with source.
 
 Data: station geometry and OSM-derived fields are open data under
 [ODbL](https://opendatacommons.org/licenses/odbl/) via OpenStreetMap.
