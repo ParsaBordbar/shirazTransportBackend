@@ -19,6 +19,7 @@ type Health struct {
 	OSMCached     int    `json:"osm_cached_stations"`
 	BusRoutes     int    `json:"bus_routes"`
 	BusStops      int    `json:"bus_stops"`
+	Terminals     int    `json:"terminals"`
 	// History is the route-history store's state: "disabled" (no REDIS_URL),
 	// "connecting" (Redis not reached yet), "ok" or "unreachable".
 	History   string `json:"history"`

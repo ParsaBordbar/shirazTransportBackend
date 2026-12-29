@@ -55,6 +55,13 @@ func Register(app *fiber.App) {
 	api.Get("/bus/connections", handlers.GetBusMetroConnections)
 	api.Get("/bus/trip", handlers.PlanBusTrip)
 
+	// --- Intercity terminals ---------------------------------------------
+	api.Get("/terminals", handlers.GetTerminals)
+	api.Get("/terminals/search", handlers.SearchTerminals)
+	api.Get("/terminals/nearby", handlers.NearbyTerminals)
+	api.Get("/terminals/geojson", handlers.GetTerminalsGeoJSON)
+	api.Get("/terminals/:terminalId", handlers.GetTerminalByID)
+
 	// Route history: the only writes.
 	api.Use("/history", handlers.HistoryNoStore)
 	api.Post("/history/token", handlers.MintHistoryToken)

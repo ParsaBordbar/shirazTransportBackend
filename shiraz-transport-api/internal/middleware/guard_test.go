@@ -18,6 +18,9 @@ func TestIsHeavyPath(t *testing.T) {
 		"/api/v2/trip?origin=L1-01&dest=L2-05",
 		"/api/v2/bus/trip?from=BS-001&to=BS-020",
 		"/api/v2/bus/stops/nearby?lat=29.61&lon=52.53",
+		"/api/v2/terminals/search?q=x",
+		"/api/v2/terminals/nearby?lat=29.61&lon=52.53",
+		"/api/v2/terminals/geojson",
 		"/api/v2/bus/geojson",
 		"/api/v2/bus/routes/70/geojson",
 		"/api/v2/geojson",
@@ -46,6 +49,8 @@ func TestIsHeavyPath(t *testing.T) {
 		"/api/v2/lines/line1",
 		"/api/v2/stations/all",
 		"/api/v2/stations/L1-01",
+		"/api/v2/terminals",
+		"/api/v2/terminals/TM-01",
 		"/api/v2/fares",
 		"/api/v2/schedules",
 	}

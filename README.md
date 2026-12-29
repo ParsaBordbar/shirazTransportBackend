@@ -1,6 +1,6 @@
 # Shiraz Transport API
 
-Open REST API for public transport in Shiraz (Iran) — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and OpenStreetMap data.
+Open REST API for public transport in Shiraz (Iran) — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, intercity passenger terminals, GeoJSON, GTFS and OpenStreetMap data.
 
 No API key. No database. No auth. Every endpoint is a public `GET`.
 
@@ -201,6 +201,16 @@ Read from `shiraz-transport-api/.env` or real environment variables.
 
 Both are under construction and shipped with `status: under_construction`. Line 3 (8 stations, میرزای شیرازی → راه‌آهن along بلوار دکتر حسابی, expected 2028) and Line 4 phase 1 (8 stations, رازی → استقلال, construction started October 2025) appear in `/lines`, `/lines/:id/stations`, `/stations/all`, `/stations/:id` and search, so a client can show them on a map or as "coming soon". They are excluded from `/trip`, nearby search, coordinate journeys and the GTFS feed, and a station that has no published coordinates yet omits `lat`/`lon`. Station names follow the Persian Wikipedia line articles, coordinates come from OpenStreetMap construction nodes where they exist (`osm_node_id`) and from the matching bus stop otherwise (marked approximate in `landmarks`).
 
+## Intercity terminals
+
+Shiraz's two intercity passenger terminals are first-class records: **پایانه مدرس** (`TM-01`, Modarres, north-east of the city near کاوه station) and **پایانه کاراندیش** (`TM-02`, Karandish, near ولی عصر station). Each record carries its Persian and English names, the spellings riders use (`ترمینال`, `پایانه`, `شهید` honorifics), coordinates from the OpenStreetMap `amenity=bus_station` feature (`osm_type`/`osm_id`) and, where one exists, the city bus stop standing there (`bus_stop_ids`) with the bus routes calling at it (`bus_routes`). `/terminals/search` folds Persian character variants like the other search endpoints; `/terminals/nearby` ranks by distance; `/terminals/geojson` returns styled points for a map.
+
+```bash
+curl 'http://localhost:8080/api/v2/terminals'
+curl 'http://localhost:8080/api/v2/terminals/search?q=ترمینال%20کاراندیش'
+curl 'http://localhost:8080/api/v2/terminals/TM-01'
+```
+
 ## Endpoints
 
 Base path `/api/v2`.
@@ -238,6 +248,11 @@ Base path `/api/v2`.
 | `GET /bus/routes/:routeId/geojson` | One bus route's polylines and stops as GeoJSON |
 | `GET /bus/connections` | Every metro station with the bus stops and routes at it |
 | `GET /bus/trip?from=&to=` | Bus itinerary between two bus stops (ID or name): fewest changes, then fewest stops |
+| `GET /terminals` | Every intercity passenger terminal with aliases, OSM source, bus stops and bus routes (`?limit=`) |
+| `GET /terminals/search?q=` | Ranked terminal search, Persian folding (`?limit=`) |
+| `GET /terminals/nearby?lat=&lon=` | Nearest terminals (`?radius=` metres, `?limit=`) |
+| `GET /terminals/:terminalId` | One terminal (`TM-01`, `TM-02`) with its bus routes |
+| `GET /terminals/geojson` | Terminals as GeoJSON points |
 | `POST /history/token` | Anonymous history token — no account, no password |
 | `GET /history` | Your remembered trips, newest first (`?limit=`) |
 | `POST /history` | Remember a trip (`{mode, origin, dest, wheelchair?}`) |
@@ -256,7 +271,7 @@ Base path `/api/v2`.
 | `GET /osm/overpass/{stations,lines,entrances,amenities}` | Cached Overpass data |
 | `GET /stations` | **Legacy** live Nominatim lookup |
 
-Station IDs follow `L1-01` (line 1) and `L2-05` (line 2).
+Station IDs follow `L1-01` (line 1) and `L2-05` (line 2); terminal IDs follow `TM-01`.
 
 ### Examples
 
@@ -448,6 +463,10 @@ curl 'http://localhost:8080/api/v2/bus/trip?from=پایانه%20نمازی&to=ش
 
 # metro → bus: which stops and routes are at Namazi station
 curl 'http://localhost:8080/api/v2/stations/L1-13/bus'
+
+# intercity terminals
+curl 'http://localhost:8080/api/v2/terminals'
+curl 'http://localhost:8080/api/v2/terminals/TM-02'
 ```
 
 `/bus/trip` answers with one leg per bus — the route ID and the stops ridden

@@ -1,6 +1,6 @@
 // @title           City Transport API
 // @version         2.1
-// @description     Open REST API for a city's public transport — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.
+// @description     Open REST API for a city's public transport — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, intercity passenger terminals, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.
 // @contact.name    City Transport API
 // @contact.url     https://github.com/ParsaBordbar/shirazMetroBackend
 // @license.name    Open data — station geometry and OSM-derived fields under ODbL

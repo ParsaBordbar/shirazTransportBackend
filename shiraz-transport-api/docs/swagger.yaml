@@ -457,6 +457,8 @@ definitions:
         type: integer
       status:
         type: string
+      terminals:
+        type: integer
       timestamp:
         type: string
       uptime_seconds:
@@ -749,6 +751,34 @@ definitions:
         $ref: '#/definitions/models.RichStation'
       walking_minutes:
         type: integer
+    type: object
+  models.NearbyTerminal:
+    properties:
+      bearing_degrees:
+        type: integer
+      compass_direction:
+        type: string
+      distance_meters:
+        type: integer
+      terminal:
+        $ref: '#/definitions/models.TerminalInfo'
+      walking_minutes:
+        type: integer
+    type: object
+  models.NearbyTerminalsResponse:
+    properties:
+      count:
+        type: integer
+      lat:
+        type: number
+      lon:
+        type: number
+      radius_meters:
+        type: integer
+      terminals:
+        items:
+          $ref: '#/definitions/models.NearbyTerminal'
+        type: array
     type: object
   models.NetworkAccessibility:
     properties:
@@ -1094,6 +1124,63 @@ definitions:
       wait_minutes:
         type: integer
     type: object
+  models.TerminalInfo:
+    properties:
+      aliases:
+        items:
+          type: string
+        type: array
+      bus_routes:
+        items:
+          type: string
+        type: array
+      bus_stop_ids:
+        description: |-
+          BusStopIDs are the city bus stops known to stand at the terminal. They
+          reference the bus network indexed from busStops.json and busRoutes.json.
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      lat:
+        type: number
+      lon:
+        type: number
+      name:
+        type: string
+      name_en:
+        type: string
+      osm_id:
+        type: integer
+      osm_type:
+        description: |-
+          OSMType ("node", "way" or "relation") and OSMID identify the
+          OpenStreetMap feature the coordinates were taken from, so a later edit
+          can be re-checked against the source instead of re-guessed.
+        type: string
+    type: object
+  models.TerminalsResponse:
+    properties:
+      count:
+        type: integer
+      last_updated:
+        type: string
+      notes:
+        items:
+          type: string
+        type: array
+      query:
+        type: string
+      source:
+        type: string
+      source_en:
+        type: string
+      terminals:
+        items:
+          $ref: '#/definitions/models.TerminalInfo'
+        type: array
+    type: object
   models.TimeRange:
     properties:
       end:
@@ -1419,10 +1506,10 @@ info:
     name: City Transport API
     url: https://github.com/ParsaBordbar/shirazMetroBackend
   description: Open REST API for a city's public transport — metro lines, stations,
-    schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and
-    OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional
-    route-history endpoints use an anonymous token and a Redis instance; everything
-    else is served from data embedded in the binary.
+    schedules, fares and trip planning, city bus routes and stops, intercity passenger
+    terminals, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS
+    open to everyone. The optional route-history endpoints use an anonymous token
+    and a Redis instance; everything else is served from data embedded in the binary.
   license:
     name: Open data — station geometry and OSM-derived fields under ODbL
   title: City Transport API
@@ -2682,6 +2769,132 @@ paths:
       summary: Computed network statistics
       tags:
       - Network
+  /terminals:
+    get:
+      description: Every intercity terminal in the city pack (e.g. پایانه مدرس and
+        پایانه کاراندیش in Shiraz), with aliases, coordinates, the OpenStreetMap feature
+        they were taken from, the city bus stops standing there and the bus routes
+        calling at those stops. `?limit=` caps the list.
+      parameters:
+      - description: Maximum results (default all)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.TerminalsResponse'
+      summary: List intercity passenger terminals
+      tags:
+      - Terminals
+  /terminals/{terminalId}:
+    get:
+      description: One intercity terminal by ID (e.g. TM-01), with aliases, coordinates,
+        city bus stops and bus routes.
+      parameters:
+      - description: Terminal ID (e.g. TM-01)
+        in: path
+        name: terminalId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.TerminalInfo'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Get a terminal by ID
+      tags:
+      - Terminals
+  /terminals/geojson:
+    get:
+      description: Every terminal as a GeoJSON Point with simplestyle `marker-color`,
+        its aliases, OpenStreetMap reference and the city bus routes serving it.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.GeoJSONFeatureCollection'
+      summary: Terminals as GeoJSON points
+      tags:
+      - Terminals
+  /terminals/nearby:
+    get:
+      description: The intercity terminals closest to a latitude/longitude, nearest
+        first, with great-circle distance, walking time at 80 m/min, bearing and compass
+        direction.
+      parameters:
+      - description: Latitude (WGS84)
+        in: query
+        name: lat
+        required: true
+        type: number
+      - description: Longitude (WGS84)
+        in: query
+        name: lon
+        required: true
+        type: number
+      - description: Search radius in metres (0 = unlimited)
+        in: query
+        name: radius
+        type: integer
+      - description: Maximum results (default 5, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.NearbyTerminalsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Find terminals near a point
+      tags:
+      - Terminals
+  /terminals/search:
+    get:
+      description: 'Ranked search over terminal IDs, names, English names and aliases
+        with Persian folding: exact spelling first, then prefix, then substring. "ترمینال"
+        and "پایانه" are both accepted because the aliases carry both.'
+      parameters:
+      - description: Search text (Persian or English)
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: Maximum results (default 10, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.TerminalsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Search intercity terminals
+      tags:
+      - Terminals
   /trip:
     get:
       description: |-

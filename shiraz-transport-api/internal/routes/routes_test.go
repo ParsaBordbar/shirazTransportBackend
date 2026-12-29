@@ -149,6 +149,15 @@ var offlineRoutes = []string{
 	"/api/v2/bus/routes/70/geojson",
 	"/api/v2/bus/routes/10",
 	"/api/v2/bus/routes/199/geojson",
+	"/api/v2/terminals",
+	"/api/v2/terminals?limit=1",
+	"/api/v2/terminals/search?q=%D9%85%D8%AF%D8%B1%D8%B3",
+	"/api/v2/terminals/search?q=Karandish&limit=5",
+	"/api/v2/terminals/nearby?lat=29.60&lon=52.56",
+	"/api/v2/terminals/nearby?lat=29.60&lon=52.56&radius=500&limit=3",
+	"/api/v2/terminals/geojson",
+	"/api/v2/terminals/TM-01",
+	"/api/v2/terminals/TM-02",
 }
 
 func TestOfflineRoutesReturnJSON200(t *testing.T) {
@@ -174,6 +183,9 @@ func TestLiteralStationRoutesBeatTheWildcard(t *testing.T) {
 		"/api/v2/stations/geojson",
 		"/api/v2/bus/stops/search?q=%D9%86%D9%85%D8%A7%D8%B2%DB%8C",
 		"/api/v2/bus/stops/nearby?lat=29.61&lon=52.53",
+		"/api/v2/terminals/search?q=%D9%85%D8%AF%D8%B1%D8%B3",
+		"/api/v2/terminals/nearby?lat=29.61&lon=52.53",
+		"/api/v2/terminals/geojson",
 	} {
 		if status, body := get(t, route); status != fiber.StatusOK {
 			t.Errorf("GET %s = %d, want 200 — the :stationId wildcard may be shadowing it; body: %s", route, status, body)
@@ -207,6 +219,9 @@ func TestErrorsUseTheStandardShape(t *testing.T) {
 		{"/api/v2/bus/trip?from=%D8%A7%DB%8C%D8%B3%D8%AA%DA%AF%D8%A7%D9%87&to=%D9%86%D9%85%D8%A7%D8%B2%DB%8C", fiber.StatusBadRequest, "bad_request"},
 		{"/api/v2/bus/trip?from=xyzzy&to=%D9%86%D9%85%D8%A7%D8%B2%DB%8C", fiber.StatusNotFound, "not_found"},
 		{"/api/v2/bus/trip?from=L1-13&to=%D9%86%D9%85%D8%A7%D8%B2%DB%8C", fiber.StatusNotFound, "not_found"},
+		{"/api/v2/terminals/TM-99", fiber.StatusNotFound, "not_found"},
+		{"/api/v2/terminals/search", fiber.StatusBadRequest, "bad_request"},
+		{"/api/v2/terminals/nearby?lat=abc&lon=52.5", fiber.StatusBadRequest, "bad_request"},
 	}
 
 	for _, tc := range cases {

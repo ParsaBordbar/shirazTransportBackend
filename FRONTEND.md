@@ -26,14 +26,14 @@ One shape for every failure:
 |---|---|---|
 | 400 | `bad_request` | Bad or missing parameter, ambiguous bus stop name (candidates are in `error`) |
 | 401 | `unauthorized` | Missing or invalid history token |
-| 404 | `not_found` | Unknown station, stop, route, fare |
+| 404 | `not_found` | Unknown station, stop, route, fare, terminal |
 | 405 | `method_not_allowed` | Anything but GET outside `/history` |
 | 414 | `query_too_long` | Query string over 1 KB |
 | 429 | `rate_limited` | Per-IP budget spent. Honour `Retry-After` |
 | 502 | `upstream_failed` | Nominatim / Overpass failed |
 | 503 | `unavailable` / `overloaded` | History Redis not reachable / server shedding load |
 
-Rate limit is 120 requests per minute per IP by default, with a tighter budget for the expensive routes (`/trip`, `/*/geojson`, `/stations/search`, `/stations/nearby`, `/history`). Debounce search inputs.
+Rate limit is 120 requests per minute per IP by default, with a tighter budget for the expensive routes (`/trip`, `/*/geojson`, `/stations/search`, `/stations/nearby`, `/bus/stops/search`, `/bus/stops/nearby`, `/terminals/search`, `/terminals/nearby`, `/history`). Debounce search inputs.
 
 ## Caching
 
@@ -109,6 +109,19 @@ Only about 60% of stops have coordinates. A stop without `lat`/`lon` is unlocate
 
 Metro ↔ bus: `/stations/:stationId/bus` gives the bus stops serving a metro station and the routes calling there. Each stop has `link`: `verified` (known to stand at the station) or `nearby` (within `radius_meters`, 400 m, with `distance_meters` and `walking_minutes`). `/bus/connections` gives that for every station at once.
 
+## Intercity terminals
+
+پایانه مدرس (`TM-01`) and پایانه کاراندیش (`TM-02`) are the city's intercity bus terminals. Each carries its Persian and English names, aliases (ترمینال/پایانه spellings), coordinates, `osm_type`/`osm_id`, the city bus stops standing there (`bus_stop_ids`) and the bus routes calling at those stops (`bus_routes`).
+
+```js
+await fetch(`${API}/terminals`);
+await fetch(`${API}/terminals/search?q=${encodeURIComponent(q)}&limit=8`);
+await fetch(`${API}/terminals/nearby?lat=29.61&lon=52.56&radius=2000&limit=5`);
+await fetch(`${API}/terminals/TM-01`);
+```
+
+Search accepts IDs, exact names and aliases, or partials with Persian folding (so `ترمينال` and `ترمینال` both match). Nearby answers carry distance, walking time, bearing and compass direction, like stations.
+
 ## Map layers
 
 Ready-made GeoJSON `FeatureCollection`s, styled with simplestyle properties (`stroke`, `marker-color`), so Leaflet or MapLibre can render them directly:
@@ -120,8 +133,9 @@ Ready-made GeoJSON `FeatureCollection`s, styled with simplestyle properties (`st
 | `/stations/geojson` | Metro stations as points |
 | `/bus/geojson` | All bus routes (one line per direction) + located stops |
 | `/bus/routes/:routeId/geojson` | One bus route + its stops |
+| `/terminals/geojson` | Intercity terminals as points |
 
-Coordinates are `[lon, lat]` per the GeoJSON spec. Feature `properties.kind` is `bus_route` or `bus_stop` on the bus layers.
+Coordinates are `[lon, lat]` per the GeoJSON spec. Feature `properties.kind` is `bus_route` or `bus_stop` on the bus layers, and `terminal` on the terminals layer.
 
 ## Route history (recent and usual trips)
 
@@ -207,7 +221,7 @@ The token stays valid afterwards; the next recorded trip starts a new list.
 `GET /health` is cheap and safe to poll:
 
 ```json
-{ "status": "ok", "stations": 46, "lines": 4, "bus_routes": 75, "bus_stops": 692, "history": "ok", "..." : "..." }
+{ "status": "ok", "stations": 46, "lines": 4, "bus_routes": 75, "bus_stops": 692, "terminals": 2, "history": "ok", "..." : "..." }
 ```
 
 `history` is one of `disabled`, `connecting`, `unreachable`, `ok`. Use it to decide whether to show the history UI without probing `/history/token`.

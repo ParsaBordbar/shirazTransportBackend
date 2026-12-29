@@ -23,6 +23,7 @@ cities/<id>/
   busStops.json      optional  no bus files means the /bus routes answer with empty lists
   busRoutes.json     optional
   busGeometry.json   optional
+  terminals.json     optional  intercity passenger terminals; no file means /terminals is empty
 ```
 
 `cities/shiraz/` is the complete example. `internal/configs/testdata/testville/` is the smallest pack that works, and is a better starting point to copy.
@@ -80,6 +81,10 @@ Products with `trips`, a `period` or `requires_id` are not the price of one jour
 ## Buses
 
 `tools/osm_bus_match.py` builds the three bus files from an Overpass download and an operator's stop lists. It was written for Shiraz, so its name fixes and stopwords are Persian. Spelling variants of a stop are folded by `busStopFixes` in `internal/store/bus.go`, which is also Persian-specific, though harmless for other scripts.
+
+## Terminals
+
+`terminals.json` is optional and lists a city's intercity passenger terminals (`TM-01`, `TM-02`, …). Each record needs an `id`, `name` and `lat`/`lon` inside the city's `bounds`; `name_en`, `aliases`, `osm_type`/`osm_id` and `bus_stop_ids` are optional. `aliases` carry the spellings riders use and are folded with Persian character folding plus space stripping, so `ترمینال مدرس` and `ترمينال مدرس` resolve to the same record. `bus_stop_ids` must reference stops in `busStops.json`; the terminal inherits their bus routes as `bus_routes`. `osm_type` (`node`, `way` or `relation`) and `osm_id` must be given together.
 
 ## Check it
 

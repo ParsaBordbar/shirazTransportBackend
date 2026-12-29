@@ -121,6 +121,9 @@ func TestOptionalFilesMayBeAbsent(t *testing.T) {
 	if MetroFares.Fares == nil || len(MetroFares.Fares) != 0 {
 		t.Errorf("fares = %#v, want an empty list", MetroFares.Fares)
 	}
+	if Terminals.Terminals == nil || len(Terminals.Terminals) != 0 || Terminals.Notes == nil {
+		t.Errorf("terminals = %#v, want empty lists", Terminals)
+	}
 	if len(TimetabledLines()) != 0 {
 		t.Errorf("timetabled = %v, want none", TimetabledLines())
 	}

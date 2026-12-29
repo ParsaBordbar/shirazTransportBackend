@@ -103,6 +103,10 @@ var everyOfflineRoute = []string{
 	"/api/v2/bus/stops/nearby?lat=10.5&lon=20.5",
 	"/api/v2/bus/geojson",
 	"/api/v2/bus/connections",
+	"/api/v2/terminals",
+	"/api/v2/terminals/search?q=x",
+	"/api/v2/terminals/nearby?lat=10.5&lon=20.5",
+	"/api/v2/terminals/geojson",
 	"/api/v2/schedules",
 	"/api/v2/schedules/calculate?origin=R-1&dest=R-2",
 	"/api/v2/schedules/next?station=R-1&at=08:00",
@@ -198,6 +202,15 @@ func TestMissingFeaturesAnswerHonestly(t *testing.T) {
 	getJSON(t, "/api/v2/bus/stops", &stops)
 	if stops.Count != 0 || stops.Stops == nil {
 		t.Errorf("bus stops = %+v, want an empty list", stops)
+	}
+
+	var terminals struct {
+		Count     int               `json:"count"`
+		Terminals []json.RawMessage `json:"terminals"`
+	}
+	getJSON(t, "/api/v2/terminals", &terminals)
+	if terminals.Count != 0 || terminals.Terminals == nil {
+		t.Errorf("terminals = %+v, want an empty list", terminals)
 	}
 
 	for target, want := range map[string]int{

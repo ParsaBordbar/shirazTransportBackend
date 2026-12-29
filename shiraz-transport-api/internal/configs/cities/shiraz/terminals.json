@@ -1,0 +1,45 @@
+{
+  "source": "OpenStreetMap (amenity=bus_station) و نام‌های رایج پایانه‌های مسافربری شیراز",
+  "source_en": "OpenStreetMap (amenity=bus_station) and common names of Shiraz intercity bus terminals",
+  "last_updated": "2026-12-29",
+  "notes": [
+    "One record per intercity passenger terminal. Aliases carry the spellings riders use (ترمینال/پایانه, پایانه مسافربری, and the شهید honorific); search folds Persian variants.",
+    "lat/lon are the OpenStreetMap centre of the terminal area; osm_type and osm_id point back to that feature so a later edit can be re-checked against the source.",
+    "bus_stop_ids lists the city bus stops at the terminal that appear in the operator's published table. The table spells ترمینال کاراندیش as BS-089; it has no stop named for the Modarres terminal."
+  ],
+  "terminals": [
+    {
+      "id": "TM-01",
+      "name": "پایانه مدرس",
+      "name_en": "Modarres Terminal",
+      "aliases": [
+        "ترمینال مدرس",
+        "ترمینال شهید مدرس",
+        "پایانه مسافربری مدرس",
+        "Shahid Modarres Bus Terminal"
+      ],
+      "lat": 29.6014854,
+      "lon": 52.562132,
+      "osm_type": "way",
+      "osm_id": 977938657
+    },
+    {
+      "id": "TM-02",
+      "name": "پایانه کاراندیش",
+      "name_en": "Karandish Terminal",
+      "aliases": [
+        "ترمینال کاراندیش",
+        "پایانه شهید کاراندیش",
+        "ترمینال شهید کاراندیش",
+        "پایانه مسافربری کاراندیش",
+        "Karandish Bus Terminal",
+        "Shiraz Bus Terminal (Karandish)"
+      ],
+      "lat": 29.6126857,
+      "lon": 52.5622514,
+      "osm_type": "way",
+      "osm_id": 1210924035,
+      "bus_stop_ids": ["BS-089"]
+    }
+  ]
+}

@@ -5,7 +5,7 @@
     ],
     "swagger": "2.0",
     "info": {
-        "description": "Open REST API for a city's public transport — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.",
+        "description": "Open REST API for a city's public transport — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, intercity passenger terminals, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.",
         "title": "City Transport API",
         "contact": {
             "name": "City Transport API",
@@ -1758,6 +1758,184 @@
                 }
             }
         },
+        "/terminals": {
+            "get": {
+                "description": "Every intercity terminal in the city pack (e.g. پایانه مدرس and پایانه کاراندیش in Shiraz), with aliases, coordinates, the OpenStreetMap feature they were taken from, the city bus stops standing there and the bus routes calling at those stops. `?limit=` caps the list.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Terminals"
+                ],
+                "summary": "List intercity passenger terminals",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default all)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.TerminalsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/terminals/geojson": {
+            "get": {
+                "description": "Every terminal as a GeoJSON Point with simplestyle `marker-color`, its aliases, OpenStreetMap reference and the city bus routes serving it.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Terminals"
+                ],
+                "summary": "Terminals as GeoJSON points",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.GeoJSONFeatureCollection"
+                        }
+                    }
+                }
+            }
+        },
+        "/terminals/nearby": {
+            "get": {
+                "description": "The intercity terminals closest to a latitude/longitude, nearest first, with great-circle distance, walking time at 80 m/min, bearing and compass direction.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Terminals"
+                ],
+                "summary": "Find terminals near a point",
+                "parameters": [
+                    {
+                        "type": "number",
+                        "description": "Latitude (WGS84)",
+                        "name": "lat",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude (WGS84)",
+                        "name": "lon",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Search radius in metres (0 = unlimited)",
+                        "name": "radius",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default 5, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.NearbyTerminalsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/terminals/search": {
+            "get": {
+                "description": "Ranked search over terminal IDs, names, English names and aliases with Persian folding: exact spelling first, then prefix, then substring. \"ترمینال\" and \"پایانه\" are both accepted because the aliases carry both.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Terminals"
+                ],
+                "summary": "Search intercity terminals",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search text (Persian or English)",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default 10, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.TerminalsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/terminals/{terminalId}": {
+            "get": {
+                "description": "One intercity terminal by ID (e.g. TM-01), with aliases, coordinates, city bus stops and bus routes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Terminals"
+                ],
+                "summary": "Get a terminal by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Terminal ID (e.g. TM-01)",
+                        "name": "terminalId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.TerminalInfo"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
         "/trip": {
             "get": {
                 "description": "Returns the fastest route between two points, broken into one step per line. Each step carries the line, its colour, the direction of travel, boarding and alighting stations in both Persian and English, the number of stops, the in-vehicle minutes and the full station sequence. The plan also reports total minutes, ride vs transfer minutes, route distance in km, whether the whole route is step-free, and the cheapest single-journey fare that covers it.\n\nEach end may be given either as a station ID (`origin`, `dest`) or as coordinates (`from_lat`/`from_lon`, `to_lat`/`to_lon`), and the two forms can be mixed. With coordinates the nearest few stations are tried at each end and the pair with the lowest walk + ride + walk total wins, so the answer can board a station that is not the closest one. Walking legs and a door-to-door total are then included.\n\n`wheelchair=true` routes only through step-free stations, which can pick a different path rather than merely flagging the usual one. `depart_at=HH:MM` adds real boarding and arrival times from each line's timetable for that service day, including the wait for the first train — time the plan's own total does not count.",
@@ -2515,6 +2693,9 @@
                 "status": {
                     "type": "string"
                 },
+                "terminals": {
+                    "type": "integer"
+                },
                 "timestamp": {
                     "type": "string"
                 },
@@ -2935,6 +3116,49 @@
                 },
                 "walking_minutes": {
                     "type": "integer"
+                }
+            }
+        },
+        "models.NearbyTerminal": {
+            "type": "object",
+            "properties": {
+                "bearing_degrees": {
+                    "type": "integer"
+                },
+                "compass_direction": {
+                    "type": "string"
+                },
+                "distance_meters": {
+                    "type": "integer"
+                },
+                "terminal": {
+                    "$ref": "#/definitions/models.TerminalInfo"
+                },
+                "walking_minutes": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.NearbyTerminalsResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "radius_meters": {
+                    "type": "integer"
+                },
+                "terminals": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.NearbyTerminal"
+                    }
                 }
             }
         },
@@ -3432,6 +3656,84 @@
                 },
                 "wait_minutes": {
                     "type": "integer"
+                }
+            }
+        },
+        "models.TerminalInfo": {
+            "type": "object",
+            "properties": {
+                "aliases": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "bus_routes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "bus_stop_ids": {
+                    "description": "BusStopIDs are the city bus stops known to stand at the terminal. They\nreference the bus network indexed from busStops.json and busRoutes.json.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_en": {
+                    "type": "string"
+                },
+                "osm_id": {
+                    "type": "integer"
+                },
+                "osm_type": {
+                    "description": "OSMType (\"node\", \"way\" or \"relation\") and OSMID identify the\nOpenStreetMap feature the coordinates were taken from, so a later edit\ncan be re-checked against the source instead of re-guessed.",
+                    "type": "string"
+                }
+            }
+        },
+        "models.TerminalsResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "last_updated": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "query": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "source_en": {
+                    "type": "string"
+                },
+                "terminals": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.TerminalInfo"
+                    }
                 }
             }
         },
