@@ -1,4 +1,4 @@
-# Shiraz Transport API — nginx site for api.shiraz-trasnport.ir
+# Shiraz Transport API — nginx site for api.shiraz-transport.ir
 #
 # Installed on the server as /etc/nginx/sites-available/shiraz-metro-api
 # (symlinked from sites-enabled/). The app itself listens on 127.0.0.1:8080,
@@ -11,7 +11,7 @@
 #
 # First install (the 443 block needs the certificate before nginx -t passes):
 #   apt install -y nginx certbot
-#   certbot certonly --standalone -d api.shiraz-trasnport.ir \
+#   certbot certonly --standalone -d api.shiraz-transport.ir \
 #     --pre-hook 'systemctl stop nginx' --post-hook 'systemctl start nginx'
 #   cp deploy/nginx/shiraz-metro-api /etc/nginx/sites-available/shiraz-metro-api
 #   ln -sf /etc/nginx/sites-available/shiraz-metro-api /etc/nginx/sites-enabled/
@@ -27,10 +27,10 @@
 server {
     listen 80;
     listen 443 ssl;
-    server_name api.shiraz-trasnport.ir;
+    server_name api.shiraz-transport.ir;
 
-    ssl_certificate /etc/letsencrypt/live/api.shiraz-trasnport.ir/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/api.shiraz-trasnport.ir/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/api.shiraz-transport.ir/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.shiraz-transport.ir/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_session_cache shared:SSL:10m;
     ssl_session_timeout 1d;
