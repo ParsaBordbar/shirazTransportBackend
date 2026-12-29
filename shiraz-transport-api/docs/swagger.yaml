@@ -453,6 +453,8 @@ definitions:
         type: integer
       osm_cached_stations:
         type: integer
+      rail_stations:
+        type: integer
       stations:
         type: integer
       status:
@@ -724,6 +726,34 @@ definitions:
           $ref: '#/definitions/models.TimeRange'
         type: object
     type: object
+  models.NearbyRailwayStation:
+    properties:
+      bearing_degrees:
+        type: integer
+      compass_direction:
+        type: string
+      distance_meters:
+        type: integer
+      station:
+        $ref: '#/definitions/models.RailwayStationInfo'
+      walking_minutes:
+        type: integer
+    type: object
+  models.NearbyRailwayStationsResponse:
+    properties:
+      count:
+        type: integer
+      lat:
+        type: number
+      lon:
+        type: number
+      radius_meters:
+        type: integer
+      stations:
+        items:
+          $ref: '#/definitions/models.NearbyRailwayStation'
+        type: array
+    type: object
   models.NearbyResponse:
     properties:
       count:
@@ -954,6 +984,75 @@ definitions:
         type: string
       station_name:
         type: string
+    type: object
+  models.RailwayStationInfo:
+    properties:
+      aliases:
+        items:
+          type: string
+        type: array
+      bus_routes:
+        items:
+          type: string
+        type: array
+      bus_stop_ids:
+        description: |-
+          BusStopIDs are the city bus stops known to stand at the railway station.
+          They reference the bus network indexed from busStops.json and busRoutes.json.
+        items:
+          type: string
+        type: array
+      id:
+        type: string
+      lat:
+        type: number
+      lon:
+        type: number
+      metro_station_id:
+        description: |-
+          MetroStationID is the metro station serving this railway station, if one
+          exists or is planned. It references the station index from stations/*.json.
+        type: string
+      name:
+        type: string
+      name_en:
+        type: string
+      osm_id:
+        type: integer
+      osm_type:
+        description: |-
+          OSMType ("node", "way" or "relation") and OSMID identify the
+          OpenStreetMap feature the coordinates were taken from, so a later edit
+          can be re-checked against the source instead of re-guessed.
+        type: string
+      wikidata:
+        description: |-
+          Wikidata and Wikipedia carry the station's encyclopedia identifiers,
+          when OpenStreetMap has them, for provenance and further reading.
+        type: string
+      wikipedia:
+        type: string
+    type: object
+  models.RailwayStationsResponse:
+    properties:
+      count:
+        type: integer
+      last_updated:
+        type: string
+      notes:
+        items:
+          type: string
+        type: array
+      query:
+        type: string
+      source:
+        type: string
+      source_en:
+        type: string
+      stations:
+        items:
+          $ref: '#/definitions/models.RailwayStationInfo'
+        type: array
     type: object
   models.RichStation:
     properties:
@@ -1507,9 +1606,10 @@ info:
     url: https://github.com/ParsaBordbar/shirazMetroBackend
   description: Open REST API for a city's public transport — metro lines, stations,
     schedules, fares and trip planning, city bus routes and stops, intercity passenger
-    terminals, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS
-    open to everyone. The optional route-history endpoints use an anonymous token
-    and a Redis instance; everything else is served from data embedded in the binary.
+    terminals, mainline railway stations, GeoJSON, GTFS and OpenStreetMap data. No
+    API key, no accounts, CORS open to everyone. The optional route-history endpoints
+    use an anonymous token and a Redis instance; everything else is served from data
+    embedded in the binary.
   license:
     name: Open data — station geometry and OSM-derived fields under ODbL
   title: City Transport API
@@ -2389,6 +2489,134 @@ paths:
       summary: OSM subway stations (Overpass)
       tags:
       - OSM
+  /rail/stations:
+    get:
+      description: Every mainline passenger railway station in the city pack (e.g.
+        ایستگاه راه‌آهن شیراز, RS-01), with aliases, coordinates, the OpenStreetMap
+        feature they were taken from, the metro station linked to it, the city bus
+        stops standing there and the bus routes calling at those stops. `?limit=`
+        caps the list. Metro and light-rail stations are under /stations.
+      parameters:
+      - description: Maximum results (default all)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.RailwayStationsResponse'
+      summary: List railway stations
+      tags:
+      - Railway
+  /rail/stations/{stationId}:
+    get:
+      description: One mainline railway station by ID (e.g. RS-01), with aliases,
+        coordinates, its metro station link, city bus stops and bus routes.
+      parameters:
+      - description: Railway station ID (e.g. RS-01)
+        in: path
+        name: stationId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.RailwayStationInfo'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Get a railway station by ID
+      tags:
+      - Railway
+  /rail/stations/geojson:
+    get:
+      description: Every mainline railway station as a GeoJSON Point with simplestyle
+        `marker-color`, its aliases, OpenStreetMap and encyclopedia references, its
+        metro station link and the city bus routes serving it.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.GeoJSONFeatureCollection'
+      summary: Railway stations as GeoJSON points
+      tags:
+      - Railway
+  /rail/stations/nearby:
+    get:
+      description: The mainline railway stations closest to a latitude/longitude,
+        nearest first, with great-circle distance, walking time at 80 m/min, bearing
+        and compass direction.
+      parameters:
+      - description: Latitude (WGS84)
+        in: query
+        name: lat
+        required: true
+        type: number
+      - description: Longitude (WGS84)
+        in: query
+        name: lon
+        required: true
+        type: number
+      - description: Search radius in metres (0 = unlimited)
+        in: query
+        name: radius
+        type: integer
+      - description: Maximum results (default 5, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.NearbyRailwayStationsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Find railway stations near a point
+      tags:
+      - Railway
+  /rail/stations/search:
+    get:
+      description: 'Ranked search over railway station IDs, names, English names and
+        aliases with Persian folding: exact spelling first, then prefix, then substring.
+        "راه‌آهن", "راه آهن" and "ایستگاه قطار" all match the Shiraz station.'
+      parameters:
+      - description: Search text (Persian or English)
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: Maximum results (default 10, max 100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.RailwayStationsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.APIError'
+      summary: Search railway stations
+      tags:
+      - Railway
   /schedules:
     get:
       description: 'Returns the first timetabled line''s schedule for all 4 combinations:

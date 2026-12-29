@@ -26,18 +26,18 @@ One shape for every failure:
 |---|---|---|
 | 400 | `bad_request` | Bad or missing parameter, ambiguous bus stop name (candidates are in `error`) |
 | 401 | `unauthorized` | Missing or invalid history token |
-| 404 | `not_found` | Unknown station, stop, route, fare, terminal |
+| 404 | `not_found` | Unknown station, stop, route, fare, terminal, railway station |
 | 405 | `method_not_allowed` | Anything but GET outside `/history` |
 | 414 | `query_too_long` | Query string over 1 KB |
 | 429 | `rate_limited` | Per-IP budget spent. Honour `Retry-After` |
 | 502 | `upstream_failed` | Nominatim / Overpass failed |
 | 503 | `unavailable` / `overloaded` | History Redis not reachable / server shedding load |
 
-Rate limit is 120 requests per minute per IP by default, with a tighter budget for the expensive routes (`/trip`, `/*/geojson`, `/stations/search`, `/stations/nearby`, `/bus/stops/search`, `/bus/stops/nearby`, `/terminals/search`, `/terminals/nearby`, `/history`). Debounce search inputs.
+Rate limit is 120 requests per minute per IP by default, with a tighter budget for the expensive routes (`/trip`, `/*/geojson`, `/stations/search`, `/stations/nearby`, `/bus/stops/search`, `/bus/stops/nearby`, `/terminals/search`, `/terminals/nearby`, `/rail/stations/search`, `/rail/stations/nearby`, `/history`). Debounce search inputs.
 
 ## Caching
 
-Static data (`/lines`, `/stations/*`, `/fares`, `/trip` without `depart_at`) comes with `Cache-Control: public, max-age=3600` and an `ETag`. The browser handles `304` for you. Live data (`/health`, `/schedules/next`, `/stations/nearby`) uses `max-age=300`. `/history/*` is always `private, no-store`.
+Static data (`/lines`, `/stations/*`, `/fares`, `/terminals`, `/rail/stations/*`, `/trip` without `depart_at`) comes with `Cache-Control: public, max-age=3600` and an `ETag`. The browser handles `304` for you. Live data (`/health`, `/schedules/next`, `/stations/nearby`) uses `max-age=300`. `/history/*` is always `private, no-store`.
 
 ## Metro
 
@@ -122,6 +122,19 @@ await fetch(`${API}/terminals/TM-01`);
 
 Search accepts IDs, exact names and aliases, or partials with Persian folding (so `ترمينال` and `ترمینال` both match). Nearby answers carry distance, walking time, bearing and compass direction, like stations.
 
+## Railway
+
+Shiraz's mainline railway station is **ایستگاه راه‌آهن شیراز** (`RS-01`, Shiraz Railway Station). It carries its Persian and English names, aliases (`راه‌آهن`, `راه آهن`, `ایستگاه قطار`, `Shiraz Train Station`), coordinates, OpenStreetMap reference (`osm_type`/`osm_id`) and encyclopedia links (`wikidata`/`wikipedia`), plus `metro_station_id` pointing at the planned Line 3 metro station راه‌آهن (`L3-08`, under construction). Linked city bus stops and routes (`bus_stop_ids`, `bus_routes`) are empty unless a stop is verified at the station. Metro and light-rail stations are still served by `/stations/*`.
+
+```js
+await fetch(`${API}/rail/stations`);
+await fetch(`${API}/rail/stations/search?q=${encodeURIComponent(q)}&limit=8`);
+await fetch(`${API}/rail/stations/nearby?lat=29.764&lon=52.431&radius=2000&limit=5`);
+await fetch(`${API}/rail/stations/RS-01`);
+```
+
+Search folds Persian variants (`راه‌آهن` and `راه آهن` are the same query) and accepts IDs, names, English names and aliases. Nearby answers carry distance, walking time, bearing and compass direction, like stations.
+
 ## Map layers
 
 Ready-made GeoJSON `FeatureCollection`s, styled with simplestyle properties (`stroke`, `marker-color`), so Leaflet or MapLibre can render them directly:
@@ -134,8 +147,9 @@ Ready-made GeoJSON `FeatureCollection`s, styled with simplestyle properties (`st
 | `/bus/geojson` | All bus routes (one line per direction) + located stops |
 | `/bus/routes/:routeId/geojson` | One bus route + its stops |
 | `/terminals/geojson` | Intercity terminals as points |
+| `/rail/stations/geojson` | Mainline railway stations as points |
 
-Coordinates are `[lon, lat]` per the GeoJSON spec. Feature `properties.kind` is `bus_route` or `bus_stop` on the bus layers, and `terminal` on the terminals layer.
+Coordinates are `[lon, lat]` per the GeoJSON spec. Feature `properties.kind` is `bus_route` or `bus_stop` on the bus layers, `terminal` on the terminals layer, and `railway_station` on the railway layer.
 
 ## Route history (recent and usual trips)
 
@@ -221,7 +235,7 @@ The token stays valid afterwards; the next recorded trip starts a new list.
 `GET /health` is cheap and safe to poll:
 
 ```json
-{ "status": "ok", "stations": 46, "lines": 4, "bus_routes": 75, "bus_stops": 692, "terminals": 2, "history": "ok", "..." : "..." }
+{ "status": "ok", "stations": 46, "lines": 4, "bus_routes": 75, "bus_stops": 692, "terminals": 2, "rail_stations": 1, "history": "ok", "..." : "..." }
 ```
 
 `history` is one of `disabled`, `connecting`, `unreachable`, `ok`. Use it to decide whether to show the history UI without probing `/history/token`.

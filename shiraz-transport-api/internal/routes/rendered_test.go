@@ -28,6 +28,8 @@ func TestRenderedAnswersSurviveCompression(t *testing.T) {
 		"/api/v2/bus/stops":                   services.SearchBusStops("", 0),
 		"/api/v2/terminals":                   services.SearchTerminals("", 0),
 		"/api/v2/terminals/geojson":           services.TerminalsGeoJSON(),
+		"/api/v2/rail/stations":               services.SearchRailwayStations("", 0),
+		"/api/v2/rail/stations/geojson":       services.RailwayStationsGeoJSON(),
 	}
 	for target, value := range cases {
 		want, err := json.Marshal(value)

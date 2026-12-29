@@ -62,6 +62,13 @@ func Register(app *fiber.App) {
 	api.Get("/terminals/geojson", handlers.GetTerminalsGeoJSON)
 	api.Get("/terminals/:terminalId", handlers.GetTerminalByID)
 
+	// --- Railway ----------------------------------------------------------
+	api.Get("/rail/stations", handlers.GetRailwayStations)
+	api.Get("/rail/stations/search", handlers.SearchRailwayStations)
+	api.Get("/rail/stations/nearby", handlers.NearbyRailwayStations)
+	api.Get("/rail/stations/geojson", handlers.GetRailwayStationsGeoJSON)
+	api.Get("/rail/stations/:stationId", handlers.GetRailwayStationByID)
+
 	// Route history: the only writes.
 	api.Use("/history", handlers.HistoryNoStore)
 	api.Post("/history/token", handlers.MintHistoryToken)

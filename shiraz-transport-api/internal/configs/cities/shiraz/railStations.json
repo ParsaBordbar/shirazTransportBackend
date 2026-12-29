@@ -1,0 +1,34 @@
+{
+  "source": "OpenStreetMap (railway=station) و نام‌های رایج ایستگاه راه‌آهن شیراز",
+  "source_en": "OpenStreetMap (railway=station) and common names of Shiraz railway station",
+  "last_updated": "2026-12-29",
+  "notes": [
+    "One record per mainline passenger railway station. Metro and light-rail stops stay in stations/line*.json; this file is for national rail.",
+    "lat/lon are the OpenStreetMap railway=station node; osm_type and osm_id point back to that feature so a later edit can be re-checked against the source.",
+    "metro_station_id links a station to the metro station serving it where one exists. In Shiraz the railway station is linked to Line 3's راه‌آهن station (L3-08, under construction). bus_stop_ids lists city bus stops known to stand at the station; the operator's published table has no stop named for it yet."
+  ],
+  "stations": [
+    {
+      "id": "RS-01",
+      "name": "ایستگاه راه‌آهن شیراز",
+      "name_en": "Shiraz Railway Station",
+      "aliases": [
+        "راه‌آهن شیراز",
+        "راه آهن شیراز",
+        "ایستگاه راه آهن شیراز",
+        "راه‌آهن",
+        "راه آهن",
+        "ایستگاه قطار شیراز",
+        "Shiraz Rail Station",
+        "Shiraz Train Station"
+      ],
+      "lat": 29.7641449,
+      "lon": 52.431362,
+      "osm_type": "node",
+      "osm_id": 828648487,
+      "wikidata": "Q5951511",
+      "wikipedia": "fa:ایستگاه راه‌آهن شیراز",
+      "metro_station_id": "L3-08"
+    }
+  ]
+}

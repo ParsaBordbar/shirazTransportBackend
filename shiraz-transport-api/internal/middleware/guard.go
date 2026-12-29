@@ -31,6 +31,8 @@ var heavyPrefixes = []string{
 	"/api/v2/bus/stops/search",
 	"/api/v2/terminals/nearby",
 	"/api/v2/terminals/search",
+	"/api/v2/rail/stations/nearby",
+	"/api/v2/rail/stations/search",
 	"/api/v2/geojson",
 	"/api/v2/gtfs.zip",
 	"/api/v2/stations/search",

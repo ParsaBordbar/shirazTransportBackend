@@ -1234,6 +1234,184 @@ const docTemplate = `{
                 }
             }
         },
+        "/rail/stations": {
+            "get": {
+                "description": "Every mainline passenger railway station in the city pack (e.g. ایستگاه راه‌آهن شیراز, RS-01), with aliases, coordinates, the OpenStreetMap feature they were taken from, the metro station linked to it, the city bus stops standing there and the bus routes calling at those stops. ` + "`" + `?limit=` + "`" + ` caps the list. Metro and light-rail stations are under /stations.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Railway"
+                ],
+                "summary": "List railway stations",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default all)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.RailwayStationsResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/rail/stations/geojson": {
+            "get": {
+                "description": "Every mainline railway station as a GeoJSON Point with simplestyle ` + "`" + `marker-color` + "`" + `, its aliases, OpenStreetMap and encyclopedia references, its metro station link and the city bus routes serving it.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Railway"
+                ],
+                "summary": "Railway stations as GeoJSON points",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.GeoJSONFeatureCollection"
+                        }
+                    }
+                }
+            }
+        },
+        "/rail/stations/nearby": {
+            "get": {
+                "description": "The mainline railway stations closest to a latitude/longitude, nearest first, with great-circle distance, walking time at 80 m/min, bearing and compass direction.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Railway"
+                ],
+                "summary": "Find railway stations near a point",
+                "parameters": [
+                    {
+                        "type": "number",
+                        "description": "Latitude (WGS84)",
+                        "name": "lat",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "number",
+                        "description": "Longitude (WGS84)",
+                        "name": "lon",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Search radius in metres (0 = unlimited)",
+                        "name": "radius",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default 5, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.NearbyRailwayStationsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/rail/stations/search": {
+            "get": {
+                "description": "Ranked search over railway station IDs, names, English names and aliases with Persian folding: exact spelling first, then prefix, then substring. \"راه‌آهن\", \"راه آهن\" and \"ایستگاه قطار\" all match the Shiraz station.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Railway"
+                ],
+                "summary": "Search railway stations",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search text (Persian or English)",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Maximum results (default 10, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.RailwayStationsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/rail/stations/{stationId}": {
+            "get": {
+                "description": "One mainline railway station by ID (e.g. RS-01), with aliases, coordinates, its metro station link, city bus stops and bus routes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Railway"
+                ],
+                "summary": "Get a railway station by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Railway station ID (e.g. RS-01)",
+                        "name": "stationId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.RailwayStationInfo"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.APIError"
+                        }
+                    }
+                }
+            }
+        },
         "/schedules": {
             "get": {
                 "description": "Returns the first timetabled line's schedule for all 4 combinations: weekday forward/backward and holiday forward/backward. Prefer GET /lines/{lineId}/schedule, which serves every line.",
@@ -2689,6 +2867,9 @@ const docTemplate = `{
                 "osm_cached_stations": {
                     "type": "integer"
                 },
+                "rail_stations": {
+                    "type": "integer"
+                },
                 "stations": {
                     "type": "integer"
                 },
@@ -3078,6 +3259,49 @@ const docTemplate = `{
                 }
             }
         },
+        "models.NearbyRailwayStation": {
+            "type": "object",
+            "properties": {
+                "bearing_degrees": {
+                    "type": "integer"
+                },
+                "compass_direction": {
+                    "type": "string"
+                },
+                "distance_meters": {
+                    "type": "integer"
+                },
+                "station": {
+                    "$ref": "#/definitions/models.RailwayStationInfo"
+                },
+                "walking_minutes": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.NearbyRailwayStationsResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "radius_meters": {
+                    "type": "integer"
+                },
+                "stations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.NearbyRailwayStation"
+                    }
+                }
+            }
+        },
         "models.NearbyResponse": {
             "type": "object",
             "properties": {
@@ -3424,6 +3648,95 @@ const docTemplate = `{
                 },
                 "station_name": {
                     "type": "string"
+                }
+            }
+        },
+        "models.RailwayStationInfo": {
+            "type": "object",
+            "properties": {
+                "aliases": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "bus_routes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "bus_stop_ids": {
+                    "description": "BusStopIDs are the city bus stops known to stand at the railway station.\nThey reference the bus network indexed from busStops.json and busRoutes.json.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                },
+                "metro_station_id": {
+                    "description": "MetroStationID is the metro station serving this railway station, if one\nexists or is planned. It references the station index from stations/*.json.",
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "name_en": {
+                    "type": "string"
+                },
+                "osm_id": {
+                    "type": "integer"
+                },
+                "osm_type": {
+                    "description": "OSMType (\"node\", \"way\" or \"relation\") and OSMID identify the\nOpenStreetMap feature the coordinates were taken from, so a later edit\ncan be re-checked against the source instead of re-guessed.",
+                    "type": "string"
+                },
+                "wikidata": {
+                    "description": "Wikidata and Wikipedia carry the station's encyclopedia identifiers,\nwhen OpenStreetMap has them, for provenance and further reading.",
+                    "type": "string"
+                },
+                "wikipedia": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.RailwayStationsResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "last_updated": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "query": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "source_en": {
+                    "type": "string"
+                },
+                "stations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.RailwayStationInfo"
+                    }
                 }
             }
         },
@@ -4229,7 +4542,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/api/v2",
 	Schemes:          []string{"http", "https"},
 	Title:            "City Transport API",
-	Description:      "Open REST API for a city's public transport — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, intercity passenger terminals, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.",
+	Description:      "Open REST API for a city's public transport — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, intercity passenger terminals, mainline railway stations, GeoJSON, GTFS and OpenStreetMap data. No API key, no accounts, CORS open to everyone. The optional route-history endpoints use an anonymous token and a Redis instance; everything else is served from data embedded in the binary.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

@@ -1,6 +1,6 @@
 # Shiraz Transport API
 
-Open REST API for public transport in Shiraz (Iran) — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, intercity passenger terminals, GeoJSON, GTFS and OpenStreetMap data.
+Open REST API for public transport in Shiraz (Iran) — metro lines, stations, schedules, fares and trip planning, city bus routes and stops, intercity passenger terminals and railway station, GeoJSON, GTFS and OpenStreetMap data.
 
 No API key. No database. No auth. Every endpoint is a public `GET`.
 
@@ -211,6 +211,16 @@ curl 'http://localhost:8080/api/v2/terminals/search?q=ترمینال%20کارا�
 curl 'http://localhost:8080/api/v2/terminals/TM-01'
 ```
 
+## Railway station
+
+Shiraz's mainline passenger station is **ایستگاه راه‌آهن شیراز** (`RS-01`, Shiraz Railway Station), the national-rail terminus in the north-west of the city. The record carries its Persian and English names, aliases (`راه‌آهن`, `راه آهن`, `ایستگاه قطار`, `Shiraz Train Station`), coordinates from the OpenStreetMap `railway=station` node (`osm_type`/`osm_id`, with `wikidata`/`wikipedia`), and `metro_station_id` linking it to the planned Line 3 metro station **راه‌آهن** (`L3-08`, under construction). Its `bus_stop_ids` and derived `bus_routes` are empty until a city bus stop is verified at the station; the operator's published table has no stop named for it. Metro and light-rail stations remain under `/lines` and `/stations`.
+
+```bash
+curl 'http://localhost:8080/api/v2/rail/stations'
+curl 'http://localhost:8080/api/v2/rail/stations/search?q=راه‌آهن'
+curl 'http://localhost:8080/api/v2/rail/stations/RS-01'
+```
+
 ## Endpoints
 
 Base path `/api/v2`.
@@ -253,6 +263,11 @@ Base path `/api/v2`.
 | `GET /terminals/nearby?lat=&lon=` | Nearest terminals (`?radius=` metres, `?limit=`) |
 | `GET /terminals/:terminalId` | One terminal (`TM-01`, `TM-02`) with its bus routes |
 | `GET /terminals/geojson` | Terminals as GeoJSON points |
+| `GET /rail/stations` | Every mainline railway station with aliases, OSM source, metro link, bus stops and bus routes (`?limit=`) |
+| `GET /rail/stations/search?q=` | Ranked railway station search, Persian folding (`?limit=`) |
+| `GET /rail/stations/nearby?lat=&lon=` | Nearest railway stations (`?radius=` metres, `?limit=`) |
+| `GET /rail/stations/:stationId` | One railway station (`RS-01`) with its metro station link and bus routes |
+| `GET /rail/stations/geojson` | Railway stations as GeoJSON points |
 | `POST /history/token` | Anonymous history token — no account, no password |
 | `GET /history` | Your remembered trips, newest first (`?limit=`) |
 | `POST /history` | Remember a trip (`{mode, origin, dest, wheelchair?}`) |
@@ -271,7 +286,7 @@ Base path `/api/v2`.
 | `GET /osm/overpass/{stations,lines,entrances,amenities}` | Cached Overpass data |
 | `GET /stations` | **Legacy** live Nominatim lookup |
 
-Station IDs follow `L1-01` (line 1) and `L2-05` (line 2); terminal IDs follow `TM-01`.
+Station IDs follow `L1-01` (line 1) and `L2-05` (line 2); terminal IDs follow `TM-01`, and railway station IDs follow `RS-01`.
 
 ### Examples
 
@@ -467,6 +482,10 @@ curl 'http://localhost:8080/api/v2/stations/L1-13/bus'
 # intercity terminals
 curl 'http://localhost:8080/api/v2/terminals'
 curl 'http://localhost:8080/api/v2/terminals/TM-02'
+
+# mainline railway station
+curl 'http://localhost:8080/api/v2/rail/stations'
+curl 'http://localhost:8080/api/v2/rail/stations/RS-01'
 ```
 
 `/bus/trip` answers with one leg per bus — the route ID and the stops ridden

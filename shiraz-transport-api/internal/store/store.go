@@ -169,6 +169,10 @@ func Build() error {
 		return err
 	}
 
+	if err := buildRailwayIndex(); err != nil {
+		return err
+	}
+
 	// Publish the new generation last, so nothing caches a value derived from a
 	// half-built store.
 	generation.Add(1)

@@ -46,6 +46,9 @@ var (
 	// Terminals is terminals.json; empty when the pack has none.
 	Terminals models.TerminalList
 
+	// RailStations is railStations.json; empty when the pack has none.
+	RailStations models.RailwayStationList
+
 	stations   map[string][]models.RichStation
 	schedules  map[string]models.MetroSchedules
 	timetabled []string
@@ -119,13 +122,14 @@ func LoadFS(fsys fs.FS) error {
 	}
 
 	var (
-		lines     models.MetroLinesList
-		fares     models.FareList
-		info      models.NetworkInfoWrapper
-		stops     models.BusStopList
-		route     models.BusRouteList
-		shape     models.BusGeometryList
-		terminals models.TerminalList
+		lines        models.MetroLinesList
+		fares        models.FareList
+		info         models.NetworkInfoWrapper
+		stops        models.BusStopList
+		route        models.BusRouteList
+		shape        models.BusGeometryList
+		terminals    models.TerminalList
+		railStations models.RailwayStationList
 	)
 	for _, d := range []struct {
 		file     string
@@ -139,6 +143,7 @@ func LoadFS(fsys fs.FS) error {
 		{"busRoutes.json", &route, true},
 		{"busGeometry.json", &shape, true},
 		{"terminals.json", &terminals, true},
+		{"railStations.json", &railStations, true},
 	} {
 		if d.optional && !exists(fsys, d.file) {
 			continue
@@ -166,6 +171,12 @@ func LoadFS(fsys fs.FS) error {
 	}
 	if terminals.Notes == nil {
 		terminals.Notes = []string{}
+	}
+	if railStations.Stations == nil {
+		railStations.Stations = []models.RailwayStation{}
+	}
+	if railStations.Notes == nil {
+		railStations.Notes = []string{}
 	}
 
 	lineIDs := make(map[string]bool, len(lines.Lines))
@@ -205,6 +216,7 @@ func LoadFS(fsys fs.FS) error {
 	City, MetroLines, MetroFares, MetroNetworkInfo = city, lines, fares, info
 	BusStops, BusRoutes, BusGeometry = stops, route, shape
 	Terminals = terminals
+	RailStations = railStations
 	stations, schedules, timetabled = stationsByLine, tables, withTable
 	return nil
 }

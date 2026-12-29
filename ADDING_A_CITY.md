@@ -24,6 +24,7 @@ cities/<id>/
   busRoutes.json     optional
   busGeometry.json   optional
   terminals.json     optional  intercity passenger terminals; no file means /terminals is empty
+  railStations.json  optional  mainline railway stations; no file means /rail/stations is empty
 ```
 
 `cities/shiraz/` is the complete example. `internal/configs/testdata/testville/` is the smallest pack that works, and is a better starting point to copy.
@@ -86,6 +87,10 @@ Products with `trips`, a `period` or `requires_id` are not the price of one jour
 
 `terminals.json` is optional and lists a city's intercity passenger terminals (`TM-01`, `TM-02`, …). Each record needs an `id`, `name` and `lat`/`lon` inside the city's `bounds`; `name_en`, `aliases`, `osm_type`/`osm_id` and `bus_stop_ids` are optional. `aliases` carry the spellings riders use and are folded with Persian character folding plus space stripping, so `ترمینال مدرس` and `ترمينال مدرس` resolve to the same record. `bus_stop_ids` must reference stops in `busStops.json`; the terminal inherits their bus routes as `bus_routes`. `osm_type` (`node`, `way` or `relation`) and `osm_id` must be given together.
 
+## Railway stations
+
+`railStations.json` is optional and lists a city's mainline passenger railway stations (`RS-01`, …). Metro and light-rail stations belong in `stations/<line>.json`; this file is national rail. Each record needs an `id`, `name` and `lat`/`lon` inside the city's `bounds`; `name_en`, `aliases`, `osm_type`/`osm_id`, `wikidata`, `wikipedia`, `metro_station_id` and `bus_stop_ids` are optional. `aliases` fold exactly like terminal spellings, so `راه‌آهن` and `راه آهن` find the same station. `osm_type` (`node`, `way` or `relation`) and `osm_id` must be given together. `metro_station_id`, when set, must name a station in the pack, and `bus_stop_ids` must reference stops in `busStops.json`; the station inherits their bus routes as `bus_routes`. With no file, `/rail/stations` answers with an empty list.
+
 ## Check it
 
 ```bash
@@ -104,5 +109,5 @@ These are real limits, and each one would surface in a new city:
 - **Service past midnight.** A last train earlier than the first is refused at startup, because departures are generated within one day.
 - **Weekend timetables.** There are only two service days, `weekday` and `holiday`. Every day of the week runs `weekday` unless the holiday calendar says otherwise.
 - **Holidays outside Iran.** The only holiday source is the Jalali-keyed Iranian calendar.
-- **Non-metro rail.** The GTFS `route_type` is always subway, so a tram or light-rail line would be mislabelled.
+- **Non-metro rail in GTFS.** The GTFS `route_type` is always subway, so a tram or light-rail line would be mislabelled. Mainline railway stations in `railStations.json` are served under `/rail/stations` as reference points and are not routed or exported to GTFS.
 - **Several cities in one process.** The store and caches are process-wide. Serving many cities from one process, under something like `/api/v2/{city}/...`, would mean turning them into per-city instances.

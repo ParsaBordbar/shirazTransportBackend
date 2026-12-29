@@ -34,6 +34,7 @@ func TestCachedValuesMatchFreshComputation(t *testing.T) {
 	sameJSON(t, "StationsGeoJSON", StationsGeoJSON(""), computeStationsGeoJSON(""))
 	sameJSON(t, "StationsGeoJSON(line1)", StationsGeoJSON("line1"), computeStationsGeoJSON("line1"))
 	sameJSON(t, "TerminalsGeoJSON", TerminalsGeoJSON(), computeTerminalsGeoJSON())
+	sameJSON(t, "RailwayStationsGeoJSON", RailwayStationsGeoJSON(), computeRailwayStationsGeoJSON())
 
 	cached, err := PlanTrip("L2-01", "L1-01")
 	if err != nil {

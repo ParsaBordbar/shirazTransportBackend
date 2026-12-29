@@ -20,6 +20,7 @@ type Health struct {
 	BusRoutes     int    `json:"bus_routes"`
 	BusStops      int    `json:"bus_stops"`
 	Terminals     int    `json:"terminals"`
+	RailStations  int    `json:"rail_stations"`
 	// History is the route-history store's state: "disabled" (no REDIS_URL),
 	// "connecting" (Redis not reached yet), "ok" or "unreachable".
 	History   string `json:"history"`
